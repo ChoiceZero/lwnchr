@@ -172,6 +172,7 @@ async function loadPlugins() {
   Ext.plugins = [...list.values()].sort((a, b) => (a.manifest?.name || a.name || a.id).localeCompare(b.manifest?.name || b.name || b.id));
   // What runs and checks learned belongs to the old code. Keyed by plugin id without a prototype, so "constructor" is just an id.
   Object.assign(Ext, { hooks: Object.create(null), runtime: Object.create(null), checks: Object.create(null), cache: Object.create(null) });
+  stopRuns();
 }
 
 // Themes and language packs are single JSON files; the record keeps the parsed file under its kind (x.theme, x.lang).
@@ -250,7 +251,7 @@ async function pluginRequest(p, url, opts, redirect, signal) {
 // signal ends with the plugin's run, so its requests stop when the frame goes.
 async function hostCall(p, fn, args, signal) {
   // A plugin turned off or blocked while it runs gets no more access.
-  if (!pluginEnabled(p) || pluginBlocked(p)) refuse('This plugin is turned off');
+  if (!mayRun(p)) refuse('This plugin is turned off');
   const m = p.manifest, has = perm => m.permissions.includes(perm);
   const arg = args?.[0];
   switch (fn) {
@@ -334,7 +335,7 @@ async function runPlugin(p, hook, extra = {}) {
       if (e.source !== frame.contentWindow) return;
       const m = e.data || {};
       // Checked again here: the plugin may have been turned off while its code was read.
-      if (m.t === 'ready') { if (!pluginEnabled(p) || pluginBlocked(p)) return run.stop(); reply({ t: 'run', hook, code, ctx }); }
+      if (m.t === 'ready') { if (!mayRun(p)) return run.stop(); reply({ t: 'run', hook, code, ctx }); }
       else if (m.t === 'call') {
         try { reply({ t: 'reply', id: m.id, value: await hostCall(p, m.fn, m.args, ac.signal) }); } catch (x) {
           if (x?.refused) noteIssue(p, 'error', 'denied', x.message);
@@ -352,7 +353,9 @@ async function runPlugin(p, hook, extra = {}) {
 }
 // Plugin runs in progress; a run whose plugin is turned off or blocked is stopped.
 const runs = new Set();
-const stopRuns = () => { for (const r of runs) if (!pluginEnabled(r.p) || pluginBlocked(r.p)) r.stop(); };
+const stopRuns = () => { for (const r of runs) if (!mayRun(r.p)) r.stop(); };
+// A record replaced by a reload or a removal is no longer in Ext.plugins, so its runs stop too.
+const mayRun = p => Ext.plugins.includes(p) && pluginEnabled(p) && !pluginBlocked(p);
 
 const activePlugins = () => Ext.plugins.filter(p => p.manifest && pluginEnabled(p) && !pluginBlocked(p));
 
@@ -492,7 +495,7 @@ async function checkPlugin(p) {
   const issues = [];
   let code = '';
   // Only a plugin that may run is test-loaded; the others get the checks that read its files.
-  const canRun = pluginEnabled(p) && !pluginBlocked(p);
+  const canRun = mayRun(p);
   try {
     code = await pluginCode(p);
     if (canRun) await runPlugin(p, '__describe');

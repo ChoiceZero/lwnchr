@@ -1086,10 +1086,8 @@ async function saveDraft(btn) {
   const g = game(d.id);
   // An existing game keeps its object and what changed while editing (playtime, sessions, metadata that arrived);
   // only fields the editor changed are written.
-  const same = k => JSON.stringify(d[k]) === JSON.stringify(S.draftBase?.[k]);
-  if (g) {
-    for (const k of EDIT_KEYS) if (!same(k)) { if (k in d) g[k] = d[k]; else delete g[k]; }
-  } else S.games.unshift(d);
+  if (g) LW.applyEdits(g, d, S.draftBase, EDIT_KEYS);
+  else S.games.unshift(d);
   try { await persist(); } catch (e) {
     btn.disabled = false;
     return flash(esc(t('saveFail', e?.message || e)), true);

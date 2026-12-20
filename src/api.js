@@ -35,7 +35,7 @@ async function getJSON(url, headers = {}) {
 // redirects itself, so it can check every hop against the plugin's hosts.
 // signal (optional) ends the request early, as when the plugin run that asked for it ends.
 async function request(url, { headers = {}, method = 'GET', body, signal } = {}) {
-  const stop = signal && AbortSignal.any ? AbortSignal.any([signal, deadline()]) : signal || deadline();
+  const stop = signal ? LW.anySignal([signal, deadline()]) : deadline();
   const r = await T.http.fetch(url, { method, body, headers: { ...headers, 'User-Agent': agent() }, connectTimeout: 10000, maxRedirections: 0, signal: stop });
   // Read in chunks and stop at 16 MiB, so a huge response is never held in memory whole.
   const chunks = [], reader = r.body?.getReader();

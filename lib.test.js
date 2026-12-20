@@ -241,6 +241,9 @@ test('RPCS3 trophies: TROPUSR.DAT and trophy XML', () => {
   }
   assert.deepEqual(L.parseTropusr(new Uint8Array(b)), { 0: { unlocked: true, at: Date.UTC(2024, 0, 2) }, 1: { unlocked: false, at: undefined } });
   assert.equal(L.parseTropusr(new Uint8Array(10)), null);
+  // A cut-off table header or entry is a broken file, not "all locked".
+  assert.equal(L.parseTropusr(new Uint8Array(b.subarray(0, 60))), null);
+  assert.equal(L.parseTropusr(new Uint8Array(b.subarray(0, 48 + 32 + 16 + 0x60 + 20))), null);
   const xml = `<trophyconf><npcommid>NPWR1_00</npcommid><title-name>My &amp; Game</title-name>
     <trophy id="000" hidden="no" ttype="P" pid="-1"><name>All</name><detail>Get all</detail></trophy>
     <trophy id="001" hidden="yes" ttype="B" pid="000"><name>One</name><detail>Get one</detail></trophy></trophyconf>`;
@@ -407,6 +410,27 @@ test('pluginConflicts checks requires, conflicts and overlaps, and blocks what c
   // s conflicts with t, but t can't run (it needs a missing plugin), so s runs.
   const two = L.pluginConflicts([m('s', { type: 'library', conflicts: ['t'] }), m('t', { type: 'library', requires: ['gone'] })]);
   assert.deepEqual([two.blocked, Object.getPrototypeOf(two.issues)], [['t'], null]);
+  // c's conflict blocks it, so b (which needs c) can't run, so a (which conflicts with b) runs.
+  const chain = L.pluginConflicts([m('a', { conflicts: ['b'] }), m('b', { requires: ['c'] }), m('c', { conflicts: ['d'] }), m('d', {})]);
+  assert.deepEqual(chain.blocked.sort(), ['b', 'c']);
+  assert.equal(chain.issues.a, undefined);
+});
+
+test('applyEdits writes only what the editor changed', () => {
+  const base = { name: 'A', tags: ['x'], meta: { source: 'S' }, image: 'old' };
+  // Meanwhile a scan added a publisher and new artwork; the editor renamed, fetched a developer and kept the image.
+  const g = { ...base, meta: { source: 'S', publisher: 'P' }, image: 'new', stats: { playMs: 5 } };
+  const d = { ...base, name: 'B', meta: { source: 'S', developer: 'D' } };
+  L.applyEdits(g, d, base, ['name', 'tags', 'meta', 'image', 'hero']);
+  assert.deepEqual(g, { name: 'B', tags: ['x'], meta: { source: 'S', publisher: 'P', developer: 'D' }, image: 'new', stats: { playMs: 5 } });
+});
+
+test('anySignal fires when any signal does', () => {
+  const a = new AbortController(), b = new AbortController(), s = L.anySignal([a.signal, b.signal]);
+  assert.equal(s.aborted, false);
+  b.abort();
+  assert.equal(s.aborted, true);
+  assert.equal(L.anySignal([AbortSignal.abort()]).aborted, true);
 });
 
 test('upgradeManifest converts older plugin.json shapes', () => {

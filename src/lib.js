@@ -249,11 +249,14 @@ function parseTropusr(bytes) {
   const dv = new DataView(b.buffer, b.byteOffset, b.byteLength), out = {};
   if (b.length < 48 || dv.getUint32(0) !== 0x818F54AD) return null; // not a TROPUSR.DAT: no state at all, not "all locked"
   const tables = Math.min(dv.getUint32(8), 16);
-  for (let t = 0; t < tables && 48 + t * 32 + 32 <= b.length; t++) {
+  // A cut-off table or entry is a broken file, not a partial state.
+  for (let t = 0; t < tables; t++) {
+    if (48 + t * 32 + 32 > b.length) return null;
     const h = 48 + t * 32, count = Math.min(dv.getUint32(h + 12), 1000);
     if (dv.getUint32(h) !== 6) continue;
     let e = Number(dv.getBigUint64(h + 16));
-    for (let n = 0; n < count && e + 40 <= b.length; n++) {
+    for (let n = 0; n < count; n++) {
+      if (e + 40 > b.length) return null;
       const id = dv.getUint32(e + 16), unlocked = dv.getUint32(e + 20) === 1;
       const ms = Number(dv.getBigUint64(e + 32) / 1000n) - 62135596800000;
       out[id] = { unlocked, at: unlocked && ms > 946684800000 && ms < Date.now() + 864e5 ? ms : undefined };
@@ -583,9 +586,19 @@ function pluginConflicts(list) {
       for (const p of on) if (!blocked.has(p.id) && reqs(p).some(unmet)) { blocked.add(p.id); changed = true; }
     }
   };
-  settle();
-  for (const p of on) if (!blocked.has(p.id) && clash(p).length) blocked.add(p.id);
-  settle(); // plugins that need one a conflict just blocked
+  // Conflicts and requires depend on each other (a conflict block can break a require, which can end another
+  // conflict), so both are recomputed until the conflict blocks stop changing.
+  const reset = ids => { blocked.clear(); for (const id of ids) blocked.add(id); };
+  let conf = new Set();
+  for (let round = 0; round <= on.length; round++) {
+    reset(conf); settle();
+    reset([...blocked].filter(id => !conf.has(id))); // blocked by requires only
+    const next = new Set();
+    for (const p of on) if (!blocked.has(p.id) && clash(p).length) { blocked.add(p.id); next.add(p.id); }
+    if ([...next].sort().join() === [...conf].sort().join()) break;
+    conf = next;
+  }
+  reset(conf); settle();
   for (const p of on) {
     for (const x of reqs(p)) {
       if (!x.id) add(p.id, 'warning', 'badRequire', x.r);
@@ -624,6 +637,36 @@ function upgradeManifest(m) {
   if (out.permissions === undefined) { out.permissions = []; changes.push('permissions'); }
   if (typeof out.priority === 'string' && Number.isFinite(+out.priority)) { out.priority = +out.priority; changes.push('priority'); }
   return { manifest: out, changes };
+}
+
+// The editor's changes onto the game g: only keys the draft d changed since base (the game when editing started).
+// Objects (meta) are merged field by field, so fields that arrived meanwhile from elsewhere stay.
+function applyEdits(g, d, base, keys) {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const plain = v => v && typeof v === 'object' && !Array.isArray(v);
+  for (const k of keys) {
+    if (same(d[k], base?.[k])) continue;
+    if (plain(d[k]) && plain(g[k])) {
+      const next = { ...g[k] };
+      for (const f of new Set([...Object.keys(d[k]), ...Object.keys(base?.[k] || {})])) {
+        if (same(d[k][f], base?.[k]?.[f])) continue;
+        if (f in d[k]) next[f] = d[k][f]; else delete next[f];
+      }
+      g[k] = next;
+    } else if (k in d) g[k] = d[k];
+    else delete g[k];
+  }
+  return g;
+}
+
+// One signal that fires when any of them does (AbortSignal.any, which older WebKit lacks, done by hand).
+function anySignal(signals) {
+  const c = new AbortController();
+  for (const s of signals.filter(Boolean)) {
+    if (s.aborted) { c.abort(s.reason); break; }
+    s.addEventListener('abort', () => c.abort(s.reason), { once: true });
+  }
+  return c.signal;
 }
 
 /* ---------- export and import ---------- */
@@ -688,5 +731,5 @@ function applyBackup(cur, b, mode, secretKeys) {
   return { games: [...cur.games, ...clone(add)], settings, added: add.length };
 }
 
-const LW = { pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, isNewer, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
+const LW = { applyEdits, anySignal, pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, isNewer, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
 if (typeof module === 'object') module.exports = LW;
