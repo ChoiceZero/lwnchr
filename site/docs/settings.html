@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings | lwnchr docs</title>
+<meta name="description" content="Settings is a full-window page. Open it with the gear button in the toolbar.">
+<meta name="theme-color" content="#0e0f11">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body class="docs-page">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="in">
+  <a class="brand" href="../index.html"><img src="../assets/icon.svg" alt="" width="26" height="26"><span>lwnchr</span></a>
+  <nav aria-label="Site">
+    <a href="../docs/index.html" aria-current="page">Docs</a>
+    <a href="../docs/plugins.html" class="hide-sm">Plugins</a>
+    <a href="../docs/faq.html" class="hide-sm">FAQ</a>
+    <a href="https://github.com/ChoiceZero/lwnchr" class="hide-sm">GitHub</a>
+    <a class="btn primary" href="https://github.com/ChoiceZero/lwnchr/releases">Download</a>
+  </nav>
+</div></header>
+<div class="docs">
+<aside class="side"><details open><summary>Docs menu</summary><nav aria-label="Documentation"><h2>Start</h2><ul><li><a href="index.html">Overview</a></li><li><a href="install.html">Install</a></li><li><a href="getting-started.html">Getting started</a></li></ul><h2>Tutorials</h2><ul><li><a href="tutorial-emulators.html">Set up an emulator</a></li><li><a href="tutorial-proton.html">Proton profiles</a></li><li><a href="tutorial-achievements.html">Sync achievements</a></li><li><a href="tutorial-theme.html">Make a theme</a></li><li><a href="tutorial-plugin.html">Write your first plugin</a></li><li><a href="tutorial-translate.html">Translate lwnchr</a></li><li><a href="tutorial-backup.html">Back up and move your data</a></li></ul><h2>Reference</h2><ul><li><a href="settings.html" aria-current="page">Settings</a></li><li><a href="themes.html">Themes</a></li><li><a href="languages.html">Language packs</a></li></ul><h2>Plugins</h2><ul><li><a href="plugins.html">Overview and safety</a></li><li><a href="plugin-manifest.html">Manifest</a></li><li><a href="plugin-api.html">Hooks and ctx</a></li><li><a href="plugin-compatibility.html">Compatibility checks</a></li><li><a href="galleries.html">Galleries</a></li></ul><h2>Help</h2><ul><li><a href="faq.html">FAQ</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="build.html">Build from source</a></li><li><a href="legal.html">Legal</a></li></ul></nav></details></aside>
+<main id="main" class="doc">
+<h1>Settings</h1>
+<p class="intro">Settings is a full-window page. Open it with the gear button in the toolbar.</p>
+
+<p>Sections are listed on the left. Press <kbd>Esc</kbd> or the back button to return to your library.</p>
+
+<h2 id="general">General</h2>
+<ul>
+  <li><strong>Language:</strong> the interface language. Built in: English, Spanish, French, German, Portuguese and Italian, plus any pack you install.</li>
+  <li><strong>Store region:</strong> Steam, GOG and Epic prices and charts follow it, in its currency.</li>
+  <li><strong>Accent color:</strong> any color, used for emphasis across the app.</li>
+  <li><strong>Setup:</strong> run first-start setup again.</li>
+</ul>
+
+<h2 id="appearance">Appearance</h2>
+<p>Pick a theme: Dark, Light, Studio, or one you installed or made. <strong>Duplicate</strong> a theme to edit its JSON. If a theme breaks the window, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> to go back to Dark. See <a href="themes.html">themes</a>.</p>
+
+<h2 id="compatibility">Compatibility <small>(Linux only)</small></h2>
+<p>Choose the default Wine or Proton build for Windows programs, and create <strong>Proton profiles</strong> that save a build with options, a wrapper, game arguments, a prefix and variables. See <a href="tutorial-proton.html">Proton profiles</a>.</p>
+
+<h2 id="emulators">Emulators</h2>
+<p>Add emulator profiles from presets, set their executable and arguments, then pick them under <strong>Run with</strong> in a shortcut. See <a href="tutorial-emulators.html">Set up an emulator</a>.</p>
+
+<h2 id="plugins">Plugins</h2>
+<ul>
+  <li>Turn plugins on or off. Turning on a plugin that conflicts with one that is on offers to turn the other one off.</li>
+  <li><strong>Configure</strong> changes a plugin's settings, such as extra folders or API keys.</li>
+  <li><strong>Edit</strong> opens its code. Editing a built-in plugin saves your own copy, and <strong>Reset to built-in</strong> removes it.</li>
+  <li><strong>New plugin</strong> starts from a template.</li>
+  <li>Each card lists the plugin's access, and the errors and warnings from its checks. <strong>Check</strong> runs them again. A plugin that can't run says why on its card. See <a href="plugin-compatibility.html">compatibility checks</a>.</li>
+</ul>
+
+<h2 id="languages">Languages</h2>
+<p>Each language with how much of lwnchr it covers. Install, edit or <strong>Duplicate</strong> packs. See <a href="tutorial-translate.html">Translate lwnchr</a>.</p>
+
+<h2 id="gallery">Gallery</h2>
+<p>Browse and install plugins, themes and language packs. The <a href="https://github.com/ChoiceZero/lwnchr-plugins">default gallery</a> is listed out of the box. Paste a GitHub repository link, or an <code>https://</code> link to a folder with a <code>gallery.json</code>, to add another. See <a href="galleries.html">galleries</a>.</p>
+
+<h2 id="data">Data</h2>
+<p><strong>Export</strong> your library, settings, plugin settings and installed plugins, themes and languages to one <code>.json</code> file, and <strong>Import</strong> one to replace or merge. API keys and passwords are left out unless you tick <strong>Include API keys and passwords</strong>. See <a href="tutorial-backup.html">Back up and move your data</a>.</p>
+
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="tutorial-backup.html"><span>Previous</span>Back up and move your data</a><a class="next" href="themes.html"><span>Next</span>Themes</a></nav>
+</main>
+</div>
+<footer class="foot"><div class="in">
+  <div class="about">
+    <a class="brand" href="../index.html"><img src="../assets/icon.svg" alt="" width="26" height="26"><span>lwnchr</span></a>
+    <p>A quiet launcher for your games and apps. Free software under the GPL-3.0-or-later.</p>
+    <p>Third-party plugins are made by others and used at your own risk, and lwnchr does not endorse piracy. <a href="../docs/legal.html#third-party">Read the notice</a>.</p>
+  </div>
+  <div><h2>Get lwnchr</h2><ul>
+    <li><a href="https://github.com/ChoiceZero/lwnchr/releases">Download</a></li>
+    <li><a href="../docs/install.html">Install guide</a></li>
+    <li><a href="../docs/build.html">Build from source</a></li>
+    <li><a href="../docs/tutorial-backup.html">Back up your data</a></li>
+  </ul></div>
+  <div><h2>Learn</h2><ul>
+    <li><a href="../docs/index.html">Documentation</a></li>
+    <li><a href="../docs/plugins.html">Plugins</a></li>
+    <li><a href="../docs/themes.html">Themes</a></li>
+    <li><a href="../docs/faq.html">FAQ</a></li>
+  </ul></div>
+  <div><h2>Project</h2><ul>
+    <li><a href="https://github.com/ChoiceZero/lwnchr">Source code</a></li>
+    <li><a href="https://github.com/ChoiceZero/lwnchr-plugins">Plugin gallery</a></li>
+    <li><a href="https://buymeacoffee.com/choicezero">Buy me a coffee</a></li>
+    <li><a href="../docs/privacy.html">Privacy</a></li>
+    <li><a href="../docs/legal.html">Legal</a></li>
+  </ul></div>
+</div></footer>
+<script src="../assets/site.js"></script>
+</body>
+</html>

@@ -373,9 +373,9 @@ test('appendPrice keeps a separate entry per currency on the same day', () => {
   assert.deepEqual(list.map(p => p.currency + p.cents), ['USD2999', 'JPY390000']);
 });
 
-test('pluginConflicts checks requires, conflicts and overlaps between plugins', () => {
+test('pluginConflicts checks requires, conflicts and overlaps, and blocks what can not run', () => {
   const m = (id, o, extra) => ({ id, manifest: { id, name: id.toUpperCase(), version: '1.0.0', ...o }, enabled: true, ...extra });
-  const r = L.pluginConflicts([
+  const { issues, blocked } = L.pluginConflicts([
     m('a', { type: 'library', platform: 'steam', requires: ['b', 'c', 'd>=2.0', 'bad id'], conflicts: ['e'] }),
     m('b', { type: 'library' }, { enabled: false }),
     m('d', { type: 'metadata', provides: ['details', 'live'] }),
@@ -384,10 +384,41 @@ test('pluginConflicts checks requires, conflicts and overlaps between plugins', 
     m('g', { type: 'metadata', provides: ['live', 'search'] }),
     m('h', { type: 'metadata', provides: ['details'], priority: 10 }),
     m('x', { type: 'library', requires: ['nothing'] }, { enabled: false }),
+    m('y', { type: 'library', requires: ['a'] }),
+    m('p', { type: 'library', conflicts: ['q'] }), m('q', { type: 'library', conflicts: ['p'] }),
   ]);
-  const keys = id => (r[id] || []).map(i => i.key);
-  assert.deepEqual(keys('a'), ['needsOn', 'needsPlugin', 'needsVersion', 'badRequire', 'conflicts', 'sameScan']);
-  assert.deepEqual(keys('e'), ['conflicts', 'sameScan']);
-  assert.deepEqual(r.d, [{ level: 'warning', key: 'samePriority', args: ['G', 'live', '50'] }]);
+  const keys = id => (issues[id] || []).map(i => i.key);
+  assert.deepEqual(keys('a'), ['needsOn', 'needsPlugin', 'needsVersion', 'badRequire', 'conflicts']);
+  assert.deepEqual(keys('e'), ['conflictedBy']);
+  assert.deepEqual(keys('y'), ['needsBlocked']);
+  assert.deepEqual(issues.d, [{ level: 'warning', key: 'samePriority', args: ['G', 'live', '50'] }]);
   assert.deepEqual([keys('f'), keys('h'), keys('x')], [[], [], []]);
+  // a is blocked, so y (which needs it) is too; of two plugins that conflict with each other, the first runs.
+  assert.deepEqual(blocked.sort(), ['a', 'p', 'y']);
+  assert.deepEqual([keys('p'), keys('q')], [['conflicts'], ['conflictedBy']]);
+});
+
+test('upgradeManifest converts older plugin.json shapes', () => {
+  const { manifest, changes } = L.upgradeManifest({ id: 'x', permissions: 'network', hosts: ['https://api.x.com/v1', 'y.org'], priority: '20' });
+  assert.deepEqual([manifest.permissions, manifest.hosts, manifest.priority], [['network'], ['api.x.com', 'y.org'], 20]);
+  assert.deepEqual(changes, ['permissions', 'hosts', 'priority']);
+  assert.deepEqual(L.upgradeManifest({ id: 'x', permissions: [] }).changes, []);
+});
+
+test('backups leave secrets out, read back safely and merge or replace', () => {
+  const settings = { lang: 'fr', galleries: ['g1'], plugins: { igdb: { enabled: true, config: { clientId: 'id', secret: 's' } } } };
+  const keys = { igdb: ['secret'] };
+  const b = L.makeBackup({ games: [{ id: '1', name: 'A', path: '/a' }], settings, files: { plugins: { 'x/main.js': 'code', '../evil': 'no' } }, app: '1.0.0', secretKeys: keys, now: 0 });
+  assert.equal(b.settings.plugins.igdb.config.secret, undefined);
+  assert.equal(settings.plugins.igdb.config.secret, 's');
+  assert.equal(L.makeBackup({ settings, secretKeys: keys, secrets: true }).settings.plugins.igdb.config.secret, 's');
+  const r = L.readBackup(JSON.stringify({ ...b, games: [...b.games, { id: 2 }] }));
+  assert.deepEqual([r.backup.games.length, Object.keys(r.backup.files.plugins)], [1, ['x/main.js']]);
+  assert.deepEqual(L.backupIds(r.backup.files, 'plugins'), ['x']);
+  assert.deepEqual([L.readBackup('{').error, L.readBackup('{}').error, L.readBackup(JSON.stringify({ ...b, version: 2 })).error], ['notJson', 'notBackup', 'newer']);
+  const cur = { games: [{ id: '9', name: 'B', path: '/b' }, { id: '8', name: 'A2', path: '/a' }], settings: { lang: 'en', galleries: ['g2'], plugins: { igdb: { config: { secret: 'mine' } } } } };
+  const merged = L.applyBackup(cur, r.backup, 'merge', keys);
+  assert.deepEqual([merged.added, merged.games.length, merged.settings.lang, merged.settings.galleries], [0, 2, 'en', ['g2', 'g1']]);
+  const replaced = L.applyBackup(cur, r.backup, 'replace', keys);
+  assert.deepEqual([replaced.games.length, replaced.settings.lang, replaced.settings.plugins.igdb.config], [1, 'fr', { clientId: 'id', secret: 'mine' }]);
 });

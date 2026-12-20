@@ -26,7 +26,7 @@ XDG_DATA_HOME=/tmp/lwnchr-dev npm run dev
 | `src-tauri/tauri.conf.json` | Window, security policy and installer settings |
 | `src-tauri/capabilities/default.json` | What the page may call, including the only hosts it may fetch from |
 | `src/api.js` | The `window.api` bridge: the HTTP client, file and registry reads for plugins, user plugin and theme files, Wine/Proton detection |
-| `src/extensions.js` | Plugins, themes and languages: loading, the plugin sandbox and its permission checks, achievements sync, galleries, and the Plugins, themes and languages page |
+| `src/extensions.js` | Plugins, themes and languages: loading, the plugin sandbox and its permission checks, achievements sync, galleries, and the Plugins, Languages, Gallery and Data sections of Settings, including export and import |
 | `src/plugin-host.html`, `src/plugin-host.js` | The sandboxed frame each plugin hook runs in |
 | `src/plugins/` | Built-in library plugins (Steam, Epic, GOG, Heroic, Lutris, itch.io, Battle.net, Xbox), metadata plugins (Steam Store, Epic Games Store, GOG catalog, CheapShark, SteamGridDB, IGDB, RAWG, Wikipedia) and achievements plugins (Steam Web API, Epic Games, PlayStation Network, RetroAchievements, RPCS3, OpenXBL), listed in `index.json`. Keep them in sync with [lwnchr-plugins](https://github.com/ChoiceZero/lwnchr-plugins): with a checkout next to this one, `npm run sync-gallery` copies the plugins, themes and languages over and rebuilds its `gallery.json`. `npm run smoke` runs every library plugin against this computer. |
 | `src/themes/` | Built-in themes (Dark, Light, Studio), listed in `index.json` |
@@ -52,7 +52,7 @@ There is no framework and no JavaScript build step: `src/` is served as is. The 
 
 ## Adding a language
 
-1. In lwnchr, open **Plugins, themes and languages → Languages** and press **Duplicate** on English. The editor opens a pack with every string.
+1. In lwnchr, open **Settings → Languages** and press **Duplicate** on English. The editor opens a pack with every string.
 2. Set `id` to the language code, for example `nl` or `pt-BR`, and translate the values. Keep placeholders such as `{0}` and `{rom}`.
 3. To ship it built in, save the pack as `src/langs/<id>.json` and add the id to `src/langs/index.json`. Add it to [lwnchr-plugins](https://github.com/ChoiceZero/lwnchr-plugins) under `languages/` too.
 4. When you add a string to `STR`, `PAGE` or `XS`, add its English and Spanish text. Packs that miss it show English.

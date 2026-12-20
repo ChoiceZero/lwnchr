@@ -110,9 +110,13 @@ window.api = {
     return { games: Array.isArray(data.games) ? data.games : [], settings: { ...empty.settings, ...data.settings } };
   },
   save: data => invoke('store_save', { data: JSON.stringify(data, null, 2) }),
+  // Export: a save dialog for a .json file, then the write.
+  saveFile: name => T.dialog.save({ defaultPath: name, filters: [{ name: 'lwnchr export', extensions: ['json'] }] }).then(p => p || null),
+  writeJson: (path, text) => invoke('export_write', { path, text }),
 
   async pick(kind) {
-    const filters = kind === 'image' ? [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg', 'ico'] }]
+    const filters = kind === 'json' ? [{ name: 'lwnchr export', extensions: ['json'] }]
+      : kind === 'image' ? [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg', 'ico'] }]
       : kind === 'exe' && WIN() ? [{ name: 'Programs', extensions: ['exe', 'bat', 'cmd', 'lnk', 'url'] }, { name: 'All files', extensions: ['*'] }]
       : [];
     return (await T.dialog.open({ multiple: false, directory: false, filters })) || null;

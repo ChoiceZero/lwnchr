@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galleries | lwnchr docs</title>
+<meta name="description" content="A gallery is a list of plugins, themes and language packs that lwnchr can install from.">
+<meta name="theme-color" content="#0e0f11">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body class="docs-page">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="in">
+  <a class="brand" href="../index.html"><img src="../assets/icon.svg" alt="" width="26" height="26"><span>lwnchr</span></a>
+  <nav aria-label="Site">
+    <a href="../docs/index.html">Docs</a>
+    <a href="../docs/plugins.html" class="hide-sm" aria-current="page">Plugins</a>
+    <a href="../docs/faq.html" class="hide-sm">FAQ</a>
+    <a href="https://github.com/ChoiceZero/lwnchr" class="hide-sm">GitHub</a>
+    <a class="btn primary" href="https://github.com/ChoiceZero/lwnchr/releases">Download</a>
+  </nav>
+</div></header>
+<div class="docs">
+<aside class="side"><details open><summary>Docs menu</summary><nav aria-label="Documentation"><h2>Start</h2><ul><li><a href="index.html">Overview</a></li><li><a href="install.html">Install</a></li><li><a href="getting-started.html">Getting started</a></li></ul><h2>Tutorials</h2><ul><li><a href="tutorial-emulators.html">Set up an emulator</a></li><li><a href="tutorial-proton.html">Proton profiles</a></li><li><a href="tutorial-achievements.html">Sync achievements</a></li><li><a href="tutorial-theme.html">Make a theme</a></li><li><a href="tutorial-plugin.html">Write your first plugin</a></li><li><a href="tutorial-translate.html">Translate lwnchr</a></li><li><a href="tutorial-backup.html">Back up and move your data</a></li></ul><h2>Reference</h2><ul><li><a href="settings.html">Settings</a></li><li><a href="themes.html">Themes</a></li><li><a href="languages.html">Language packs</a></li></ul><h2>Plugins</h2><ul><li><a href="plugins.html">Overview and safety</a></li><li><a href="plugin-manifest.html">Manifest</a></li><li><a href="plugin-api.html">Hooks and ctx</a></li><li><a href="plugin-compatibility.html">Compatibility checks</a></li><li><a href="galleries.html" aria-current="page">Galleries</a></li></ul><h2>Help</h2><ul><li><a href="faq.html">FAQ</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="build.html">Build from source</a></li><li><a href="legal.html">Legal</a></li></ul></nav></details></aside>
+<main id="main" class="doc">
+<h1>Galleries</h1>
+<p class="intro">A gallery is a list of plugins, themes and language packs that lwnchr can install from.</p>
+
+<div class="callout" role="note"><p><strong>Third-party plugins.</strong> Plugins, themes and language packs that don't ship with lwnchr are made by third parties. The lwnchr developers don't review, control or endorse them. They are not responsible for any damage, data loss, malware, security problem or legal issue that comes from installing or using them. lwnchr does not endorse piracy: don't use lwnchr or its plugins to get, run or share games or software you have no right to use. Install and use third-party plugins at your own risk.</p></div>
+<h2>Use a gallery</h2>
+<p>Open <strong>Settings → Gallery</strong>. The <a href="https://github.com/ChoiceZero/lwnchr-plugins">default gallery</a> is listed out of the box. To add another, paste a GitHub repository link, or an <code>https://</code> link to a web folder with a <code>gallery.json</code>.</p>
+<p>The built-in plugins, themes and languages also live in the default gallery. Installing one from there only matters when the gallery has a newer version.</p>
+
+<h2>Make a gallery</h2>
+<p>A gallery is a public GitHub repository, or any web folder served over HTTPS, with a <code>gallery.json</code> at its root:</p>
+<pre><code>{
+  &quot;name&quot;: &quot;My gallery&quot;,
+  &quot;description&quot;: &quot;What is in it.&quot;,
+  &quot;plugins&quot;: [
+    { &quot;id&quot;: &quot;my-launcher&quot;, &quot;name&quot;: &quot;My launcher&quot;, &quot;version&quot;: &quot;1.0.0&quot;, &quot;author&quot;: &quot;you&quot;, &quot;description&quot;: &quot;…&quot;, &quot;license&quot;: &quot;MIT&quot;,
+      &quot;repository&quot;: &quot;https://github.com/you/your-gallery&quot;, &quot;path&quot;: &quot;plugins/my-launcher&quot;,
+      &quot;platforms&quot;: [&quot;linux&quot;, &quot;windows&quot;], &quot;permissions&quot;: [&quot;fs&quot;] }
+  ],
+  &quot;themes&quot;: [
+    { &quot;id&quot;: &quot;nord&quot;, &quot;name&quot;: &quot;Nord&quot;, &quot;version&quot;: &quot;1.0.0&quot;, &quot;author&quot;: &quot;you&quot;, &quot;description&quot;: &quot;…&quot;, &quot;license&quot;: &quot;MIT&quot;,
+      &quot;repository&quot;: &quot;https://github.com/you/your-gallery&quot;, &quot;path&quot;: &quot;themes/nord.json&quot; }
+  ],
+  &quot;languages&quot;: [
+    { &quot;id&quot;: &quot;nl&quot;, &quot;name&quot;: &quot;Nederlands&quot;, &quot;version&quot;: &quot;1.0.0&quot;, &quot;author&quot;: &quot;you&quot;, &quot;description&quot;: &quot;…&quot;, &quot;license&quot;: &quot;MIT&quot;,
+      &quot;repository&quot;: &quot;https://github.com/you/your-gallery&quot;, &quot;path&quot;: &quot;languages/nl.json&quot; }
+  ]
+}</code></pre>
+<ul>
+  <li><code>path</code> points to the plugin's folder, which holds <code>plugin.json</code> and its code, or to the theme's or language's JSON file.</li>
+  <li>For a GitHub repository, lwnchr reads files from the default branch through <code>raw.githubusercontent.com</code>. For any other link, it reads them next to <code>gallery.json</code>.</li>
+  <li>The fields in <code>gallery.json</code> are only for display. On install, lwnchr reads the real <code>plugin.json</code> or theme file and checks it.</li>
+</ul>
+<p>The default gallery has a script that rebuilds <code>gallery.json</code> from its files and checks each one. See its <a href="https://github.com/ChoiceZero/lwnchr-plugins#readme">README</a>.</p>
+
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="plugin-compatibility.html"><span>Previous</span>Compatibility checks</a><a class="next" href="faq.html"><span>Next</span>FAQ</a></nav>
+</main>
+</div>
+<footer class="foot"><div class="in">
+  <div class="about">
+    <a class="brand" href="../index.html"><img src="../assets/icon.svg" alt="" width="26" height="26"><span>lwnchr</span></a>
+    <p>A quiet launcher for your games and apps. Free software under the GPL-3.0-or-later.</p>
+    <p>Third-party plugins are made by others and used at your own risk, and lwnchr does not endorse piracy. <a href="../docs/legal.html#third-party">Read the notice</a>.</p>
+  </div>
+  <div><h2>Get lwnchr</h2><ul>
+    <li><a href="https://github.com/ChoiceZero/lwnchr/releases">Download</a></li>
+    <li><a href="../docs/install.html">Install guide</a></li>
+    <li><a href="../docs/build.html">Build from source</a></li>
+    <li><a href="../docs/tutorial-backup.html">Back up your data</a></li>
+  </ul></div>
+  <div><h2>Learn</h2><ul>
+    <li><a href="../docs/index.html">Documentation</a></li>
+    <li><a href="../docs/plugins.html">Plugins</a></li>
+    <li><a href="../docs/themes.html">Themes</a></li>
+    <li><a href="../docs/faq.html">FAQ</a></li>
+  </ul></div>
+  <div><h2>Project</h2><ul>
+    <li><a href="https://github.com/ChoiceZero/lwnchr">Source code</a></li>
+    <li><a href="https://github.com/ChoiceZero/lwnchr-plugins">Plugin gallery</a></li>
+    <li><a href="https://buymeacoffee.com/choicezero">Buy me a coffee</a></li>
+    <li><a href="../docs/privacy.html">Privacy</a></li>
+    <li><a href="../docs/legal.html">Legal</a></li>
+  </ul></div>
+</div></footer>
+<script src="../assets/site.js"></script>
+</body>
+</html>

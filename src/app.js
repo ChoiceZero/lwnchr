@@ -3,7 +3,7 @@
 
 const STR = {
   en: {
-    add: 'New shortcut', del: 'Delete mode', settings: 'Settings', close: 'Close', help: 'Help', aboutApp: 'About lwnchr', plugins: 'Plugins, themes and languages', theme: 'Theme', manage: 'Manage',
+    add: 'New shortcut', del: 'Delete mode', settings: 'Settings', close: 'Close', help: 'Help', aboutApp: 'About lwnchr', plugins: 'Plugins, themes and languages', theme: 'Theme', manage: 'Manage', setGeneral: 'General', setLook: 'Appearance', setData: 'Data', backToLib: 'Back to library',
     launching: 'Launching {0} in {1}', escCancel: 'Esc to cancel', launched: 'Launched {0}', launchFail: "Couldn't launch: {0}",
     about: 'About', stats: 'Stats', price: 'Price', edit: 'Edit', noDesc: 'No description yet.',
     name: 'Name', path: 'Path or URI', browse: 'Browse', artwork: 'Artwork', artPath: 'Image', fetch: 'Fetch',
@@ -64,7 +64,7 @@ const STR = {
     plat: { steam: 'Steam', epic: 'Epic', gog: 'GOG', xbox: 'Xbox', amazon: 'Amazon', heroic: 'Heroic', emulator: 'Emulator', link: 'Link', local: 'Local' },
   },
   es: {
-    add: 'Nuevo acceso', del: 'Modo borrar', settings: 'Ajustes', close: 'Cerrar', help: 'Ayuda', aboutApp: 'Acerca de lwnchr', plugins: 'Plugins, temas e idiomas', theme: 'Tema', manage: 'Gestionar',
+    add: 'Nuevo acceso', del: 'Modo borrar', settings: 'Ajustes', close: 'Cerrar', help: 'Ayuda', aboutApp: 'Acerca de lwnchr', plugins: 'Plugins, temas e idiomas', theme: 'Tema', manage: 'Gestionar', setGeneral: 'General', setLook: 'Apariencia', setData: 'Datos', backToLib: 'Volver a la biblioteca',
     launching: 'Iniciando {0} en {1}', escCancel: 'Esc para cancelar', launched: '{0} iniciado', launchFail: 'No se pudo iniciar: {0}',
     about: 'Info', stats: 'Estadísticas', price: 'Precio', edit: 'Editar', noDesc: 'Sin descripción.',
     name: 'Nombre', path: 'Ruta o URI', browse: 'Buscar', artwork: 'Imagen', artPath: 'Imagen', fetch: 'Obtener',
@@ -164,7 +164,7 @@ const ICON = {
 };
 const svg = k => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
 
-const S = { gen: 0, main: 'library', store: { owned: null, trending: null, popular: null, q: '', svc: 'all', sort: 'trending', search: null, sel: null }, query: '', full: false, games: [], settings: {}, sel: null, mode: 'view', tab: 'about', deleting: false, countdown: null, draft: null, live: {}, playtime: {}, info: {}, ach: { busy: new Set(), tried: new Set(), errors: {}, adding: false }, filter: 'all', scan: null, compat: { tools: [] } };
+const S = { gen: 0, setSec: 'general', main: 'library', store: { owned: null, trending: null, popular: null, q: '', svc: 'all', sort: 'trending', search: null, sel: null }, query: '', full: false, games: [], settings: {}, sel: null, mode: 'view', tab: 'about', deleting: false, countdown: null, draft: null, live: {}, playtime: {}, info: {}, ach: { busy: new Set(), tried: new Set(), errors: {}, adding: false }, filter: 'all', scan: null, compat: { tools: [] } };
 
 // Starting points; users fix paths and cores in Settings → Emulators.
 const EMU_PRESETS = [
@@ -546,14 +546,31 @@ function editHtml(d) {
   </div>`;
 }
 
-function settingsHtml() {
+// The Settings page fills the window. Sections: [id, label, icon]. Plugins, languages, gallery and data come from extensions.js.
+const SET_SECS = () => [['general', 'setGeneral', 'settings'], ['appearance', 'setLook', 'palette'], ...(LINUX() ? [['compat', 'compat', 'monitor']] : []),
+  ['emulators', 'emulators', 'gamepad'], ['plugins', 'x:plugins', 'plugins'], ['langs', 'x:langs', 'globe'], ['gallery', 'x:gallery', 'github'], ['data', 'setData', 'folder']];
+const secLabel = l => l.startsWith('x:') ? xt(l.slice(2)) : t(l);
+
+function settingsSection(sec) {
   // The color picker needs #rrggbb; a theme may use any CSS color, so fall back to the default accent.
   const live = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
   const a = S.settings.accent || (/^#[\da-f]{6}$/i.test(live) ? live : '#5e6ad2');
   const rgb = [1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16));
-  return `<div class="card">
-    <div class="card-head"><h2>${t('settings')}</h2></div>
-    <div class="form">
+  const form = html => `<div class="form">${html}</div>`;
+  switch (sec) {
+    case 'general': return form(`
+      <label for="s-lang">${t('language')}</label>
+      <div class="field"><select class="input" id="s-lang">${languages().map(l =>
+        `<option value="${esc(l.id)}" ${l.id === S.settings.lang ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></div>
+      <label for="s-region">${t('region')}</label>
+      <div><select class="input" id="s-region">${Object.keys(LW.STORE_REGIONS).map(r => [r, regionName(r)]).sort((a, b) => a[1].localeCompare(b[1])).map(([r, n]) =>
+        `<option value="${r}" ${r === (S.settings.region || 'us') ? 'selected' : ''}>${esc(n)} · ${LW.STORE_REGIONS[r]}</option>`).join('')}</select>
+        <div class="note">${t('regionNote')}</div></div>
+      <hr>
+      <span></span><div class="field"><button class="btn" data-act="page" data-page="setup">${esc(pt('runSetup'))}</button></div>`) + `
+    <div class="foot"><a href="#" data-page="about">${esc(pt('about'))}</a><a href="#" data-page="help">${esc(pt('help'))}</a><a href="#" data-page="legal">${esc(pt('legal'))}</a><a href="#" data-page="changelog">${esc(pt('changelog'))}</a><a href="#" data-page="bug">${esc(pt('bug'))}</a><a href="${DEV.coffee}">${esc(pt('coffee'))}</a></div>
+    <div class="foot tight"><span>${t('version')} <b>v${esc(S.info.version)}</b></span><span>${t('build')} <b>${esc(S.info.arch)}</b></span></div>`;
+    case 'appearance': return form(`
       <label>${t('accent')}</label>
       <div class="field"><input type="color" id="s-color" value="${esc(a)}" aria-label="${esc(t('accent'))}">
         <input class="input hex" id="s-hex" value="${esc(a)}" maxlength="7" aria-label="HEX">
@@ -562,17 +579,8 @@ function settingsHtml() {
       <div class="field">${rgb.map((v, i) => `<input class="input num" type="number" min="0" max="255" data-rgb="${i}" value="${v}" aria-label="${'RGB'[i]}">`).join('')}</div>
       <hr>
       <label for="s-theme">${t('theme')}</label>
-      <div class="field"><select class="input" id="s-theme">${Ext.themes.map(x => `<option value="${esc(x.id)}" ${x.id === currentTheme().id ? 'selected' : ''}>${esc(x.theme.name)}</option>`).join('')}</select>
-        <button class="btn" data-act="plugins" data-ext-tab="themes">${svg('palette')}${t('manage')}</button></div>
-      <label for="s-lang">${t('language')}</label>
-      <div class="field"><select class="input" id="s-lang">${languages().map(l =>
-        `<option value="${esc(l.id)}" ${l.id === S.settings.lang ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select>
-        <button class="btn" data-act="plugins" data-ext-tab="langs">${svg('globe')}${t('manage')}</button></div>
-      <label for="s-region">${t('region')}</label>
-      <div><select class="input" id="s-region">${Object.keys(LW.STORE_REGIONS).map(r => [r, regionName(r)]).sort((a, b) => a[1].localeCompare(b[1])).map(([r, n]) =>
-        `<option value="${r}" ${r === (S.settings.region || 'us') ? 'selected' : ''}>${esc(n)} · ${LW.STORE_REGIONS[r]}</option>`).join('')}</select>
-        <div class="note">${t('regionNote')}</div></div>
-      ${LINUX() ? `<hr>
+      <div class="field"><select class="input" id="s-theme">${Ext.themes.map(x => `<option value="${esc(x.id)}" ${x.id === currentTheme().id ? 'selected' : ''}>${esc(x.theme.name)}</option>`).join('')}</select></div>`) + `<h3>${esc(xt('themes'))}</h3>${Ext.section('themes')}`;
+    case 'compat': return form(`
       <label for="s-compat">${t('compat')}</label>
       <div><select class="input" id="s-compat" aria-label="${esc(t('compatDefault'))}">${compatOptions(S.settings.compatDefault || 'native')}</select>
         <div class="note">${t('compatDefault')}. ${t('compatNote')}</div></div>
@@ -581,8 +589,8 @@ function settingsHtml() {
       <div class="emu-list full">${profiles().map(profileHtml).join('')}
         <div class="field"><button class="btn" data-act="pp-add">${svg('new')}${t('addProfile')}</button></div>
         <div class="note">${esc(S.compat.tools.length ? t('ppHint') : t('noTools'))}</div>
-      </div>` : ''}
-      <hr>
+      </div>`);
+    case 'emulators': return form(`
       <label>${t('emulators')}</label>
       <div class="emu-list">${emus().map((m, i) => `<div class="emu" data-i="${i}">
           <div class="field"><input class="input" data-emu="name" value="${esc(m.name)}" placeholder="${esc(t('emuName'))}" aria-label="${esc(t('emuName'))}">
@@ -594,18 +602,26 @@ function settingsHtml() {
         <div class="field"><select class="input" id="emu-preset" aria-label="${esc(t('emulators'))}">${EMU_PRESETS.map(([n], i) => `<option value="${i}">${n}</option>`).join('')}</select>
           <button class="btn" data-act="emu-add">${svg('new')}${t('addEmulator')}</button></div>
         <div class="note">${esc(t('argsHint'))}</div>
-      </div>
-      <hr>
-      <span></span><div class="field"><button class="btn" data-act="page" data-page="setup">${esc(pt('runSetup'))}</button></div>
-    </div>
-    <div class="foot"><a href="#" data-page="about">${esc(pt('about'))}</a><a href="#" data-page="help">${esc(pt('help'))}</a><a href="#" data-page="legal">${esc(pt('legal'))}</a><a href="#" data-page="changelog">${esc(pt('changelog'))}</a><a href="#" data-page="bug">${esc(pt('bug'))}</a><a href="${DEV.coffee}">${esc(pt('coffee'))}</a></div>
-    <div class="foot tight"><span>${t('version')} <b>v${esc(S.info.version)}</b></span><span>${t('build')} <b>${esc(S.info.arch)}</b></span></div>
-  </div>`;
+      </div>`);
+    default: return Ext.section(sec);
+  }
+}
+
+function renderSettings() {
+  const secs = SET_SECS();
+  if (!secs.some(([k]) => k === S.setSec)) S.setSec = 'general';
+  const [, label] = secs.find(([k]) => k === S.setSec);
+  $('#set-nav').innerHTML = `<button class="side-item" data-act="settings-close">${svg('close')}<span>${esc(t('backToLib'))}</span></button>
+    <div class="side-h">${esc(t('settings'))}</div>
+    ${secs.map(([k, l, icon]) => `<button class="side-item ${S.setSec === k ? 'on' : ''}" data-act="set-sec" data-sec="${k}" ${S.setSec === k ? 'aria-current="page"' : ''}>${svg(icon)}<span>${esc(secLabel(l))}</span></button>`).join('')}`;
+  $('#set-body').innerHTML = Ext.ui.edit ? Ext.section() : `<div class="card page">${pageHead(secLabel(label))}${settingsSection(S.setSec)}</div>`;
 }
 
 function renderPanel() {
-  const g = cur();
-  const page = { settings: settingsHtml, libraries: librariesPage, about: aboutPage, help: helpPage, legal: legalPage, setup: setupPage, plugins: pluginsPage, bug: bugPage, changelog: changelogPage }[S.mode];
+  const g = cur(), settings = S.mode === 'settings';
+  $('main').classList.toggle('settings-on', settings);
+  if (settings) return renderSettings();
+  const page = { libraries: librariesPage, about: aboutPage, help: helpPage, legal: legalPage, setup: setupPage, bug: bugPage, changelog: changelogPage }[S.mode];
   $('#panel').innerHTML = page ? page()
     : S.mode === 'store' ? storeInfoHtml(findStoreItem(S.store.sel))
     : S.mode === 'edit' ? editHtml(S.draft)
@@ -1078,9 +1094,17 @@ document.addEventListener('click', async e => {
   switch (act) {
     case 'new': return S.mode === 'edit' && S.draft?.isNew ? select(S.sel) : startEdit();
     case 'deleting': S.deleting = !S.deleting && S.games.length > 0; return render();
-    case 'settings': case 'help': case 'about': case 'plugins': S.mode = S.mode === act ? 'view' : act; S.draft = null; Ext.ui.edit = null;
-      if (b.dataset.extTab) { Ext.ui.tab = b.dataset.extTab; S.mode = 'plugins'; }
-      return render();
+    case 'help': case 'about': S.mode = S.mode === act ? 'view' : act; S.draft = null; Ext.ui.edit = null; return render();
+    // Settings: the gear toggles it; "plugins" buttons elsewhere open one of its sections.
+    case 'settings': case 'plugins': {
+      const sec = { themes: 'appearance', plugins: 'plugins', langs: 'langs', gallery: 'gallery' }[b.dataset.extTab || (act === 'plugins' ? 'plugins' : '')];
+      if (S.mode === 'settings' && !sec) return select(S.sel);
+      S.mode = 'settings'; S.draft = null; Ext.ui.edit = null;
+      if (sec) S.setSec = sec;
+      render(); $('#set-body').scrollTop = 0; return;
+    }
+    case 'set-sec': S.setSec = b.dataset.sec; Ext.ui.edit = null; renderPanel(); $('#set-body').scrollTop = 0; return;
+    case 'settings-close': return select(S.sel);
     case 'page': S.mode = b.dataset.page; S.setupStep = 0; return render();
     case 'bug-copy': {
       const r = bugReport();
@@ -1259,6 +1283,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && e.target.tagName === 'TEXTAREA') return e.target.blur();
   if (e.key === 'Escape') {
     if (S.countdown) return cancelLaunch();
+    if (S.mode === 'settings' && Ext.ui.edit) { Ext.ui.edit = null; return renderPanel(); }
     if (S.mode !== 'view') return select(S.sel);
     if (S.deleting) { S.deleting = false; return render(); }
   }

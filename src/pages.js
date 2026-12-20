@@ -30,7 +30,7 @@ const PAGE = {
     servicesTitle: 'Game services', servicesText: 'Game services find the games you installed and the ones you own. Turn on the ones you use. They read files on this computer and send nothing.',
     metaTitle: 'Metadata providers', metaText: 'Metadata providers fetch artwork, descriptions, prices and the store charts. Without one, new shortcuts get no artwork and Explore stays empty.',
     metaPrivacy: 'Each provider gets the names of your shortcuts and your store searches. Turn them all off to keep lwnchr offline.',
-    readyTitle: 'All set', readyText: 'Scan your game services to import what you have, or add a game or app by hand. Everything here is also under Plugins, themes and languages.',
+    readyTitle: 'All set', readyText: 'Scan your game services to import what you have, or add a game or app by hand. Everything here is also under Settings.',
     helpBody: `
       <h3>Getting started</h3>
       <p>Press <kbd>N</kbd> or <b>+</b> to add a shortcut. Give it a name and a path. Leave <b>Image</b> empty, and lwnchr fetches artwork and a description when you save.</p>
@@ -55,9 +55,9 @@ const PAGE = {
       <h3>Platform libraries</h3>
       <p>Click <b>Scan libraries</b> in the sidebar to find installed games from Steam, the Epic Games Launcher, GOG Galaxy, the Xbox app (Windows only) and Heroic. Tick the ones you want and press <b>Import</b>. The sidebar then filters your list by platform.</p>
       <h3>Themes and plugins</h3>
-      <p>Open <b>Plugins, themes and languages</b> from the puzzle-piece button. Each platform scan is a plugin you can turn off, configure or edit. So is each metadata provider: Steam Store, Wikipedia, the GOG catalog, the Epic Games Store and CheapShark fetch artwork, descriptions, prices and the store charts. With all of them off, lwnchr stays offline, and the Not installed and Explore tabs say what is missing. Themes change colors and the layout. Install more from the <b>Gallery</b> tab. If a theme breaks the window, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> to go back to Dark.</p>
+      <p>Open <b>Settings</b> from the sliders button, then <b>Plugins</b>. Each platform scan is a plugin you can turn off, configure or edit. So is each metadata provider: Steam Store, Wikipedia, the GOG catalog, the Epic Games Store and CheapShark fetch artwork, descriptions, prices and the store charts. With all of them off, lwnchr stays offline, and the Not installed and Explore tabs say what is missing. Themes change colors and the layout. Install more from the <b>Gallery</b> tab. If a theme breaks the window, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> to go back to Dark. <b>Settings → Data</b> exports your library, settings and add-ons to one file and imports them again, on this computer or another.</p>
       <h3>Achievements and trophies</h3>
-      <p>The <b>Achievements</b> tab of a game syncs them from the first plugin that knows the game: Steam (from this computer, or with a Web API key), RetroAchievements, RPCS3 trophies or the Xbox network. Turn the ones that need an account on and fill in <b>Configure</b> in <b>Plugins, themes and languages</b>. You can also tick achievements yourself or add your own. Those are labelled <b>Manually set</b>, because no platform has verified them.</p>
+      <p>The <b>Achievements</b> tab of a game syncs them from the first plugin that knows the game: Steam (from this computer, or with a Web API key), RetroAchievements, RPCS3 trophies or the Xbox network. Turn the ones that need an account on and fill in <b>Configure</b> in <b>Settings → Plugins</b>. You can also tick achievements yourself or add your own. Those are labelled <b>Manually set</b>, because no platform has verified them.</p>
       <h3>Languages</h3>
       <p>Pick the interface language in <b>Settings</b>, and install or write language packs in the <b>Languages</b> tab. A game's own <b>Language</b> field sets the language of programs lwnchr starts (Wine, Proton and emulators included) and of its achievement names.</p>
       <h3>Emulators</h3>
@@ -75,6 +75,8 @@ const PAGE = {
       <p>Copyright © {year} {dev}.</p>
       <p>lwnchr is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.</p>
       <p>It is distributed in the hope that it will be useful, but <b>without any warranty</b>; without even the implied warranty of merchantability or fitness for a particular purpose. See the {gpl} for details.</p>
+      <h3>Third-party plugins</h3>
+      <p>Plugins, themes and language packs that don't ship with lwnchr are made by third parties. The lwnchr developers don't review, control or endorse them, and aren't responsible for any damage, data loss, malware, security problem or legal issue that comes from installing or using them. lwnchr does not endorse piracy: don't use lwnchr or its plugins to get, run or share games or software you have no right to use. Install and use third-party plugins at your own risk.</p>
       <h3>Trademarks</h3>
       <p>Steam is a trademark of Valve Corporation. Epic Games and Fortnite are trademarks of Epic Games, Inc. GOG.com is a trademark of CD PROJEKT S.A. Xbox is a trademark of the Microsoft group of companies. PlayStation is a trademark of Sony Interactive Entertainment Inc. Game names, artwork and descriptions belong to their respective owners. lwnchr is not affiliated with or endorsed by any of them.</p>
       <p>Platform logos come from Simple Icons (CC0 1.0) and are shown only to identify each store.</p>
@@ -109,7 +111,7 @@ const PAGE = {
     servicesTitle: 'Servicios de juegos', servicesText: 'Los servicios de juegos encuentran los juegos que tienes instalados y los que posees. Activa los que uses. Leen archivos de este equipo y no envían nada.',
     metaTitle: 'Proveedores de metadatos', metaText: 'Los proveedores de metadatos obtienen imágenes, descripciones, precios y las listas de las tiendas. Sin ninguno, los accesos nuevos no tienen imagen y Explorar queda vacío.',
     metaPrivacy: 'Cada proveedor recibe los nombres de tus accesos y tus búsquedas en tiendas. Desactívalos todos para usar lwnchr sin conexión.',
-    readyTitle: 'Todo listo', readyText: 'Escanea tus servicios de juegos para importar lo que tienes, o añade un juego o app a mano. Todo esto también está en Plugins, temas e idiomas.',
+    readyTitle: 'Todo listo', readyText: 'Escanea tus servicios de juegos para importar lo que tienes, o añade un juego o app a mano. Todo esto también está en Ajustes.',
     helpBody: `
       <h3>Primeros pasos</h3>
       <p>Pulsa <kbd>N</kbd> o <b>+</b> para añadir un acceso. Dale un nombre y una ruta. Deja <b>Imagen</b> vacía y lwnchr obtiene la imagen y la descripción al guardar.</p>
@@ -134,9 +136,9 @@ const PAGE = {
       <h3>Bibliotecas de plataformas</h3>
       <p>Pulsa <b>Buscar bibliotecas</b> en la barra lateral para encontrar juegos instalados con Steam, Epic Games Launcher, GOG Galaxy, la app de Xbox (solo Windows) y Heroic. Marca los que quieras y pulsa <b>Importar</b>. La barra lateral filtra tu lista por plataforma.</p>
       <h3>Temas y plugins</h3>
-      <p>Abre <b>Plugins, temas e idiomas</b> con el botón de la pieza de puzle. Cada búsqueda de plataforma es un plugin que puedes desactivar, configurar o editar. También lo es cada proveedor de metadatos: Steam Store, Wikipedia, el catálogo de GOG, la Epic Games Store y CheapShark obtienen imágenes, descripciones, precios y las listas de las tiendas. Con todos desactivados, lwnchr no se conecta, y las pestañas No instalados y Explorar indican qué falta. Los temas cambian los colores y la disposición. Instala más desde la pestaña <b>Galería</b>. Si un tema rompe la ventana, pulsa <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>D</kbd> para volver al tema Dark.</p>
+      <p>Abre <b>Ajustes</b> con el botón de controles deslizantes y luego <b>Plugins</b>. Cada búsqueda de plataforma es un plugin que puedes desactivar, configurar o editar. También lo es cada proveedor de metadatos: Steam Store, Wikipedia, el catálogo de GOG, la Epic Games Store y CheapShark obtienen imágenes, descripciones, precios y las listas de las tiendas. Con todos desactivados, lwnchr no se conecta, y las pestañas No instalados y Explorar indican qué falta. Los temas cambian los colores y la disposición. Instala más desde la pestaña <b>Galería</b>. Si un tema rompe la ventana, pulsa <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>D</kbd> para volver al tema Dark. <b>Ajustes → Datos</b> exporta tu biblioteca, tus ajustes y tus complementos a un archivo y los vuelve a importar, en este equipo o en otro.</p>
       <h3>Logros y trofeos</h3>
-      <p>La pestaña <b>Logros</b> de un juego los sincroniza desde el primer plugin que lo reconoce: Steam (desde este equipo o con una clave de la Web API), RetroAchievements, trofeos de RPCS3 o la red de Xbox. Activa los que necesitan cuenta y rellena <b>Configurar</b> en <b>Plugins, temas e idiomas</b>. También puedes marcar logros tú o añadir los tuyos. Esos llevan la etiqueta <b>Puesto a mano</b>, porque ninguna plataforma los ha verificado.</p>
+      <p>La pestaña <b>Logros</b> de un juego los sincroniza desde el primer plugin que lo reconoce: Steam (desde este equipo o con una clave de la Web API), RetroAchievements, trofeos de RPCS3 o la red de Xbox. Activa los que necesitan cuenta y rellena <b>Configurar</b> en <b>Ajustes → Plugins</b>. También puedes marcar logros tú o añadir los tuyos. Esos llevan la etiqueta <b>Puesto a mano</b>, porque ninguna plataforma los ha verificado.</p>
       <h3>Idiomas</h3>
       <p>Elige el idioma de la interfaz en <b>Ajustes</b>, e instala o crea paquetes de idioma en la pestaña <b>Idiomas</b>. El campo <b>Idioma</b> de cada juego define el idioma de los programas que inicia lwnchr (incluidos Wine, Proton y emuladores) y el de sus logros.</p>
       <h3>Emuladores</h3>
@@ -154,6 +156,8 @@ const PAGE = {
       <p>Copyright © {year} {dev}.</p>
       <p>lwnchr es software libre: puedes redistribuirlo y/o modificarlo según los términos de la Licencia Pública General GNU publicada por la Free Software Foundation, ya sea la versión 3 de la Licencia o (a tu elección) cualquier versión posterior.</p>
       <p>Se distribuye con la esperanza de que sea útil, pero <b>sin ninguna garantía</b>; ni siquiera la garantía implícita de comerciabilidad o idoneidad para un propósito particular. Consulta la {gpl} para más detalles.</p>
+      <h3>Plugins de terceros</h3>
+      <p>Los plugins, temas y paquetes de idioma que no vienen con lwnchr los hacen terceros. El equipo de lwnchr no los revisa, controla ni respalda, y no se hace responsable de ningún daño, pérdida de datos, malware, problema de seguridad o problema legal que venga de instalarlos o usarlos. lwnchr no respalda la piratería: no uses lwnchr ni sus plugins para conseguir, ejecutar o compartir juegos o software que no tengas derecho a usar. Instala y usa plugins de terceros bajo tu propia responsabilidad.</p>
       <h3>Marcas</h3>
       <p>Steam es una marca de Valve Corporation. Epic Games y Fortnite son marcas de Epic Games, Inc. GOG.com es una marca de CD PROJEKT S.A. Xbox es una marca del grupo de empresas Microsoft. PlayStation es una marca de Sony Interactive Entertainment Inc. Los nombres, imágenes y descripciones de los juegos pertenecen a sus respectivos dueños. lwnchr no está afiliado ni respaldado por ninguno de ellos.</p>
       <p>Los logotipos de plataformas vienen de Simple Icons (CC0 1.0) y solo se muestran para identificar cada tienda.</p>

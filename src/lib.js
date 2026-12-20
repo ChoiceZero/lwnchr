@@ -551,32 +551,39 @@ function pluginIssues(m, code, { appVersion, platform, hooks } = {}) {
   return out;
 }
 
-// Checks between plugins: list is [{ id, manifest, enabled, hooks? }]; the result is { id: [{ level, key, args }] }
-// for enabled plugins. A manifest may say what it needs and what it can't run beside:
-// "requires": ["epic", "steam>=1.2.0"] (each installed and on) and "conflicts": ["other-id"] (not both on).
+// Checks between plugins. list is [{ id, manifest, enabled, hooks? }], where enabled means on and able to run by itself.
+// Returns { issues: { id: [{ level, key, args }] }, blocked: [ids] }. A manifest may say what it needs and what it
+// can't run beside: "requires": ["epic", "steam>=1.2.0"] (each installed, on and able to run) and "conflicts": ["id"].
+// Blocked plugins don't run: their requires aren't met (also through a chain), or they declared a conflict with a plugin
+// that runs. When two plugins conflict with each other, the first in the list keeps running.
 function pluginConflicts(list) {
-  const out = {}, byId = new Map(list.map(p => [p.id, p])), on = list.filter(p => p.enabled && p.manifest);
-  const add = (id, level, key, ...args) => (out[id] ||= []).push({ level, key, args: args.map(String) });
+  const issues = {}, byId = new Map(list.map(p => [p.id, p])), on = list.filter(p => p.enabled && p.manifest);
+  const add = (id, level, key, ...args) => (issues[id] ||= []).push({ level, key, args: args.map(String) });
   const name = p => p.manifest?.name || p.id, arr = v => Array.isArray(v) ? v : [];
+  const reqs = p => arr(p.manifest.requires).map(r => {
+    const [, id, min] = String(r).match(/^([a-z0-9-]+)(?:\s*>=\s*(\d+(?:\.\d+)*))?$/) || [];
+    return { r, id: id !== p.id ? id : undefined, min, q: byId.get(id) };
+  });
+  const blocked = new Set(), runs = q => !!q?.manifest && q.enabled && !blocked.has(q.id);
+  const unmet = ({ id, min, q }) => id && (!runs(q) || (min && isNewer(min, q.manifest.version)));
+  const clash = p => arr(p.manifest.conflicts).map(id => byId.get(id)).filter(q => q && q !== p && runs(q));
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const p of on) if (!blocked.has(p.id) && (reqs(p).some(unmet) || clash(p).length)) { blocked.add(p.id); changed = true; }
+  }
   for (const p of on) {
-    for (const r of arr(p.manifest.requires)) {
-      const [, id, min] = String(r).match(/^([a-z0-9-]+)(?:\s*>=\s*(\d+(?:\.\d+)*))?$/) || [];
-      const q = byId.get(id);
-      if (!id || id === p.id) add(p.id, 'warning', 'badRequire', r);
-      else if (!q?.manifest) add(p.id, 'error', 'needsPlugin', id);
-      else if (!q.enabled) add(p.id, 'error', 'needsOn', name(q));
-      else if (min && isNewer(min, q.manifest.version)) add(p.id, 'error', 'needsVersion', name(q), min, q.manifest.version || '?');
+    for (const x of reqs(p)) {
+      if (!x.id) add(p.id, 'warning', 'badRequire', x.r);
+      else if (!x.q?.manifest) add(p.id, 'error', 'needsPlugin', x.id);
+      else if (!x.q.enabled) add(p.id, 'error', 'needsOn', name(x.q));
+      else if (blocked.has(x.q.id)) add(p.id, 'error', 'needsBlocked', name(x.q));
+      else if (x.min && isNewer(x.min, x.q.manifest.version)) add(p.id, 'error', 'needsVersion', name(x.q), x.min, x.q.manifest.version || '?');
     }
-    for (const id of arr(p.manifest.conflicts)) {
-      const q = byId.get(id);
-      if (!q || q === p || !q.enabled || !q.manifest) continue;
-      add(p.id, 'error', 'conflicts', name(q));
-      if (!arr(q.manifest.conflicts).includes(p.id)) add(q.id, 'error', 'conflicts', name(p));
-    }
+    if (blocked.has(p.id)) for (const q of clash(p)) { add(p.id, 'error', 'conflicts', name(q)); add(q.id, 'warning', 'conflictedBy', name(p)); }
   }
   // Pairs that step on each other without saying so. Without a test load, a library plugin is taken to scan.
-  const scans = p => (p.hooks || ['scan']).includes('scan');
-  for (const [i, p] of on.entries()) for (const q of on.slice(i + 1)) {
+  const scans = p => (p.hooks || ['scan']).includes('scan'), live = on.filter(p => !blocked.has(p.id));
+  for (const [i, p] of live.entries()) for (const q of live.slice(i + 1)) {
     const a = p.manifest, b = q.manifest, both = (key, ...args) => { add(p.id, 'warning', key, name(q), ...args); add(q.id, 'warning', key, name(p), ...args); };
     if (a.type === 'library' && b.type === 'library' && a.platform && a.platform === b.platform && scans(p) && scans(q)) both('sameScan', a.platform);
     if (a.type === 'metadata' && b.type === 'metadata' && (a.priority ?? 50) === (b.priority ?? 50)) {
@@ -584,8 +591,77 @@ function pluginConflicts(list) {
       if (shared.length) both('samePriority', shared.join(', '), a.priority ?? 50);
     }
   }
-  return out;
+  return { issues, blocked: [...blocked] };
 }
 
-const LW = { pluginConflicts, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, isNewer, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
+// Older plugin.json shapes lwnchr still reads: a single string where a list belongs, and hosts written as URLs.
+// Returns { manifest, changes: [field names] }; the caller warns that the plugin should be updated.
+function upgradeManifest(m) {
+  if (!m || typeof m !== 'object' || Array.isArray(m)) return { manifest: m, changes: [] };
+  const out = { ...m }, changes = [];
+  for (const k of ['permissions', 'platforms', 'hosts', 'provides', 'requires', 'conflicts']) {
+    if (typeof out[k] === 'string') { out[k] = out[k].split(/[\s,]+/).filter(Boolean); changes.push(k); }
+  }
+  if (Array.isArray(out.hosts) && out.hosts.some(h => /[:/]/.test(h))) {
+    out.hosts = out.hosts.map(h => String(h).replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').replace(/[/:].*$/, '')).filter(Boolean);
+    if (!changes.includes('hosts')) changes.push('hosts');
+  }
+  if (out.permissions === undefined) { out.permissions = []; changes.push('permissions'); }
+  if (typeof out.priority === 'string' && Number.isFinite(+out.priority)) { out.priority = +out.priority; changes.push('priority'); }
+  return { manifest: out, changes };
+}
+
+/* ---------- export and import ---------- */
+const BACKUP_KINDS = ['plugins', 'themes', 'langs'];
+const clone = v => JSON.parse(JSON.stringify(v ?? null));
+// Calls f(config, key) for each secret plugin setting. secretKeys: { pluginId: [setting keys] } from the manifests.
+const eachSecret = (settings, secretKeys, f) => {
+  for (const [id, keys] of Object.entries(secretKeys || {})) for (const k of keys) { const c = settings?.plugins?.[id]?.config; if (c && k in c) f(c, k, id); }
+};
+
+// One file with everything lwnchr keeps. files: { plugins|themes|langs: { relative path: text } }.
+// Secret plugin settings (API keys, tokens) stay out unless secrets is true.
+function makeBackup({ games, settings, files, app, secretKeys, secrets = false, now = Date.now() }) {
+  const s = clone(settings) || {};
+  if (!secrets) eachSecret(s, secretKeys, (c, k) => delete c[k]);
+  return { format: 'lwnchr-backup', version: 1, app: String(app || ''), exported: new Date(now).toISOString(), secrets: !!secrets, games: clone(games) || [], settings: s, files: clone(files) || {} };
+}
+
+// A backup file's text as { backup } or { error: 'notJson' | 'notBackup' | 'newer' }. Keeps only games with an id,
+// name and path, and files in the known folders with plain relative names.
+function readBackup(text) {
+  let b;
+  try { b = JSON.parse(text); } catch { return { error: 'notJson' }; }
+  if (b?.format !== 'lwnchr-backup' || !Array.isArray(b.games) || !b.settings || typeof b.settings !== 'object') return { error: 'notBackup' };
+  if (+b.version > 1) return { error: 'newer' };
+  const files = {};
+  for (const kind of BACKUP_KINDS) for (const [path, body] of Object.entries(b.files?.[kind] || {})) {
+    if (typeof body === 'string' && /^[\w.-]+(\/[\w.-]+)*$/.test(path) && !path.split('/').some(x => /^\.+$/.test(x))) (files[kind] ||= {})[path] = body;
+  }
+  const games = b.games.filter(g => g && typeof g.id === 'string' && typeof g.name === 'string' && typeof g.path === 'string');
+  return { backup: { ...b, games, files } };
+}
+
+// The ids of the plugins, themes or language packs a backup's files hold ('steam' for plugins/steam/main.js).
+const backupIds = (files, kind) => [...new Set(Object.keys(files?.[kind] || {}).map(p => kind === 'plugins' ? p.split('/')[0] : p.replace(/\.json$/, '')))];
+
+// The library after an import: { games, settings, added }.
+// replace: the backup's games and settings; secret values the backup left out keep this computer's values.
+// merge: everything here stays; games from the backup that aren't here (by id or path) are added, and so are plugin
+// settings and galleries this computer doesn't have.
+function applyBackup(cur, b, mode, secretKeys) {
+  if (mode === 'replace') {
+    const settings = clone(b.settings);
+    if (!b.secrets) eachSecret(cur.settings, secretKeys, (c, k, id) => { (((settings.plugins ??= {})[id] ??= {}).config ??= {})[k] ??= c[k]; });
+    return { games: clone(b.games), settings, added: b.games.length };
+  }
+  const ids = new Set(cur.games.map(g => g.id)), paths = new Set(cur.games.map(g => g.path));
+  const add = b.games.filter(g => !ids.has(g.id) && !paths.has(g.path));
+  const settings = clone(cur.settings);
+  for (const [id, st] of Object.entries(b.settings.plugins || {})) (settings.plugins ??= {})[id] ??= clone(st);
+  if (Array.isArray(b.settings.galleries)) settings.galleries = [...new Set([...(settings.galleries || []), ...b.settings.galleries])];
+  return { games: [...cur.games, ...clone(add)], settings, added: add.length };
+}
+
+const LW = { pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, isNewer, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
 if (typeof module === 'object') module.exports = LW;

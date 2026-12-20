@@ -6,6 +6,8 @@
 
 **A quiet, Linear-style launcher for your games and apps.**
 
+[Website and documentation](https://choicezero.github.io/lwnchr/)
+
 [![CI](https://github.com/ChoiceZero/lwnchr/actions/workflows/ci.yml/badge.svg)](https://github.com/ChoiceZero/lwnchr/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/ChoiceZero/lwnchr?include_prereleases&sort=semver)](https://github.com/ChoiceZero/lwnchr/releases)
 [![License: GPL v3+](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
@@ -35,9 +37,11 @@
 - **Store pages one click away:** open any game on Steam, Epic, GOG or the Microsoft Store.
 - **Launch countdown:** a 3-second countdown runs before each launch. Press <kbd>Esc</kbd> to cancel it.
 - **Themes:** JSON files set colors, fonts, corners and the whole layout: sidebar, details panel and toolbar placement, and list density. Three themes are included: Dark, Light and Studio.
-- **Plugins:** library scanners, metadata providers (artwork, store charts, prices) and achievement sources are sandboxed JavaScript plugins. See, configure, edit, turn on and off, or write your own on the **Plugins, themes and languages** page, and install more from plugin galleries.
+- **Plugins:** library scanners, metadata providers (artwork, store charts, prices) and achievement sources are sandboxed JavaScript plugins. See, configure, edit, turn on and off, or write your own in **Settings**, and install more from plugin galleries.
 - **Languages:** English, Spanish, French, German, Portuguese and Italian, plus language packs you install or write. Each game can also run in its own language.
 - **Make it yours:** set any accent color.
+- **Settings in one place:** a full-window Settings page with General, Appearance, Compatibility (Linux), Emulators, Plugins, Languages, Gallery and Data sections.
+- **Export and import:** save your library, settings and add-ons to one file, then merge or restore it on any computer.
 - **Private by design:** no account, no telemetry, and your library stays on your computer.
 
 ## Download
@@ -145,20 +149,24 @@ The plugins that need an account do nothing until you fill in **Configure**. You
 
 ### Languages
 
-Pick the interface language in **Settings**. The **Languages** tab of **Plugins, themes and languages** shows each language with how much of lwnchr it covers. **Duplicate** one to translate it, or install more from a gallery. Missing strings show in English.
+Pick the interface language in **Settings → General**. **Settings → Languages** shows each language with how much of lwnchr it covers. **Duplicate** one to translate it, or install more from a gallery. Missing strings show in English.
 
 A game's **Language** field sets `LANG`, `LC_ALL` and `LANGUAGE` for programs lwnchr starts, including Wine, Proton and emulators, and picks the language of its achievement names. Steam and Epic links ignore it: those apps use their own language setting.
 
 ### Themes and plugins
 
-Open **Plugins, themes and languages** from the puzzle-piece button in the toolbar.
+Open **Settings** from the sliders button in the toolbar. It fills the window; <kbd>Esc</kbd> or **Back to library** closes it.
+
+> [!WARNING]
+> **Third-party plugins.** Plugins, themes and language packs that don't ship with lwnchr are made by third parties. The lwnchr developers don't review, control or endorse them, and aren't responsible for any damage, data loss, malware, security problem or legal issue that comes from installing or using them. lwnchr does not endorse piracy: don't use lwnchr or its plugins to get, run or share games or software you have no right to use. Install and use third-party plugins at your own risk.
 
 - **Plugins:** turn plugins on or off, change their settings with **Configure**, or open their code with **Edit**. Editing a built-in plugin saves your own copy, and **Reset to built-in** removes it. **New plugin** starts from a template.
-- **Themes:** pick a theme, or **Duplicate** one and edit its JSON. A theme can move the sidebar to the right or hide it, put the details panel on the left or along the bottom, move the toolbar to the bottom, and make lists compact. If a theme breaks the window, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> to go back to Dark.
+- **Appearance:** set the accent color and pick a theme, or **Duplicate** one and edit its JSON. A theme can move the sidebar to the right or hide it, put the details panel on the left or along the bottom, move the toolbar to the bottom, and make lists compact. If a theme breaks the window, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> to go back to Dark.
 - **Languages:** see above.
 - **Metadata providers:** Steam Store, Epic Games Store, GOG catalog, CheapShark and Wikipedia are plugins too, and SteamGridDB, IGDB and RAWG add artwork and details for any game once you enter a free API key. Pick the store region for prices in **Settings**. They fetch artwork, descriptions, the Explore charts and search, the Steam games in **Not installed**, player counts and prices. Turn one off and lwnchr stops contacting that service. When none is on, **Explore** and **Not installed** show a warning, and **Not installed** also warns when no game service is on.
 - **Gallery:** browse and install plugins, themes and languages from galleries. The [default gallery](https://github.com/ChoiceZero/lwnchr-plugins) is listed out of the box. Paste a GitHub repository link, or an https link to a web folder with a `gallery.json`, to add another one.
-- **Compatibility checks:** each plugin card lists errors and warnings, from its manifest and code (missing permissions, sandbox-blocked browser APIs, hooks that never run) and from its runs (refused requests, failures, slow or unusable results). **Check** runs them again; installs and editor saves run them too. Plugins are also checked against each other: a plugin's `requires` must be installed, on and new enough, plugins it `conflicts` with must be off, and the card warns when two library plugins scan the same platform or two metadata providers share a hook and priority.
+- **Data:** **Export** saves your library (shortcuts, collections, playtime, achievements, price history), settings, plugin settings and the plugins, themes and languages you installed to one `.json` file. API keys and other secret plugin settings stay out unless you tick **Include API keys and passwords**. **Import** shows what a file holds, then **Merge** (adds what isn't here yet) or **Replace** (swaps in the file's library and settings, after saving the current one as `library-before-import.json`).
+- **Compatibility checks:** each plugin card lists errors and warnings, from its manifest and code (missing permissions, sandbox-blocked browser APIs, hooks that never run) and from its runs (refused requests, failures, slow or unusable results). **Check** runs them again; installs and editor saves run them too. Plugins are also checked against each other: a plugin's `requires` must be installed, on and new enough, plugins it `conflicts` with must be off, and the card warns when two library plugins scan the same platform or two metadata providers share a hook and priority. A plugin whose requirements aren't met, or that conflicts with a plugin that is on, doesn't run until that's fixed, and turning on a conflicting plugin offers to turn the other one off. Plugins lwnchr can't run (an unknown type, a broken `plugin.json`, a newer `minAppVersion` or another system) show as **Unsupported** with the reason; older `plugin.json` shapes it can still read are converted, with a warning to update the plugin.
 
 Every plugin and theme states its version, author, description, license and repository. Plugins run in a sandboxed frame that can't reach lwnchr's window, storage or the network. They can only make the requests their card lists: read files, read the Windows registry, or fetch JSON from named hosts. The theme and plugin formats and the plugin API are documented in the [default gallery's README](https://github.com/ChoiceZero/lwnchr-plugins#readme). Your plugins, themes and languages are saved next to `library.json`, in `plugins/`, `themes/` and `langs/`.
 
@@ -223,6 +231,16 @@ The workflow then does four things in order:
 4. Publishes a GitHub release with generated notes. Tags with a `-` suffix are marked as prereleases.
 
 To test the packages without publishing, run the **Release** workflow by hand from the Actions tab. It uploads every package as a build artifact and skips the release.
+
+## Disclaimer
+
+Plugins, themes and language packs that don't ship with lwnchr are made by third parties. The lwnchr developers don't review, control or endorse them, and aren't responsible for any damage, data loss, malware, security problem or legal issue that comes from installing or using them. lwnchr does not endorse piracy: don't use lwnchr or its plugins to get, run or share games or software you have no right to use. Install and use third-party plugins at your own risk.
+
+lwnchr launches games and programs you already have. It doesn't download, unlock or crack anything.
+
+## AI use
+
+lwnchr is built with AI assistance. Much of its code and documentation was written with Claude (Anthropic) in [Claude Code](https://claude.com/claude-code), under the maintainer's direction. Commits made this way carry a `Co-Authored-By: Claude` line.
 
 ## Contributing
 

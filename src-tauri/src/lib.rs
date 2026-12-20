@@ -55,6 +55,19 @@ fn store_save(app: AppHandle, data: String) -> Result<(), String> {
     fs::rename(tmp, dir.join("library.json")).map_err(|e| e.to_string())
 }
 
+/// Writes an export to a .json file the user picked in the save dialog (or the pre-import copy of the library).
+#[tauri::command]
+fn export_write(path: String, text: String) -> Result<(), String> {
+    let file = PathBuf::from(&path);
+    if !file.is_absolute() || !path.to_ascii_lowercase().ends_with(".json") {
+        return Err("Exports are saved as .json files".into());
+    }
+    serde_json::from_str::<serde_json::Value>(&text).map_err(|e| e.to_string())?;
+    let tmp = file.with_extension("json.tmp");
+    fs::write(&tmp, text).map_err(|e| e.to_string())?;
+    fs::rename(tmp, file).map_err(|e| e.to_string())
+}
+
 /// Path of a file in the user's plugins, themes or langs folder. Names are plain segments: no `..`, no absolute paths.
 fn user_path(app: &AppHandle, kind: &str, rel: &str) -> Result<PathBuf, String> {
     if !matches!(kind, "plugins" | "themes" | "langs") {
@@ -376,7 +389,8 @@ pub fn run() {
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
-            store_load, store_save, sys_info, fs_read,
+            store_load, store_save,
+            export_write, sys_info, fs_read,
             fs_read_bytes, fs_list, fs_exists, fs_realpath, which, win_query,
             open_uri, open_link, launch, user_list, user_read, user_write, user_remove
         ])

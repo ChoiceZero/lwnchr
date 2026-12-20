@@ -13,7 +13,7 @@
 
 const DEFAULT_GALLERY = 'https://github.com/ChoiceZero/lwnchr-plugins';
 const PERMS = ['fs', 'registry', 'network'];
-const Ext = { plugins: [], themes: [], langs: [], galleries: {}, ui: { tab: 'plugins', open: null, edit: null } };
+const Ext = { plugins: [], themes: [], langs: [], galleries: {}, ui: { open: null, edit: null } };
 
 const XS = {
   en: {
@@ -29,7 +29,7 @@ const XS = {
     galleries: 'Gallery links', addGallery: 'Add', galleryPh: 'https://github.com/owner/repo', badGallery: 'Use a GitHub repository link, like https://github.com/owner/repo, or an https link to a folder with a gallery.json file.',
     galleryEmpty: 'This gallery lists nothing yet.', galleryError: "Couldn't load this gallery: {0}", galleryNote: 'A gallery is a GitHub repository or a web folder with a gallery.json file. The format is described in the default gallery\'s README.',
     editTitle: 'Edit {0}', newTitle: 'New {0}', save: 'Save', cancel: 'Cancel', saved: 'Saved {0}', installedMsg: 'Installed {0}', removed: 'Removed {0}',
-    notOnSystem: 'Not available on this system', needsApp: 'Needs lwnchr {0} or newer', broken: 'Broken: {0}', idTaken: 'Something else already uses the id "{0}".',
+    notOnSystem: 'Not available on this system', needsApp: 'Needs lwnchr {0} or newer', broken: 'Unsupported: {0}', idTaken: 'Something else already uses the id "{0}".',
     idChanged: 'The id can\'t change while editing. Duplicate it to make a copy with a new id.', loading: 'Loading…', reloadNote: 'Changes apply to the next library scan or achievements sync.',
     check: 'Check', checking: 'Checking…', noIssues: 'No problems found', issErrors: 'Errors: {0}', issWarnings: 'Warnings: {0}', issFound: 'Its check found {0} errors and {1} warnings.',
     issOtherSystem: 'Made for {0}, not this system.', issNoRegister: 'The code never calls lwnchr.register(), so it can\'t do anything.',
@@ -41,8 +41,23 @@ const XS = {
     issLoad: 'The code fails to load: {0}', issDenied: 'The sandbox refused a request: {0}', issFailed: '{0} failed: {1}', issBadResult: '{0} returned {1} entries lwnchr couldn\'t use.',
     issNotList: '{0} returned something other than a list.', issSlow: '{0} took {1} seconds.',
     issBadRequire: '"{0}" in "requires" isn\'t a plugin id like "epic" or "epic>=1.1.0".', issNeedsPlugin: 'It needs the plugin "{0}", which isn\'t installed.',
-    issNeedsOn: 'It needs {0}, which is off.', issNeedsVersion: 'It needs {0} {1} or newer, but {2} is installed.', issConflicts: 'It can\'t run beside {0}. Turn one of them off.',
+    issNeedsOn: 'It needs {0}, which is off.', issNeedsVersion: 'It needs {0} {1} or newer, but {2} is installed.', issConflicts: 'It can\'t run beside {0}, so it is off. Turn one of them off.',
     issSameScan: 'It and {0} both scan {1} games, so games can show twice.', issSamePriority: 'It and {0} both provide {1} at priority {2}, so which one goes first depends on their names.',
+    unsupported: 'Unsupported', depBlocked: 'Off until the problems below are fixed.',
+    issNeedsBlocked: 'It needs {0}, which can\'t run right now (see its card).', issConflictedBy: '{0} can\'t run beside it, so {0} is off.',
+    issOutdated: 'plugin.json uses an older format ({0}). lwnchr converted it; update the plugin to stop this warning.',
+    offerNote: 'This plugin can\'t run beside {0}.', offerOff: 'Turn off {0}', offerKeep: 'Keep both on',
+    galRequires: 'Needs: {0}',
+    disclaimer: 'Plugins, themes and language packs that don\'t ship with lwnchr are made by third parties. The lwnchr developers don\'t review, control or endorse them, and aren\'t responsible for any damage, data loss, malware, security problem or legal issue that comes from installing or using them. lwnchr does not endorse piracy: don\'t use lwnchr or its plugins to get, run or share games or software you have no right to use. Install and use third-party plugins at your own risk.',
+    dataNote: 'Export saves your library (shortcuts, collections, playtime, achievements and price history), your settings, plugin settings and the plugins, themes and language packs you installed to one file. Import reads such a file, on this computer or another one.',
+    exportTitle: 'Export', importTitle: 'Import', exportBtn: 'Export…', importBtn: 'Import…', includeSecrets: 'Include API keys and passwords',
+    secretsWarn: 'Anyone who gets the file can use these keys. Keep it private.', exported: 'Saved {0}.', exportFailed: 'Couldn\'t export: {0}',
+    importSummary: '{0} games, {1} plugins, {2} themes and {3} language packs, exported on {4} from lwnchr {5}.',
+    importNoSecrets: 'The file has no API keys or passwords, so the ones on this computer are kept.',
+    importMergeNote: 'Merge adds the games, plugins, themes and language packs that aren\'t here yet, and keeps everything else as it is.',
+    importReplaceNote: 'Replace swaps your library and settings for the file\'s, and overwrites installed plugins, themes and language packs with the same names. The current library is saved first as library-before-import.json in lwnchr\'s data folder.',
+    importMerge: 'Merge', importReplace: 'Replace', importFailed: 'The import stopped: {0}',
+    importNotJson: 'The file isn\'t valid JSON.', importNotBackup: 'This isn\'t an lwnchr export file.', importNewer: 'This file comes from a newer lwnchr. Update lwnchr to import it.',
   },
   es: {
     title: 'Plugins, temas e idiomas', plugins: 'Plugins', themes: 'Temas', langs: 'Idiomas', gallery: 'Galería', plugin: 'Plugin', theme: 'Tema', lang: 'Idioma',
@@ -57,7 +72,7 @@ const XS = {
     galleries: 'Enlaces de galerías', addGallery: 'Añadir', galleryPh: 'https://github.com/usuario/repo', badGallery: 'Usa un enlace a un repositorio de GitHub, como https://github.com/usuario/repo, o un enlace https a una carpeta con un archivo gallery.json.',
     galleryEmpty: 'Esta galería aún no tiene nada.', galleryError: 'No se pudo cargar esta galería: {0}', galleryNote: 'Una galería es un repositorio de GitHub o una carpeta web con un archivo gallery.json. El formato está descrito en el README de la galería predeterminada.',
     editTitle: 'Editar {0}', newTitle: 'Nuevo: {0}', save: 'Guardar', cancel: 'Cancelar', saved: 'Guardado: {0}', installedMsg: 'Instalado: {0}', removed: 'Quitado: {0}',
-    notOnSystem: 'No disponible en este sistema', needsApp: 'Requiere lwnchr {0} o posterior', broken: 'Roto: {0}', idTaken: 'Otro elemento ya usa el id "{0}".',
+    notOnSystem: 'No disponible en este sistema', needsApp: 'Requiere lwnchr {0} o posterior', broken: 'No compatible: {0}', idTaken: 'Otro elemento ya usa el id "{0}".',
     idChanged: 'El id no puede cambiar al editar. Duplícalo para hacer una copia con otro id.', loading: 'Cargando…', reloadNote: 'Los cambios se aplican en el próximo escaneo de la biblioteca o sincronización de logros.',
     check: 'Comprobar', checking: 'Comprobando…', noIssues: 'No se encontraron problemas', issErrors: 'Errores: {0}', issWarnings: 'Avisos: {0}', issFound: 'La comprobación encontró {0} errores y {1} avisos.',
     issOtherSystem: 'Hecho para {0}, no para este sistema.', issNoRegister: 'El código nunca llama a lwnchr.register(), así que no puede hacer nada.',
@@ -69,8 +84,23 @@ const XS = {
     issLoad: 'El código no se carga: {0}', issDenied: 'El sandbox rechazó una petición: {0}', issFailed: '{0} falló: {1}', issBadResult: '{0} devolvió {1} elementos que lwnchr no pudo usar.',
     issNotList: '{0} devolvió algo que no es una lista.', issSlow: '{0} tardó {1} segundos.',
     issBadRequire: '"{0}" en "requires" no es un id de plugin como "epic" o "epic>=1.1.0".', issNeedsPlugin: 'Necesita el plugin "{0}", que no está instalado.',
-    issNeedsOn: 'Necesita {0}, que está desactivado.', issNeedsVersion: 'Necesita {0} {1} o posterior, pero está instalada la {2}.', issConflicts: 'No puede funcionar junto a {0}. Desactiva uno de los dos.',
+    issNeedsOn: 'Necesita {0}, que está desactivado.', issNeedsVersion: 'Necesita {0} {1} o posterior, pero está instalada la {2}.', issConflicts: 'No puede funcionar junto a {0}, así que está desactivado. Desactiva uno de los dos.',
     issSameScan: 'Tanto este como {0} buscan juegos de {1}, así que los juegos pueden salir dos veces.', issSamePriority: 'Tanto este como {0} ofrecen {1} con prioridad {2}, así que cuál va primero depende de sus nombres.',
+    unsupported: 'No compatible', depBlocked: 'Desactivado hasta que se resuelvan los problemas de abajo.',
+    issNeedsBlocked: 'Necesita {0}, que ahora no puede funcionar (mira su tarjeta).', issConflictedBy: '{0} no puede funcionar junto a este, así que {0} está desactivado.',
+    issOutdated: 'plugin.json usa un formato antiguo ({0}). lwnchr lo ha convertido; actualiza el plugin para quitar este aviso.',
+    offerNote: 'Este plugin no puede funcionar junto a {0}.', offerOff: 'Desactivar {0}', offerKeep: 'Dejar los dos',
+    galRequires: 'Necesita: {0}',
+    disclaimer: 'Los plugins, temas y paquetes de idioma que no vienen con lwnchr los hacen terceros. El equipo de lwnchr no los revisa, controla ni respalda, y no se hace responsable de ningún daño, pérdida de datos, malware, problema de seguridad o problema legal que venga de instalarlos o usarlos. lwnchr no respalda la piratería: no uses lwnchr ni sus plugins para conseguir, ejecutar o compartir juegos o software que no tengas derecho a usar. Instala y usa plugins de terceros bajo tu propia responsabilidad.',
+    dataNote: 'Exportar guarda en un archivo tu biblioteca (accesos, colecciones, tiempo de juego, logros e historial de precios), tus ajustes, los ajustes de los plugins y los plugins, temas y paquetes de idioma que instalaste. Importar lee ese archivo, en este ordenador o en otro.',
+    exportTitle: 'Exportar', importTitle: 'Importar', exportBtn: 'Exportar…', importBtn: 'Importar…', includeSecrets: 'Incluir claves de API y contraseñas',
+    secretsWarn: 'Cualquiera que tenga el archivo podrá usar esas claves. Guárdalo en privado.', exported: 'Guardado {0}.', exportFailed: 'No se pudo exportar: {0}',
+    importSummary: '{0} juegos, {1} plugins, {2} temas y {3} paquetes de idioma, exportados el {4} desde lwnchr {5}.',
+    importNoSecrets: 'El archivo no tiene claves de API ni contraseñas, así que se conservan las de este ordenador.',
+    importMergeNote: 'Combinar añade los juegos, plugins, temas y paquetes de idioma que aún no están aquí y deja todo lo demás como está.',
+    importReplaceNote: 'Reemplazar cambia tu biblioteca y tus ajustes por los del archivo y sobrescribe los plugins, temas y paquetes de idioma instalados con el mismo nombre. Antes se guarda la biblioteca actual como library-before-import.json en la carpeta de datos de lwnchr.',
+    importMerge: 'Combinar', importReplace: 'Reemplazar', importFailed: 'La importación se detuvo: {0}',
+    importNotJson: 'El archivo no es JSON válido.', importNotBackup: 'Esto no es un archivo exportado de lwnchr.', importNewer: 'Este archivo viene de un lwnchr más nuevo. Actualiza lwnchr para importarlo.',
   },
 };
 const xt = (k, ...a) => (XS[S.settings.lang]?.[k] ?? XS.en[k]).replace(/\{(\d)\}/g, (_, i) => a[i]);
@@ -124,7 +154,9 @@ async function loadPlugins() {
     if (!ID_RE.test(id)) continue;
     const rec = { id, source: 'user', overrides: list.has(id) && list.get(id).source === 'builtin' };
     try {
-      rec.manifest = JSON.parse(await api.user.read('plugins', `${id}/plugin.json`));
+      const up = LW.upgradeManifest(JSON.parse(await api.user.read('plugins', `${id}/plugin.json`)));
+      rec.manifest = up.manifest;
+      if (up.changes.length) rec.outdated = up.changes;
       rec.error = manifestError(rec.manifest) || (rec.manifest.id !== id ? `folder "${id}" holds plugin "${rec.manifest.id}"` : '');
     } catch (e) { rec.error = String(e.message || e); }
     list.set(id, rec);
@@ -167,13 +199,16 @@ const pluginConfig = p => {
   return { ...cfg, ...pluginState(p.id).config };
 };
 // Why a plugin can't run here, or '' if it can.
-function pluginBlocked(p) {
+// Why a plugin can't run by itself (broken or unsupported manifest, other system, newer lwnchr), or ''.
+function staticBlocked(p) {
   if (p.error) return xt('broken', p.error);
   const m = p.manifest;
   if (m.platforms && !m.platforms.includes(S.info.platform)) return xt('notOnSystem');
   if (m.minAppVersion && LW.isNewer(m.minAppVersion, S.info.version)) return xt('needsApp', m.minAppVersion);
   return '';
 }
+// Also blocked: unmet "requires" and declared conflicts (LW.pluginConflicts); the card lists the reason.
+const pluginBlocked = p => staticBlocked(p) || (pluginConflictsNow().blocked.includes(p.id) ? xt('depBlocked') : '');
 const pluginCode = p => p.source === 'builtin' ? fetchLocal(`plugins/${p.id}/${p.manifest.entry}`) : api.user.read('plugins', `${p.id}/${p.manifest.entry}`);
 
 /* ---------- sandbox ---------- */
@@ -298,7 +333,7 @@ async function runPlugin(p, hook, extra = {}) {
 const activePlugins = () => Ext.plugins.filter(p => p.manifest && pluginEnabled(p) && !pluginBlocked(p));
 
 // Library scan for the Libraries page: one entry per enabled library plugin.
-Ext.scan = () => Promise.all(Ext.plugins.filter(p => p.manifest?.type === 'library' && pluginEnabled(p)).map(async p => {
+Ext.scan = () => Promise.all(Ext.plugins.filter(p => p.manifest?.type === 'library' && pluginEnabled(p) && !pluginBlocked(p)).map(async p => {
   const base = { id: p.id, name: p.manifest.name, platform: p.manifest.platform || p.id, games: [] };
   const blocked = pluginBlocked(p);
   if (blocked) return { ...base, unsupported: blocked };
@@ -417,11 +452,15 @@ Ext.checks = {};
 let checkingAll = false;
 const issueText = i => xt(i.key === 'needsApp' ? 'needsApp' : `iss${i.key[0].toUpperCase()}${i.key.slice(1)}`, ...i.args);
 const issueCount = list => { const errors = list.filter(i => i.level === 'error').length; return { errors, warnings: list.length - errors }; };
-const pluginIssueList = p => [...(Ext.checks[p.id]?.issues || []), ...(pluginConflictsNow()[p.id] || []), ...Object.values(Ext.runtime[p.id] || {})];
+const pluginIssueList = p => [...(p.outdated ? [{ level: 'warning', key: 'outdated', args: [p.outdated.join(', ')] }] : []),
+  ...(Ext.checks[p.id]?.issues || []), ...(pluginConflictsNow().issues[p.id] || []), ...Object.values(Ext.runtime[p.id] || {})];
 // Checks between plugins (requires, conflicts, overlaps), from the current plugin setup.
-const pluginConflictsNow = () => LW.pluginConflicts(Ext.plugins.map(p => ({ id: p.id, manifest: p.manifest, enabled: !!p.manifest && pluginEnabled(p) && !pluginBlocked(p), hooks: Ext.hooks[p.id] })));
+const pluginConflictsNow = () => LW.pluginConflicts(Ext.plugins.map(p => ({ id: p.id, manifest: p.manifest, enabled: !!p.manifest && pluginEnabled(p) && !staticBlocked(p), hooks: Ext.hooks[p.id] })));
+// Plugins that can run and conflict with p, in either direction: turning p on would stop them or p.
+const conflictsWith = p => Ext.plugins.filter(q => q !== p && q.manifest && pluginEnabled(q) && !staticBlocked(q)
+  && ((p.manifest.conflicts || []).includes(q.id) || (q.manifest.conflicts || []).includes(p.id)));
 // Re-renders the plugins page unless the user is in the editor, where it would move the cursor.
-const refreshPlugins = () => { if (S.mode === 'plugins' && !Ext.ui.edit) renderPanel(); };
+const refreshPlugins = () => { if (S.mode === 'settings' && !Ext.ui.edit) renderPanel(); };
 
 async function checkPlugin(p) {
   if (!p?.manifest) return [];
@@ -593,7 +632,7 @@ async function loadGallery(url, force) {
   } catch (e) {
     Ext.galleries[url] = { error: String(e?.message || e) };
   }
-  if (S.mode === 'plugins') renderPanel();
+  if (S.mode === 'settings') renderPanel();
 }
 
 async function install(url, kind, id) {
@@ -602,7 +641,7 @@ async function install(url, kind, id) {
   const done = msg => { save(); flash(esc(msg)); renderPanel(); };
   try {
     if (kind === 'plugin') {
-      const manifest = JSON.parse(await api.getText(`${g.base}${e.path}/plugin.json`));
+      const { manifest } = LW.upgradeManifest(JSON.parse(await api.getText(`${g.base}${e.path}/plugin.json`)));
       const err = manifestError(manifest) || (manifest.id !== id ? `the gallery lists "${id}" but plugin.json says "${manifest.id}"` : '');
       if (err) throw new Error(err);
       const code = await api.getText(`${g.base}${e.path}/${manifest.entry}`);
@@ -745,12 +784,13 @@ function pluginCard(p) {
   const tag = p.source === 'builtin' ? xt('builtin') : p.overrides ? xt('overrides') : xt('userItem');
   const newer = galleryVersion('plugin', p.id);
   return `<div class="ext ${on && !blocked ? '' : 'off'}" data-ext-id="${esc(p.id)}">
-    <div class="ext-h">${platIcon(m.platform) || svg(m.type === 'achievements' ? 'trophy' : 'plugins')}<b>${esc(m.name)}</b><span class="tag">${esc(tag)}</span>${m.type !== 'library' && TYPES.includes(m.type) ? `<span class="tag">${esc(xt(m.type + 'Tag'))}</span>` : ''}
+    <div class="ext-h">${platIcon(m.platform) || svg(m.type === 'achievements' ? 'trophy' : 'plugins')}<b>${esc(m.name)}</b><span class="tag">${esc(tag)}</span>${p.error ? `<span class="tag bad">${esc(xt('unsupported'))}</span>` : ''}${m.type !== 'library' && TYPES.includes(m.type) ? `<span class="tag">${esc(xt(m.type + 'Tag'))}</span>` : ''}
       <input type="checkbox" class="switch" data-ext-toggle="${esc(p.id)}" ${on ? 'checked' : ''} aria-label="${esc(m.name)}"></div>
     ${m.description ? `<p class="ext-d">${esc(m.description)}</p>` : ''}
     ${metaLine(m)}
     ${p.manifest ? permsLine(m) : ''}
     ${blocked ? `<p class="note ext-warn">${esc(blocked)}</p>` : ''}
+    ${Ext.ui.offer?.id === p.id ? offerHtml(Ext.ui.offer) : ''}
     ${p.manifest ? issuesHtml(p) : ''}
     <div class="ext-actions">
       ${m.settings?.length ? `<button class="btn" data-act="ext-config" data-id="${esc(p.id)}" aria-expanded="${open}">${svg('settings')}${esc(xt('configure'))}</button>` : ''}
@@ -825,8 +865,12 @@ function galleryHtml(url) {
   const row = e => {
     const mine = (e.kind === 'plugin' ? Ext.plugins : FILES[e.kind].list()).find(x => x.id === e.id);
     const have = mine?.manifest?.version || mine?.[e.kind]?.version;
+    // A plugin this lwnchr or system can't run isn't offered; its requirements are listed.
+    const why = e.kind === 'plugin' && (e.minAppVersion && LW.isNewer(e.minAppVersion, S.info.version) ? xt('needsApp', e.minAppVersion)
+      : Array.isArray(e.platforms) && !e.platforms.includes(S.info.platform) ? xt('notOnSystem') : '');
+    const needs = (Array.isArray(e.requires) ? e.requires : []).filter(r => !Ext.plugins.some(p => p.manifest && p.id === String(r).split(/\s*>=/)[0]));
     // A built-in at the same version needs no install; a newer gallery copy installs over it.
-    const btn = !mine ? `<button class="btn primary sm" data-act="ext-install" data-url="${esc(url)}" data-kind="${e.kind}" data-id="${esc(e.id)}">${esc(xt('install'))}</button>`
+    const btn = why && (!mine || LW.isNewer(e.version, have)) ? `<span class="tag bad">${esc(why)}</span>` : !mine ? `<button class="btn primary sm" data-act="ext-install" data-url="${esc(url)}" data-kind="${e.kind}" data-id="${esc(e.id)}">${esc(xt('install'))}</button>`
       : LW.isNewer(e.version, have) ? `<button class="btn primary sm" data-act="ext-install" data-url="${esc(url)}" data-kind="${e.kind}" data-id="${esc(e.id)}">${esc(xt('update', e.version))}</button>`
       : `<span class="tag">${esc(xt(mine.source === 'builtin' ? 'builtin' : 'installed'))}</span>`;
     return `<div class="ext">
@@ -834,6 +878,7 @@ function galleryHtml(url) {
       ${e.description ? `<p class="ext-d">${esc(str(e.description, 600))}</p>` : ''}
       ${metaLine(e)}
       ${e.kind === 'plugin' && Array.isArray(e.permissions) ? permsLine(e) : ''}
+      ${needs.length ? `<p class="note">${esc(xt('galRequires', needs.join(', ')))}</p>` : ''}
     </div>`;
   };
   return `<div class="gal">${head}${g.description ? `<p class="note">${esc(g.description)}</p>` : ''}${items.length ? items.map(row).join('') : `<p class="note">${esc(xt('galleryEmpty'))}</p>`}</div>`;
@@ -850,25 +895,124 @@ function editorHtml(ed) {
   </div>`;
 }
 
-function pluginsPage() {
+// One plugins, themes, languages or gallery section of the Settings page (or the editor, while it is open).
+Ext.section = tab => {
   if (Ext.ui.edit) return editorHtml(Ext.ui.edit);
-  const tab = Ext.ui.tab;
   if (tab === 'gallery') galleries().forEach(u => loadGallery(u));
   if (tab === 'plugins') setTimeout(checkAll);
-  const tabs = ['plugins', 'themes', 'langs', 'gallery'].map(k =>
-    `<button class="tab ${tab === k ? 'on' : ''}" role="tab" aria-selected="${tab === k}" data-act="ext-tab" data-tab="${k}">${esc(xt(k))}</button>`).join('');
-  const body = tab === 'plugins' ? `<p class="note">${esc(xt('sandboxNote'))}</p>${Ext.plugins.map(pluginCard).join('')}
+  const disclaimer = `<p class="note warn disclaimer">${svg('warn')}<span>${esc(xt('disclaimer'))}</span></p>`;
+  return tab === 'plugins' ? `<p class="note">${esc(xt('sandboxNote'))}</p>${disclaimer}${Ext.plugins.map(pluginCard).join('')}
       <div class="field"><button class="btn" data-act="ext-new" data-kind="plugin">${svg('new')}${esc(xt('newPlugin'))}</button></div>`
     : tab === 'themes' ? `<p class="note">${esc(xt('themeNote'))}</p>${Ext.themes.map(themeCard).join('')}
       <div class="field"><button class="btn" data-act="ext-new" data-kind="theme">${svg('new')}${esc(xt('newTheme'))}</button></div>`
     : tab === 'langs' ? `<p class="note">${esc(xt('langNote'))}</p>${languages().map(l => langCard(Ext.langs.find(x => x.id === l.id))).join('')}
       <div class="field"><button class="btn" data-act="ext-new" data-kind="lang">${svg('new')}${esc(xt('newLang'))}</button></div>`
-    : `<h3>${esc(xt('galleries'))}</h3>
+    : tab === 'data' ? dataHtml()
+    : `${disclaimer}<h3>${esc(xt('galleries'))}</h3>
       <div class="field"><input class="input" id="ext-gal-url" placeholder="${esc(xt('galleryPh'))}" aria-label="${esc(xt('galleries'))}">
         <button class="btn" data-act="ext-gal-add">${svg('new')}${esc(xt('addGallery'))}</button></div>
       <p class="note" id="ext-gal-note">${esc(xt('galleryNote'))}</p>
       ${galleries().map(galleryHtml).join('')}`;
-  return `<div class="card page ext-page">${pageHead(xt('title'))}<div class="tabs" role="tablist">${tabs}</div>${body}</div>`;
+};
+
+// "Turn off X?" after turning on a plugin that conflicts with plugins that are on.
+function offerHtml(o) {
+  const names = o.others.map(id => Ext.plugins.find(p => p.id === id)?.manifest?.name || id).join(', ');
+  return `<div class="note ext-warn ext-offer"><span>${esc(xt('offerNote', names))}</span>
+    <div class="ext-actions"><button class="btn primary sm" data-act="ext-offer-off">${esc(xt('offerOff', names))}</button>
+    <button class="btn sm" data-act="ext-offer-keep">${esc(xt('offerKeep'))}</button></div></div>`;
+}
+
+/* ---------- export and import ---------- */
+// Secret plugin settings by plugin, from the manifests: { id: [keys] }.
+const secretKeys = () => Object.fromEntries(Ext.plugins.filter(p => p.manifest?.settings?.some(f => f?.secret))
+  .map(p => [p.id, p.manifest.settings.filter(f => f?.secret).map(f => f.key)]));
+
+// The user's own plugins, themes and language packs: { plugins|themes|langs: { relative path: text } }.
+async function userFiles() {
+  const files = {};
+  for (const kind of ['plugins', 'themes', 'langs']) {
+    for (const name of await api.user.list(kind)) {
+      const paths = kind === 'plugins' ? (await api.user.list(kind, name)).map(f => `${name}/${f}`) : [name];
+      for (const path of paths) {
+        const text = path.endsWith('.tmp') ? null : await api.user.read(kind, path);
+        if (text != null) (files[kind] ||= {})[path] = text;
+      }
+    }
+  }
+  return files;
+}
+
+async function exportData() {
+  const path = await api.saveFile(`lwnchr-${new Date().toISOString().slice(0, 10)}.json`);
+  if (!path) return;
+  try {
+    const b = LW.makeBackup({ games: S.games, settings: S.settings, files: await userFiles(), app: S.info.version, secretKeys: secretKeys(), secrets: !!Ext.ui.secrets });
+    await api.writeJson(path, JSON.stringify(b, null, 2));
+    flash(esc(xt('exported', path)));
+  } catch (e) {
+    flash(esc(xt('exportFailed', e?.message || e)), true);
+  }
+}
+
+async function pickImport() {
+  const path = await api.pick('json');
+  if (!path) return;
+  const r = LW.readBackup(await api.fs.read(path) || '');
+  Ext.ui.import = r.error ? { error: xt({ notJson: 'importNotJson', notBackup: 'importNotBackup', newer: 'importNewer' }[r.error]) } : { backup: r.backup };
+  renderPanel();
+}
+
+// Applies the picked backup, then reloads so plugins, themes and the language start from the imported state.
+async function applyImport(mode) {
+  const b = Ext.ui.import?.backup;
+  if (!b) return;
+  try {
+    if (mode === 'replace') {
+      const sep = S.info.platform === 'windows' ? '\\' : '/';
+      await api.writeJson(`${S.info.data_dir}${sep}library-before-import.json`, JSON.stringify({ games: S.games, settings: S.settings }, null, 2));
+    }
+    for (const kind of ['plugins', 'themes', 'langs']) {
+      const have = new Set(await api.user.list(kind));
+      for (const [path, text] of Object.entries(b.files[kind] || {})) {
+        if (mode === 'merge' && have.has(kind === 'plugins' ? path.split('/')[0] : path)) continue;
+        await api.user.write(kind, path, text);
+      }
+    }
+    const r = LW.applyBackup({ games: S.games, settings: S.settings }, b, mode, secretKeys());
+    S.games = r.games;
+    S.settings = r.settings;
+    await save();
+    location.reload();
+  } catch (e) {
+    Ext.ui.import = { ...Ext.ui.import, failed: String(e?.message || e) };
+    renderPanel();
+  }
+}
+
+function dataHtml() {
+  const imp = Ext.ui.import, b = imp?.backup;
+  const count = kind => b ? LW.backupIds(b.files, kind).length : 0;
+  const summary = b && xt('importSummary', b.games.length, count('plugins'), count('themes'), count('langs'),
+    b.exported ? new Date(b.exported).toLocaleDateString(S.settings.lang, { dateStyle: 'medium' }) : '?', b.app || '?');
+  return `<p class="desc">${esc(xt('dataNote'))}</p>
+    <h3>${esc(xt('exportTitle'))}</h3>
+    <label class="check"><input type="checkbox" id="ext-secrets" ${Ext.ui.secrets ? 'checked' : ''}> ${esc(xt('includeSecrets'))}</label>
+    ${Ext.ui.secrets ? `<p class="note warn">${svg('warn')}<span>${esc(xt('secretsWarn'))}</span></p>` : ''}
+    <div class="field"><button class="btn primary" data-act="ext-export">${svg('external')}${esc(xt('exportBtn'))}</button></div>
+    <h3>${esc(xt('importTitle'))}</h3>
+    <div class="field"><button class="btn" data-act="ext-import">${svg('folder')}${esc(xt('importBtn'))}</button></div>
+    ${imp?.error ? `<p class="note ext-warn">${esc(imp.error)}</p>` : ''}
+    ${b ? `<div class="ext import-box">
+      <p>${esc(summary)}</p>
+      ${b.secrets ? '' : `<p class="note">${esc(xt('importNoSecrets'))}</p>`}
+      <p class="note">${esc(xt('importMergeNote'))}</p>
+      <p class="note">${esc(xt('importReplaceNote'))}</p>
+      ${imp.failed ? `<p class="note ext-warn">${esc(xt('importFailed', imp.failed))}</p>` : ''}
+      <div class="ext-actions"><button class="btn" data-act="ext-import-cancel">${esc(xt('cancel'))}</button>
+        <button class="btn" data-act="ext-import-apply" data-mode="merge">${esc(xt('importMerge'))}</button>
+        <button class="btn primary" data-act="ext-import-apply" data-mode="replace">${esc(xt('importReplace'))}</button></div>
+    </div>` : ''}`;
 }
 
 /* ---------- events ---------- */
@@ -877,7 +1021,12 @@ document.addEventListener('click', async e => {
   if (!b) return;
   const { act, id, kind, url } = b.dataset;
   switch (act) {
-    case 'ext-tab': Ext.ui.tab = b.dataset.tab; return renderPanel();
+    case 'ext-offer-off': for (const o of Ext.ui.offer?.others || []) pluginState(o).enabled = false; Ext.ui.offer = null; invalidateScans(); save(); return renderPanel();
+    case 'ext-offer-keep': Ext.ui.offer = null; return renderPanel();
+    case 'ext-export': return exportData();
+    case 'ext-import': return pickImport();
+    case 'ext-import-cancel': Ext.ui.import = null; return renderPanel();
+    case 'ext-import-apply': return applyImport(b.dataset.mode);
     case 'ext-config': Ext.ui.open = Ext.ui.open === id ? null : id; return renderPanel();
     case 'ext-edit': return openEditor(kind, id, false);
     case 'ext-dup': return openEditor(kind, id, true);
@@ -915,7 +1064,14 @@ document.addEventListener('input', e => {
 
 document.addEventListener('change', e => {
   const el = e.target;
-  if (el.dataset.extToggle) { pluginState(el.dataset.extToggle).enabled = el.checked; invalidateScans(); save(); renderPanel(); }
+  if (el.dataset.extToggle) {
+    const p = Ext.plugins.find(x => x.id === el.dataset.extToggle);
+    pluginState(p.id).enabled = el.checked;
+    const others = el.checked && p.manifest ? conflictsWith(p) : [];
+    Ext.ui.offer = others.length ? { id: p.id, others: others.map(q => q.id) } : null;
+    invalidateScans(); save(); renderPanel();
+  }
+  if (el.id === 'ext-secrets') { Ext.ui.secrets = el.checked; renderPanel(); }
   if (el.id === 's-theme') setTheme(el.value);
   if (el.id === 's-lang') setLang(el.value);
 });

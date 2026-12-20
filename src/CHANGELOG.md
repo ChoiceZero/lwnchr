@@ -19,6 +19,11 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - A per-game **Language** that lwnchr passes to the programs it starts (including Wine, Proton and emulators) and uses for achievement names.
 - Plugin compatibility checks: each plugin card lists errors and warnings from its manifest and code, and problems seen while it ran (refused requests, failures, slow runs, unusable results). They run when the Plugins page opens, after an install and after a save; **Check** runs them again.
 - Checks between plugins: plugins can list the plugins they need (`requires`, with an optional minimum version) and the ones they can't run beside (`conflicts`), and cards warn when two library plugins scan the same platform or two metadata providers share a hook and priority.
+- A full-window **Settings** page replaces the settings panel and the Plugins, themes and languages panel. Its sections are General, Appearance, Compatibility (Linux), Emulators, Plugins, Languages, Gallery and Data.
+- **Settings → Data** exports your library, settings, plugin settings and installed add-ons to one file, and imports such a file by merging it or replacing your data. API keys stay out of exports unless you include them.
+- Plugins whose `requires` aren't met, or that conflict with a plugin that is on, no longer run. Turning on a conflicting plugin offers to turn the other one off.
+- Plugins lwnchr can't run show as **Unsupported** with the reason. Older `plugin.json` shapes are converted, with a warning. The gallery doesn't offer plugins made for a newer lwnchr or another system, and lists what a plugin requires.
+- A disclaimer about third-party plugins on the Plugins and Gallery sections and the Legal page.
 - New library plugins: Heroic (Amazon Prime Gaming and sideloaded apps), Lutris, itch.io and Battle.net.
 - New metadata providers: SteamGridDB, IGDB and RAWG, each with your own free API key. Details from several providers are combined, so one can give the artwork and another the description.
 - The **Stats** tab shows the playtime Steam or Heroic recorded, next to lwnchr's own.
@@ -34,6 +39,7 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - `npm run smoke` runs every library plugin against the real system; CI runs it on Linux, Windows and macOS.
 
 ### Fixed
+- Disabled-by-error plugins could still run during a library scan.
 - Changing plugins while a store list or library scan was loading no longer lets the old results replace the new ones.
 - Cancelling a new shortcut while its artwork loads no longer saves it.
 - Steam achievements no longer show another account's unlocks, and Steam apps with no playtime no longer count as owned.
