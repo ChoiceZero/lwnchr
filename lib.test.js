@@ -20,6 +20,30 @@ test('platformOf prefers emulator, then recorded platform', () => {
   assert.equal(L.platformOf({ path: 'steam://rungameid/1' }), 'steam');
 });
 
+test('storeUrl', () => {
+  assert.equal(L.storeUrl({ name: 'CS2', path: 'steam://rungameid/730' }), 'https://store.steampowered.com/app/730/');
+  assert.equal(L.storeUrl({ name: 'Hades II', platform: 'epic', path: 'heroic://launch/legendary/x' }), 'https://store.epicgames.com/browse?q=Hades%20II');
+  assert.equal(L.storeUrl({ name: 'Witcher 3', platform: 'gog', path: 'C:\\g.exe' }), 'https://www.gog.com/en/games?query=Witcher%203');
+  assert.equal(L.storeUrl({ name: 'Halo', path: 'shell:AppsFolder\\X!App' }), 'https://apps.microsoft.com/search?query=Halo');
+  assert.equal(L.storeUrl({ name: 'Minecraft', path: '/usr/bin/mc' }), null);
+  assert.equal(L.storeUrl({ name: 'Portal', path: '/games/portal', steamAppId: '400' }), 'https://store.steampowered.com/app/400/');
+});
+
+test('matches folds case and accents, needs every word', () => {
+  assert.ok(L.matches({ name: 'Pokémon Emerald' }, 'pokemon'));
+  assert.ok(L.matches({ name: 'Counter-Strike 2' }, 'strike count'));
+  assert.ok(!L.matches({ name: 'Minecraft' }, 'craft mine x'));
+  assert.ok(L.matches({ name: 'Anything' }, '  '));
+});
+
+test('sortGames', () => {
+  const g = [{ name: 'b', stats: { last: 1, playMs: 9 } }, { name: 'Á', stats: { last: 5 } }, { name: 'c' }];
+  assert.deepEqual(L.sortGames(g, 'name').map(x => x.name), ['Á', 'b', 'c']);
+  assert.deepEqual(L.sortGames(g, 'recent').map(x => x.name), ['Á', 'b', 'c']);
+  assert.deepEqual(L.sortGames(g, 'played').map(x => x.name), ['b', 'Á', 'c']);
+  assert.equal(L.sortGames(g, 'default'), g);
+});
+
 test('parseVdf reads library folders and app manifests', () => {
   const lf = L.parseVdf('"libraryfolders"\n{\n\t"0"\n\t{\n\t\t"path"\t\t"C:\\\\Program Files (x86)\\\\Steam"\n\t\t"apps" { "730" "123" }\n\t}\n\t"1" { "path" "/mnt/games/SteamLibrary" }\n}');
   assert.equal(lf.libraryfolders['0'].path, 'C:\\Program Files (x86)\\Steam');

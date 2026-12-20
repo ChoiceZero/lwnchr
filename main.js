@@ -169,6 +169,8 @@ ipcMain.handle('app:info', () => ({
 // Only web links leave the app; everything else stays blocked.
 ipcMain.on('open:url', (_, url) => { if (/^https:\/\//.test(url)) shell.openExternal(url); });
 ipcMain.on('win:close', e => BrowserWindow.fromWebContents(e.sender)?.close());
+ipcMain.on('win:minimize', e => BrowserWindow.fromWebContents(e.sender)?.minimize());
+ipcMain.on('win:fullscreen', e => { const w = BrowserWindow.fromWebContents(e.sender); w?.setFullScreen(!w.isFullScreen()); });
 
 app.whenReady().then(() => {
   const win = new BrowserWindow({
@@ -179,6 +181,8 @@ app.whenReady().then(() => {
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', e => e.preventDefault());
   win.once('ready-to-show', () => win.show());
+  win.on('enter-full-screen', () => win.webContents.send('win:fullscreen', true));
+  win.on('leave-full-screen', () => win.webContents.send('win:fullscreen', false));
   win.loadFile(path.join(__dirname, 'index.html'));
 });
 

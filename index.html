@@ -16,15 +16,25 @@
     <button class="icon-btn" data-act="help" data-i18n-title="help"></button>
     <button class="icon-btn" data-act="about" data-i18n-title="aboutApp"></button>
     <span class="sep"></span>
+    <button class="icon-btn" data-act="minimize" data-i18n-title="minimize"></button>
+    <button class="icon-btn" data-act="fullscreen" data-i18n-title="fullscreen"></button>
     <button class="icon-btn" data-act="close" data-i18n-title="close"></button>
   </header>
   <main>
     <nav id="side" class="side"></nav>
-    <section id="list" class="list" role="listbox"></section>
+    <section class="col">
+      <div class="list-head">
+        <label class="search"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="q" type="search" autocomplete="off" spellcheck="false"><kbd>/</kbd></label>
+        <select id="sort" class="input"></select>
+      </div>
+      <div id="list" class="list" role="listbox"></div>
+    </section>
     <aside id="panel" class="panel"></aside>
   </main>
   <div id="tip" class="tip" role="tooltip"></div>
   <script src="lib.js"></script>
+  <script src="logos.js"></script>
   <script src="pages.js"></script>
   <script src="app.js"></script>
 </body>

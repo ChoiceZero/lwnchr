@@ -11,6 +11,9 @@ contextBridge.exposeInMainWorld('api', {
   scan: () => ipcRenderer.invoke('libraries:scan'),
   compat: () => ipcRenderer.invoke('compat:list'),
   close: () => ipcRenderer.send('win:close'),
+  minimize: () => ipcRenderer.send('win:minimize'),
+  fullscreen: () => ipcRenderer.send('win:fullscreen'),
+  onFullscreen: cb => ipcRenderer.on('win:fullscreen', (_, on) => cb(on)),
   open: url => ipcRenderer.send('open:url', url),
   onExit: cb => ipcRenderer.on('game:exited', (_, d) => cb(d)),
 });

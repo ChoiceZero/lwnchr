@@ -24,6 +24,8 @@ const STR = {
     remove: 'Remove', runWith: 'Run with', direct: 'Directly', emuMissing: 'its emulator was removed',
     compat: 'Compatibility', compatDefault: 'Default for Windows programs', native: 'Native', useDefault: 'Default ({0})',
     compatNote: 'Runs Windows programs with Wine or Proton. Uses umu-run when installed.',
+    searchPh: 'Search games', sortBy: 'Sort by', sortDefault: 'Library order', sortName: 'Name', sortRecent: 'Recently played', sortPlayed: 'Most played',
+    noMatch: 'No games match “{0}”.', openStore: 'Open in {0} store', minimize: 'Minimize', fullscreen: 'Fullscreen', exitFullscreen: 'Exit fullscreen',
     plat: { steam: 'Steam', epic: 'Epic', gog: 'GOG', xbox: 'Xbox', emulator: 'Emulator', link: 'Link', local: 'Local' },
   },
   es: {
@@ -48,6 +50,8 @@ const STR = {
     remove: 'Quitar', runWith: 'Ejecutar con', direct: 'Directamente', emuMissing: 'su emulador fue eliminado',
     compat: 'Compatibilidad', compatDefault: 'Por defecto para programas de Windows', native: 'Nativo', useDefault: 'Por defecto ({0})',
     compatNote: 'Ejecuta programas de Windows con Wine o Proton. Usa umu-run si está instalado.',
+    searchPh: 'Buscar juegos', sortBy: 'Ordenar por', sortDefault: 'Orden de la biblioteca', sortName: 'Nombre', sortRecent: 'Jugados recientemente', sortPlayed: 'Más jugados',
+    noMatch: 'Ningún juego coincide con «{0}».', openStore: 'Abrir en la tienda de {0}', minimize: 'Minimizar', fullscreen: 'Pantalla completa', exitFullscreen: 'Salir de pantalla completa',
     plat: { steam: 'Steam', epic: 'Epic', gog: 'GOG', xbox: 'Xbox', emulator: 'Emulador', link: 'Enlace', local: 'Local' },
   },
 };
@@ -62,6 +66,15 @@ const ICON = {
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   fetch: '<path d="M12 4v10M8 10l4 4 4-4M5 20h14"/>',
   refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+  external: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  minimize: '<path d="M6 12h12"/>',
+  fullscreen: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  unfullscreen: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
+  gamepad: '<path d="M7 11h4M9 9v4M15.5 12h.01M18 10h.01"/><path d="M17 6H7a4 4 0 0 0-3.9 3.2l-1 5.3a2.5 2.5 0 0 0 4.3 2.1L8 15h8l1.6 1.6a2.5 2.5 0 0 0 4.3-2.1l-1-5.3A4 4 0 0 0 17 6z"/>',
+  store: '<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17h.01"/>',
   about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>',
   legal: '<path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/>',
@@ -70,7 +83,7 @@ const ICON = {
 };
 const svg = k => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
 
-const S = { games: [], settings: {}, sel: null, mode: 'view', tab: 'about', deleting: false, countdown: null, draft: null, live: {}, info: {}, filter: 'all', scan: null, compat: { tools: [] } };
+const S = { query: '', full: false, games: [], settings: {}, sel: null, mode: 'view', tab: 'about', deleting: false, countdown: null, draft: null, live: {}, info: {}, filter: 'all', scan: null, compat: { tools: [] } };
 
 // Starting points; users fix paths and cores in Settings → Emulators.
 const EMU_PRESETS = [
@@ -81,7 +94,11 @@ const EMU_PRESETS = [
 const PLATS = ['steam', 'epic', 'gog', 'xbox', 'emulator', 'link', 'local'];
 const platLabel = p => (STR[S.settings.lang] || STR.en).plat[p] || p;
 const emus = () => S.settings.emulators || [];
-const visible = () => S.filter === 'all' ? S.games : S.games.filter(g => (LW.platformOf(g) || 'local') === S.filter);
+const visible = () => LW.sortGames(S.games.filter(g =>
+  (S.filter === 'all' || (LW.platformOf(g) || 'local') === S.filter) && LW.matches(g, S.query)), S.settings.sort);
+// Brand logo where Simple Icons has one, a neutral glyph otherwise.
+const GLYPH = { xbox: 'store', emulator: 'gamepad', link: 'link', local: 'monitor' };
+const platIcon = p => LOGO[p] ? `<svg class="i logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${LOGO[p]}"/></svg>` : GLYPH[p] ? svg(GLYPH[p]) : '';
 const LINUX = () => S.info.platform === 'linux';
 const compatLabel = id => !id || id === 'native' ? t('native') : S.compat.tools.find(x => x.id === id)?.label || id.split('/').pop();
 
@@ -114,7 +131,7 @@ function chip(g) {
   if (g.showIcon && g.icon) return `<span class="chip img"><img src="${esc(src(g.icon))}" alt=""></span>`;
   const p = LW.platformOf(g);
   const label = p === 'emulator' ? emus().find(m => m.id === g.emulator)?.name || platLabel(p) : platLabel(p);
-  return p ? `<span class="chip">${esc(label)}</span>` : '';
+  return p ? `<span class="chip">${platIcon(p)}${esc(label)}</span>` : '';
 }
 
 /* ---------- toolbar ---------- */
@@ -128,7 +145,8 @@ function flash(html, err) {
 function renderBar() {
   document.querySelectorAll('.bar [data-act]').forEach(b => {
     const a = b.dataset.act;
-    b.innerHTML = svg(a);
+    b.innerHTML = svg(a === 'fullscreen' && S.full ? 'unfullscreen' : a);
+    if (a === 'fullscreen') b.dataset.i18nTitle = S.full ? 'exitFullscreen' : 'fullscreen';
     b.title = b.ariaLabel = t(b.dataset.i18nTitle);
     b.classList.toggle('on', ['settings', 'help', 'about'].includes(a) ? S.mode === a : a === 'new' && S.mode === 'edit' && S.draft?.isNew);
     b.classList.toggle('danger', a === 'deleting' && S.deleting);
@@ -160,7 +178,12 @@ function renderList() {
   const d = S.mode === 'edit' && S.draft?.isNew ? rowHtml(S.draft, true) : '';
   renderSide();
   $('#list').innerHTML = d + visible().map(g => rowHtml(g)).join('') ||
-    `<div class="empty">${t('empty', '<kbd>N</kbd>')}</div>`;
+    `<div class="empty">${S.games.length ? esc(t('noMatch', S.query.trim() || platLabel(S.filter))) : t('empty', '<kbd>N</kbd>')}</div>`;
+  $('#q').placeholder = t('searchPh');
+  $('#q').ariaLabel = t('searchPh');
+  $('#sort').ariaLabel = t('sortBy');
+  $('#sort').innerHTML = ['default', 'name', 'recent', 'played'].map(k =>
+    `<option value="${k}" ${(S.settings.sort || 'default') === k ? 'selected' : ''}>${t('sort' + k[0].toUpperCase() + k.slice(1))}</option>`).join('');
 }
 
 /* ---------- charts (hand-rolled SVG, single series, accent color) ---------- */
@@ -267,6 +290,7 @@ function viewHtml(g) {
   return `<div class="hero">${hero}${chip(g)}</div>
     <div class="card">
       <div class="card-head"><h2>${esc(g.name)}</h2>
+        ${LW.storeUrl(g) ? `<a class="icon-btn" href="${esc(LW.storeUrl(g))}" title="${esc(t('openStore', platLabel(LW.storeUrl(g).includes('steampowered') ? 'steam' : LW.platformOf(g))))}" aria-label="${esc(t('openStore', platLabel(LW.platformOf(g))))}">${svg('external')}</a>` : ''}
         <button class="icon-btn" data-act="edit" title="${esc(t('edit'))}" aria-label="${esc(t('edit'))}">${svg('edit')}</button></div>
       <div class="tabs" role="tablist">${['about', 'stats', 'price'].map(k =>
         `<button class="tab ${S.tab === k ? 'on' : ''}" role="tab" aria-selected="${S.tab === k}" data-act="tab" data-tab="${k}">${t(k)}</button>`).join('')}</div>
@@ -365,7 +389,7 @@ function renderSide() {
   const counts = {};
   for (const g of S.games) { const p = LW.platformOf(g) || 'local'; counts[p] = (counts[p] || 0) + 1; }
   if (S.filter !== 'all' && !counts[S.filter]) S.filter = 'all';
-  const item = (id, label, n) => `<button class="side-item ${S.filter === id ? 'on' : ''}" data-act="filter" data-filter="${id}"><span>${esc(label)}</span><span class="n">${n}</span></button>`;
+  const item = (id, label, n) => `<button class="side-item ${S.filter === id ? 'on' : ''}" data-act="filter" data-filter="${id}">${id === 'all' ? svg('gamepad') : platIcon(id)}<span>${esc(label)}</span><span class="n">${n}</span></button>`;
   $('#side').innerHTML = `<div class="side-h">${t('libraries')}</div>
     ${item('all', t('all'), S.games.length)}
     ${PLATS.filter(p => counts[p]).map(p => item(p, platLabel(p), counts[p])).join('')}
@@ -389,7 +413,7 @@ function librariesPage() {
     const rows = lib.games.map((g, i) => have.has(g.path)
       ? `<label class="lib-row done"><input type="checkbox" checked disabled><span>${esc(g.name)}</span><span class="muted">${t('added')}</span></label>`
       : `<label class="lib-row"><input type="checkbox" name="imp" data-lib="${lib.id}" value="${i}"><span>${esc(g.name)}</span></label>`).join('');
-    return `<div class="lib"><div class="lib-h"><b>${esc(platLabel(lib.id))}</b><span class="muted">${lib.games.length}</span>
+    return `<div class="lib"><div class="lib-h">${platIcon(lib.id)}<b>${esc(platLabel(lib.id))}</b><span class="muted">${lib.games.length}</span>
         ${fresh > 1 ? `<button class="link-btn" data-act="lib-all" data-lib="${lib.id}">${t('selectAll')}</button>` : ''}</div>
       ${rows || `<p class="note">${lib.unsupported ? t('winOnly') : esc(lib.error || t('noneFound'))}</p>`}</div>`;
   }).join('');
@@ -461,6 +485,8 @@ async function launch(g) {
   save(); flash(esc(t('launched', g.name))); renderList();
   if (S.sel === g.id && S.mode === 'view') renderPanel();
 }
+
+api.onFullscreen(on => { S.full = on; renderBar(); });
 
 api.onExit(({ id, ms }) => {
   const g = game(id);
@@ -576,6 +602,8 @@ document.addEventListener('click', async e => {
       save(); return renderPanel();
     }
     case 'close': return api.close();
+    case 'minimize': return api.minimize();
+    case 'fullscreen': return api.fullscreen();
     case 'play': if (id !== S.sel) select(id); return startLaunch(id);
     case 'remove': return removeGame(id);
     case 'edit': if (id) S.sel = id; return startEdit(cur());
@@ -621,6 +649,7 @@ document.addEventListener('input', e => {
     p.hidden = !el.value; p.classList.remove('broken'); p.src = src(el.value);
   }
   if (el.id === 'f-name') el.classList.remove('bad');
+  if (el.id === 'q') { S.query = el.value; renderList(); }
   if (el.dataset.emu) { emus()[+el.closest('.emu').dataset.i][el.dataset.emu] = el.value; saveSoon(); }
   // Keep color picker, hex and RGB fields in sync; Apply commits.
   let hex;
@@ -636,6 +665,7 @@ document.addEventListener('input', e => {
 });
 
 document.addEventListener('change', e => {
+  if (e.target.id === 'sort') { S.settings.sort = e.target.value; save(); renderList(); }
   if (e.target.id === 's-compat') { S.settings.compatDefault = e.target.value; save(); }
   if (e.target.name === 'imp') updateImportBtn();
   if (e.target.id === 's-lang') { S.settings.lang = e.target.value; document.documentElement.lang = e.target.value; save(); render(); }
@@ -643,6 +673,12 @@ document.addEventListener('change', e => {
 
 document.addEventListener('keydown', e => {
   const typing = e.target.closest('input, textarea, select');
+  if (e.key === 'F11') { e.preventDefault(); return api.fullscreen(); }
+  if (e.target.id === 'q') {
+    if (e.key === 'Escape') { e.target.value = S.query = ''; e.target.blur(); return renderList(); }
+    if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); e.target.blur(); const first = visible()[0]; if (first) select(first.id); return; }
+  }
+  if (!typing && (e.key === '/' || (e.key.toLowerCase() === 'f' && (e.ctrlKey || e.metaKey)))) { e.preventDefault(); return $('#q').focus(); }
   if (e.key === 'Escape') {
     if (S.countdown) return cancelLaunch();
     if (S.mode !== 'view') return select(S.sel);

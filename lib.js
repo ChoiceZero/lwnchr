@@ -34,6 +34,31 @@ const decodeEntities = s => String(s ?? '')
 // First image/logo file named in a Wikipedia article's infobox wikitext.
 const infoboxImage = w => (String(w ?? '').match(/\|\s*(?:image|logo)\s*=\s*(?:\[\[)?(?:File:|Image:)?([^|\]\n]+?\.(?:png|jpe?g|svg|webp|gif))/i) || [])[1]?.trim() || null;
 
+// Where to see a game in its platform's store. Steam gets the exact page when the app id is known.
+function storeUrl(g) {
+  const q = encodeURIComponent(g?.name || '');
+  const id = g?.steamAppId || steamIdFromPath(g?.path);
+  const steam = id ? `https://store.steampowered.com/app/${id}/` : null;
+  switch (platformOf(g)) {
+    case 'steam': return steam || `https://store.steampowered.com/search/?term=${q}`;
+    case 'epic': return `https://store.epicgames.com/browse?q=${q}`;
+    case 'gog': return `https://www.gog.com/en/games?query=${q}`;
+    case 'xbox': return `https://apps.microsoft.com/search?query=${q}`;
+    default: return steam;
+  }
+}
+
+// Search ignores case and accents: "pokemon" finds "Pokémon".
+const fold = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const matches = (g, q) => !q.trim() || q.trim().split(/\s+/).every(w => fold(g?.name).includes(fold(w)));
+
+const SORTS = {
+  name: (a, b) => fold(a.name).localeCompare(fold(b.name)),
+  recent: (a, b) => (b.stats?.last || 0) - (a.stats?.last || 0),
+  played: (a, b) => (b.stats?.playMs || 0) - (a.stats?.playMs || 0),
+};
+const sortGames = (list, key) => SORTS[key] ? list.slice().sort(SORTS[key]) : list;
+
 // Valve KeyValues text (libraryfolders.vdf, appmanifest_*.acf) to nested objects.
 function parseVdf(text) {
   const root = {}, stack = [root];
@@ -109,5 +134,5 @@ function dailyTotals(sessions, days, now = Date.now()) {
   return out;
 }
 
-const LW = { norm, isUri, detectPlatform, platformOf, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
+const LW = { norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
 if (typeof module === 'object') module.exports = LW;

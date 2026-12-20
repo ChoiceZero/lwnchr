@@ -26,6 +26,7 @@ npx electron . --user-data-dir=/tmp/lwnchr-dev
 | `index.html`, `style.css` | Page shell and styles |
 | `app.js` | Library list, side panel, charts, editor, settings, translated UI strings |
 | `pages.js` | About, Help, Legal and Setup pages, plus their text |
+| `logos.js` | Platform logo paths vendored from Simple Icons (CC0) |
 | `lib.js` | Pure helpers shared by the main process, the page and the tests |
 | `lib.test.js` | Tests for `lib.js` |
 

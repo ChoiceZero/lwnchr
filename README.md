@@ -26,6 +26,8 @@
 - **Platform libraries:** scan for installed games from Steam, Epic, GOG, Xbox (Windows) and Heroic, and import them in one go. A sidebar filters your list by platform.
 - **Emulators:** set up emulator profiles (RetroArch, Dolphin, PCSX2, DuckStation, RPCS3, Ryujinx, Cemu and more), then launch ROMs with them.
 - **Proton and Wine on Linux:** run Windows programs with Wine, Steam's Proton, or GE-Proton. Set a default, or choose per shortcut. lwnchr uses `umu-run` when it's installed.
+- **Search, filter and sort:** search with <kbd>/</kbd>, filter by platform in the sidebar, and sort by name, recently played or most played.
+- **Store pages one click away:** open any game on Steam, Epic, GOG or the Microsoft Store.
 - **Launch countdown:** a 3-second countdown runs before each launch. Press <kbd>Esc</kbd> to cancel it.
 - **Make it yours:** set any accent color, and switch between English and Spanish.
 - **Private by design:** no account, no telemetry, and your library stays on your computer.
@@ -63,6 +65,8 @@ Press <kbd>N</kbd> or **+** to add a shortcut. Give it a name and a path. If you
 | <kbd>↑</kbd> <kbd>↓</kbd> | Select a shortcut |
 | <kbd>Enter</kbd> | Launch it |
 | <kbd>N</kbd> | New shortcut |
+| <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>F</kbd> | Search |
+| <kbd>F11</kbd> | Fullscreen |
 | <kbd>Esc</kbd> | Cancel a launch, close the panel, or leave delete mode |
 
 ### Platform libraries
@@ -159,4 +163,4 @@ Copyright © 2026 Unax Martinez Llorente ([ChoiceZero](https://github.com/Choice
 
 lwnchr is free software. You can redistribute it and/or modify it under the terms of the [GNU General Public License](LICENSE), version 3 or (at your option) any later version. It comes with **no warranty**.
 
-Steam is a trademark of Valve Corporation. Epic Games and Fortnite are trademarks of Epic Games, Inc. Game names and artwork belong to their respective owners. lwnchr is not affiliated with or endorsed by any of them.
+Steam is a trademark of Valve Corporation. Epic Games and Fortnite are trademarks of Epic Games, Inc. GOG.com is a trademark of CD PROJEKT S.A. Xbox is a trademark of the Microsoft group of companies. Game names and artwork belong to their respective owners. lwnchr is not affiliated with or endorsed by any of them. Platform logos come from [Simple Icons](https://simpleicons.org) (CC0 1.0).

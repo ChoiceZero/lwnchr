@@ -37,6 +37,8 @@ const PAGE = {
         <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Select a shortcut</dd>
         <dt><kbd>Enter</kbd></dt><dd>Launch it after a 3-second countdown</dd>
         <dt><kbd>N</kbd></dt><dd>New shortcut</dd>
+        <dt><kbd>/</kbd> <kbd>Ctrl</kbd>+<kbd>F</kbd></dt><dd>Search. <kbd>Esc</kbd> clears it, <kbd>Enter</kbd> selects the first match.</dd>
+        <dt><kbd>F11</kbd></dt><dd>Fullscreen</dd>
         <dt><kbd>Esc</kbd></dt><dd>Cancel a launch, close the panel or leave delete mode</dd>
       </dl>
       <h3>Platform libraries</h3>
@@ -57,7 +59,8 @@ const PAGE = {
       <p>lwnchr is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.</p>
       <p>It is distributed in the hope that it will be useful, but <b>without any warranty</b>; without even the implied warranty of merchantability or fitness for a particular purpose. See the {gpl} for details.</p>
       <h3>Trademarks</h3>
-      <p>Steam is a trademark of Valve Corporation. Epic Games and Fortnite are trademarks of Epic Games, Inc. Game names, artwork and descriptions belong to their respective owners. lwnchr is not affiliated with or endorsed by any of them.</p>
+      <p>Steam is a trademark of Valve Corporation. Epic Games and Fortnite are trademarks of Epic Games, Inc. GOG.com is a trademark of CD PROJEKT S.A. Xbox is a trademark of the Microsoft group of companies. Game names, artwork and descriptions belong to their respective owners. lwnchr is not affiliated with or endorsed by any of them.</p>
+      <p>Platform logos come from Simple Icons (CC0 1.0) and are shown only to identify each store.</p>
       <h3>Data sources</h3>
       <dl class="kv">
         <dt>Steam</dt><dd>Artwork, descriptions, prices and player counts from the Steam Store and Steam Web API (Valve).</dd>
@@ -93,6 +96,8 @@ const PAGE = {
         <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Seleccionar un acceso</dd>
         <dt><kbd>Enter</kbd></dt><dd>Iniciarlo tras una cuenta atrás de 3 segundos</dd>
         <dt><kbd>N</kbd></dt><dd>Nuevo acceso</dd>
+        <dt><kbd>/</kbd> <kbd>Ctrl</kbd>+<kbd>F</kbd></dt><dd>Buscar. <kbd>Esc</kbd> lo borra, <kbd>Enter</kbd> selecciona el primer resultado.</dd>
+        <dt><kbd>F11</kbd></dt><dd>Pantalla completa</dd>
         <dt><kbd>Esc</kbd></dt><dd>Cancelar un inicio, cerrar el panel o salir del modo borrar</dd>
       </dl>
       <h3>Bibliotecas de plataformas</h3>
@@ -113,7 +118,8 @@ const PAGE = {
       <p>lwnchr es software libre: puedes redistribuirlo y/o modificarlo según los términos de la Licencia Pública General GNU publicada por la Free Software Foundation, ya sea la versión 3 de la Licencia o (a tu elección) cualquier versión posterior.</p>
       <p>Se distribuye con la esperanza de que sea útil, pero <b>sin ninguna garantía</b>; ni siquiera la garantía implícita de comerciabilidad o idoneidad para un propósito particular. Consulta la {gpl} para más detalles.</p>
       <h3>Marcas</h3>
-      <p>Steam es una marca de Valve Corporation. Epic Games y Fortnite son marcas de Epic Games, Inc. Los nombres, imágenes y descripciones de los juegos pertenecen a sus respectivos dueños. lwnchr no está afiliado ni respaldado por ninguno de ellos.</p>
+      <p>Steam es una marca de Valve Corporation. Epic Games y Fortnite son marcas de Epic Games, Inc. GOG.com es una marca de CD PROJEKT S.A. Xbox es una marca del grupo de empresas Microsoft. Los nombres, imágenes y descripciones de los juegos pertenecen a sus respectivos dueños. lwnchr no está afiliado ni respaldado por ninguno de ellos.</p>
+      <p>Los logotipos de plataformas vienen de Simple Icons (CC0 1.0) y solo se muestran para identificar cada tienda.</p>
       <h3>Fuentes de datos</h3>
       <dl class="kv">
         <dt>Steam</dt><dd>Imágenes, descripciones, precios y jugadores de la Steam Store y la Steam Web API (Valve).</dd>
