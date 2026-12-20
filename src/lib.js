@@ -357,8 +357,10 @@ function appendPrice(prices, snap) {
   const list = prices ? prices.slice() : [];
   const last = list[list.length - 1];
   const sameDay = last && Math.floor(last.t / DAY) === Math.floor(snap.t / DAY);
-  if (last && last.cents === snap.cents && sameDay) return list;
-  if (sameDay) list.pop();
+  // One entry per day and currency: a region change starts a separate history instead of replacing today's price.
+  const same = last && sameDay && (last.currency || 'USD') === (snap.currency || 'USD');
+  if (same && last.cents === snap.cents) return list;
+  if (same) list.pop();
   list.push({ t: snap.t, cents: snap.cents, currency: snap.currency });
   return list.slice(-365);
 }
@@ -408,6 +410,97 @@ function cleanStoreItem(x, fallbackService) {
 
 /* ---------- plugin checks ---------- */
 // Hooks lwnchr calls, by plugin type.
+/* ---------- SQLite ---------- */
+// The rows of one table in an SQLite database file, as objects by column name, or null if the file isn't SQLite.
+// Read-only and small: rowid tables and overflow pages, enough for Lutris's pga.db and itch's butler.db.
+// shortcut: no WITHOUT ROWID tables and no WAL; changes still waiting in a -wal file are missed until SQLite checkpoints them.
+function sqliteRows(bytes, table) {
+  const b = bytes instanceof Uint8Array ? bytes : Uint8Array.from(bytes || []);
+  if (b.length < 100 || new TextDecoder().decode(b.subarray(0, 15)) !== 'SQLite format 3') return null;
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  const pageSize = dv.getUint16(16) === 1 ? 65536 : dv.getUint16(16), usable = pageSize - b[20];
+  const start = n => (n - 1) * pageSize;
+  const varint = (a, at) => {
+    let v = 0;
+    for (let i = 0; i < 9; i++) {
+      const c = a[at + i];
+      if (i === 8) return [v * 256 + c, at + 9];
+      v = v * 128 + (c & 127);
+      if (c < 128) return [v, at + i + 1];
+    }
+  };
+  // A cell's payload, following its overflow pages when it doesn't fit on the page.
+  const payload = (at, size) => {
+    const X = usable - 35;
+    if (size <= X) return b.subarray(at, at + size);
+    const M = Math.floor((usable - 12) * 32 / 255) - 23, K = M + (size - M) % (usable - 4), local = K <= X ? K : M;
+    const out = new Uint8Array(size);
+    out.set(b.subarray(at, at + local));
+    for (let got = local, next = dv.getUint32(at + local), hops = 0; got < size && next && hops < 1e5; hops++) {
+      const o = start(next), n = Math.min(usable - 4, size - got);
+      out.set(b.subarray(o + 4, o + 4 + n), got);
+      got += n; next = dv.getUint32(o);
+    }
+    return out;
+  };
+  const record = p => {
+    const pv = new DataView(p.buffer, p.byteOffset, p.byteLength), types = [];
+    let [end, at] = varint(p, 0);
+    while (at < end) { const [t, n] = varint(p, at); types.push(t); at = n; }
+    let off = end;
+    return types.map(t => {
+      if (t === 0) return null;
+      if (t === 8 || t === 9) return t - 8;
+      if (t <= 6) {
+        const n = [0, 1, 2, 3, 4, 6, 8][t];
+        let x = 0;
+        for (let i = 0; i < n; i++) x = x * 256 + p[off + i];
+        if (p[off] & 128) x -= 2 ** (8 * n);
+        off += n;
+        return x;
+      }
+      if (t === 7) { off += 8; return pv.getFloat64(off - 8); }
+      const n = (t - (t % 2 ? 13 : 12)) / 2, v = p.subarray(off, off + n);
+      off += n;
+      return t % 2 ? new TextDecoder().decode(v) : v;
+    });
+  };
+  // [rowid, values] for every row of the table b-tree rooted at page n.
+  const rows = root => {
+    const out = [], seen = new Set();
+    const walk = n => {
+      if (!n || seen.has(n) || start(n) >= b.length) return;
+      seen.add(n);
+      const h = start(n) + (n === 1 ? 100 : 0), type = b[h], count = dv.getUint16(h + 3), cells = h + (type === 5 ? 12 : 8);
+      for (let i = 0; i < count; i++) {
+        const c = start(n) + dv.getUint16(cells + 2 * i);
+        if (type === 5) walk(dv.getUint32(c));
+        else if (type === 13) {
+          const [size, a] = varint(b, c), [rowid, at] = varint(b, a);
+          out.push([rowid, record(payload(at, size))]);
+        }
+      }
+      if (type === 5) walk(dv.getUint32(h + 8));
+    };
+    walk(root);
+    return out;
+  };
+  const def = rows(1).map(r => r[1]).find(r => r[0] === 'table' && r[1] === table);
+  if (!def) return [];
+  // Column names from the CREATE TABLE statement; an INTEGER PRIMARY KEY column holds the rowid.
+  const body = String(def[4]).slice(String(def[4]).indexOf('(') + 1, String(def[4]).lastIndexOf(')'));
+  const parts = [];
+  for (let depth = 0, cur = '', i = 0; i <= body.length; i++) {
+    const ch = body[i] ?? ',';
+    if (ch === ',' && !depth) { parts.push(cur.trim()); cur = ''; continue; }
+    depth += ch === '(' ? 1 : ch === ')' ? -1 : 0;
+    cur += ch;
+  }
+  const cols = parts.filter(c => c && !/^(primary|unique|check|foreign|constraint)\b/i.test(c))
+    .map(c => ({ name: c.match(/^("[^"]+"|`[^`]+`|\[[^\]]+\]|\S+)/)[1].replace(/^["`[]|["`\]]$/g, ''), rowid: /^\S+\s+integer\s+primary\s+key/i.test(c) }));
+  return rows(def[3]).map(([rowid, v]) => Object.fromEntries(cols.map((c, i) => [c.name, c.rowid && v[i] == null ? rowid : v[i] ?? null])));
+}
+
 // Store regions for prices, with the currency the stores charge there.
 const STORE_REGIONS = { us: 'USD', ca: 'CAD', gb: 'GBP', de: 'EUR', fr: 'EUR', es: 'EUR', it: 'EUR', nl: 'EUR', pt: 'EUR', ie: 'EUR', pl: 'PLN', no: 'NOK', ch: 'CHF', br: 'BRL', mx: 'MXN', au: 'AUD', nz: 'NZD', jp: 'JPY', kr: 'KRW', in: 'INR' };
 const TYPE_HOOKS = { library: ['scan', 'owned', 'achievements', 'playtime'], achievements: ['achievements'], metadata: ['details', 'trending', 'search', 'items', 'live'] };
@@ -422,7 +515,7 @@ function pluginIssues(m, code, { appVersion, platform, hooks } = {}) {
   if (src.length > 1 << 20) add('error', 'tooBig');
   if (!/\blwnchr\s*\.\s*register\s*\(/.test(src)) add('error', 'noRegister');
   // Access the code uses but did not ask for (the sandbox refuses it), and access it asked for but never uses.
-  const uses = { fs: /\bctx\.fs\b/.test(src), registry: /\bctx\.(reg|windows)\b/.test(src), network: /\bctx\.fetchJSON\b/.test(src) };
+  const uses = { fs: /\bctx\.fs\b/.test(src), registry: /\bctx\.(reg|windows)\b/.test(src), network: /\bctx\.fetch(JSON)?\b/.test(src) };
   for (const [perm, used] of Object.entries(uses)) {
     if (used && !perms.includes(perm)) add('error', 'needsPerm', perm);
     if (!used && perms.includes(perm)) add('warning', 'unusedPerm', perm);
@@ -453,5 +546,5 @@ function pluginIssues(m, code, { appVersion, platform, hooks } = {}) {
   return out;
 }
 
-const LW = { STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, isNewer, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
+const LW = { sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, isNewer, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
 if (typeof module === 'object') module.exports = LW;

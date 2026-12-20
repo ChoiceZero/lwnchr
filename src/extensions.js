@@ -124,7 +124,7 @@ async function loadPlugins() {
   }
   Ext.plugins = [...list.values()].sort((a, b) => (a.manifest?.name || a.id).localeCompare(b.manifest?.name || b.id));
   // What runs and checks learned belongs to the old code.
-  Object.assign(Ext, { hooks: {}, runtime: {}, checks: {} });
+  Object.assign(Ext, { hooks: {}, runtime: {}, checks: {}, cache: {} });
 }
 
 // Themes and language packs are single JSON files; the record keeps the parsed file under its kind (x.theme, x.lang).
@@ -170,12 +170,30 @@ function pluginBlocked(p) {
 const pluginCode = p => p.source === 'builtin' ? fetchLocal(`plugins/${p.id}/${p.manifest.entry}`) : api.user.read('plugins', `${p.id}/${p.manifest.entry}`);
 
 /* ---------- sandbox ---------- */
+// A refusal is the plugin's mistake and goes on its card; other failures (a missing file, an HTTP error) are normal answers.
+const refuse = msg => { throw Object.assign(new Error(msg), { refused: true }); };
+
+// Per-plugin values that last for this session, such as an access token: plugin id: Map(key: { value, until }).
+Ext.cache = {};
+
+// A web request for a plugin. Redirects are followed here, up to 5, and every hop must be one of the plugin's hosts.
+// redirect 'manual' returns a redirect as is, for sign-in flows that read its Location.
+async function pluginRequest(p, url, opts, redirect) {
+  for (let hop = 0; ; hop++) {
+    const host = /^https:\/\/([^/:?#]+)/.exec(String(url))?.[1];
+    if (!host || !(p.manifest.hosts || []).includes(host)) refuse(`${host || url} is not in this plugin's hosts`);
+    const r = await api.request(url, opts);
+    if (redirect === 'manual' || r.status < 300 || r.status > 399 || !r.headers.location) return r;
+    if (hop >= 5) throw new Error('Too many redirects');
+    url = new URL(r.headers.location, url).href;
+    if (r.status !== 307 && r.status !== 308) opts = { headers: opts.headers };
+  }
+}
+
 // One request from a plugin. Only what its manifest asked for is allowed.
 async function hostCall(p, fn, args) {
   const m = p.manifest, has = perm => m.permissions.includes(perm);
   const arg = args?.[0];
-  // A refusal is the plugin's mistake and goes on its card; other failures (a missing file, an HTTP error) are normal answers.
-  const refuse = msg => { throw Object.assign(new Error(msg), { refused: true }); };
   switch (fn) {
     case 'fs.read': case 'fs.readBytes': case 'fs.list': case 'fs.exists': case 'fs.realpath':
       if (!has('fs')) refuse('This plugin has no "fs" permission');
@@ -187,17 +205,28 @@ async function hostCall(p, fn, args) {
     case 'win':
       if (!has('registry') || arg !== 'xbox') refuse('Unknown Windows query');
       return api.winQuery('xbox', []);
-    case 'fetch': {
+    case 'cache.get': {
+      const e = Ext.cache[p.id]?.get(String(arg));
+      return e && e.until > Date.now() ? e.value : null;
+    }
+    case 'cache.set': {
+      const c = Ext.cache[p.id] ??= new Map(), json = JSON.stringify(args[1] ?? null);
+      if (json.length > 100000 || (c.size >= 50 && !c.has(String(arg)))) refuse('The cache holds up to 50 values of 100 kB each');
+      c.set(String(arg), { value: JSON.parse(json), until: Date.now() + Math.min(Math.max(+args[2] || 3600, 1), 86400) * 1000 });
+      return null;
+    }
+    case 'fetch': case 'request': {
       if (!has('network')) refuse('This plugin has no "network" permission');
-      const host = /^https:\/\/([^/:?#]+)/.exec(String(arg))?.[1];
-      if (!host || !(m.hosts || []).includes(host)) refuse(`${host || arg} is not in this plugin's hosts`);
       const method = args[2] == null ? 'GET' : String(args[2]).toUpperCase(), body = args[3] ?? undefined;
       if (method !== 'GET' && method !== 'POST') refuse(`Method ${method} is not allowed`);
       if (body !== undefined && (typeof body !== 'string' || body.length > 10000)) refuse('The body must be a string of up to 10000 characters');
-      // Plain request headers only (an API key, Accept…); lwnchr sets the User-Agent.
+      // Plain request headers only (an API key, a sign-in cookie the user entered…); lwnchr sets the User-Agent.
       const headers = Object.fromEntries(Object.entries(args[1] && typeof args[1] === 'object' ? args[1] : {})
-        .filter(([k, v]) => /^[A-Za-z0-9-]{1,64}$/.test(k) && !/^(user-agent|host|cookie)$/i.test(k) && typeof v === 'string' && v.length < 2000 && !/[\r\n]/.test(v)).slice(0, 10));
-      return api.getJSON(arg, headers, { method, body });
+        .filter(([k, v]) => /^[A-Za-z0-9-]{1,64}$/.test(k) && !/^(user-agent|host)$/i.test(k) && typeof v === 'string' && v.length < 2000 && !/[\r\n]/.test(v)).slice(0, 10));
+      const r = await pluginRequest(p, String(arg), { headers, method, body }, fn === 'request' ? args[4] : 'follow');
+      if (fn === 'request') return r;
+      if (r.status < 200 || r.status > 299) throw new Error(`HTTP ${r.status}`);
+      return JSON.parse(r.text);
     }
     default: refuse(`Unknown request: ${fn}`);
   }
@@ -333,11 +362,13 @@ Ext.live = async steamAppId => {
   const out = { players: null, lowest: null, deals: [], price: null, at: Date.now() };
   for (const r of rs) {
     if (!r || typeof r !== 'object') continue;
+    // A provider's lowest price and deals are in its own currency (CheapShark only has US dollars).
+    const currency = /^[A-Z]{3}$/.test(r.currency) ? r.currency : 'USD';
     if (out.players == null && Number.isFinite(r.players)) out.players = r.players;
     out.price ??= LW.cleanPrice(r.price);
-    if (!out.lowest && Number.isFinite(r.lowest?.cents)) out.lowest = { cents: Math.round(r.lowest.cents), t: LW.num0(r.lowest.t) };
+    if (!out.lowest && Number.isFinite(r.lowest?.cents)) out.lowest = { cents: Math.round(r.lowest.cents), t: LW.num0(r.lowest.t), currency };
     if (Array.isArray(r.deals)) {
-      out.deals.push(...r.deals.slice(0, 50).map(d => ({ store: str(d?.store, 100), cents: Math.round(+d?.cents || 0), retail: Math.round(+d?.retail || 0), savings: Math.round(+d?.savings || 0) })).filter(d => d.store));
+      out.deals.push(...r.deals.slice(0, 50).map(d => ({ store: str(d?.store, 100), cents: Math.round(+d?.cents || 0), retail: Math.round(+d?.retail || 0), savings: Math.round(+d?.savings || 0), currency })).filter(d => d.store));
     }
   }
   return out;

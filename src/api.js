@@ -24,10 +24,18 @@ const which = cmd => invoke('which', { cmd });
 // The HTTP plugin may reach any https host; extensions.js limits each plugin to the hosts in its manifest.
 // Wikimedia refuses a bare name, so the agent names the project page (never anything about the user).
 const agent = () => `lwnchr/${INFO?.version || '1'} (+https://github.com/ChoiceZero/lwnchr)`;
-async function getJSON(url, headers = {}, { method = 'GET', body } = {}) {
-  const r = await T.http.fetch(url, { method, body, headers: { ...headers, 'User-Agent': agent() }, connectTimeout: 10000 });
+async function getJSON(url, headers = {}) {
+  const r = await T.http.fetch(url, { headers: { ...headers, 'User-Agent': agent() }, connectTimeout: 10000 });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.json();
+}
+// One request that never follows redirects: { status, headers (lowercase names), text }. The plugin host follows
+// redirects itself, so it can check every hop against the plugin's hosts.
+async function request(url, { headers = {}, method = 'GET', body } = {}) {
+  const r = await T.http.fetch(url, { method, body, headers: { ...headers, 'User-Agent': agent() }, connectTimeout: 10000, maxRedirections: 0 });
+  const text = await r.text();
+  if (text.length > 16 << 20) throw new Error('The response is larger than 16 MiB');
+  return { status: r.status, headers: Object.fromEntries([...r.headers].map(([k, v]) => [k.toLowerCase(), v])), text };
 }
 
 /* ---------- Steam folders (for Proton discovery; library scanning lives in plugins/) ---------- */
@@ -146,6 +154,7 @@ window.api = {
   fs: { read: fsRead, readBytes: fsReadBytes, list: fsList, exists, realpath: path => invoke('fs_realpath', { path }) },
   winQuery: (kind, args) => invoke('win_query', { kind, args }),
   getJSON,
+  request,
   async getText(url) {
     const r = await T.http.fetch(url, { headers: { 'User-Agent': agent() }, connectTimeout: 10000 });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);

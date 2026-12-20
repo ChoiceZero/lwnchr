@@ -338,3 +338,35 @@ test('detectPlatform knows Heroic Amazon, sideloaded and Lutris links', () => {
   assert.equal(L.detectPlatform('lutris:rungame/hollow-knight'), 'lutris');
   assert.equal(L.STORE_REGIONS.jp, 'JPY');
 });
+
+test('sqliteRows reads a table, overflow pages included', t => {
+  let DatabaseSync;
+  try { ({ DatabaseSync } = require('node:sqlite')); } catch { return t.skip('node:sqlite is not available'); }
+  const fs = require('fs'), os = require('os'), path = require('path');
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'lw-')), 'pga.db');
+  const db = new DatabaseSync(file);
+  db.exec("CREATE TABLE games (id INTEGER PRIMARY KEY, name TEXT, slug TEXT, installed INTEGER, playtime REAL, big BLOB, UNIQUE(slug))");
+  const add = db.prepare('INSERT INTO games (name, slug, installed, playtime, big) VALUES (?, ?, ?, ?, ?)');
+  for (let i = 0; i < 300; i++) add.run(`Game ${i}`, `game-${i}`, i % 2, i / 4, null);
+  add.run('Huge', 'huge', 1, -1.5, Buffer.alloc(20000, 7));
+  db.exec("ALTER TABLE games ADD COLUMN year INTEGER");
+  db.close();
+  const rows = L.sqliteRows(fs.readFileSync(file), 'games');
+  assert.equal(rows.length, 301);
+  assert.deepEqual({ ...rows[5], big: null }, { id: 6, name: 'Game 5', slug: 'game-5', installed: 1, playtime: 1.25, big: null, year: null });
+  const huge = rows.find(r => r.slug === 'huge');
+  assert.equal(huge.big.length, 20000);
+  assert.equal(huge.big[19999], 7);
+  assert.equal(huge.playtime, -1.5);
+  assert.deepEqual(L.sqliteRows(fs.readFileSync(file), 'nope'), []);
+  assert.equal(L.sqliteRows(new Uint8Array(200), 'games'), null);
+});
+
+test('appendPrice keeps a separate entry per currency on the same day', () => {
+  const day = Date.UTC(2026, 0, 5, 12);
+  let list = L.appendPrice([], { t: day, cents: 2999, currency: 'USD' });
+  list = L.appendPrice(list, { t: day + 1000, cents: 400000, currency: 'JPY' });
+  assert.equal(list.length, 2);
+  list = L.appendPrice(list, { t: day + 2000, cents: 390000, currency: 'JPY' });
+  assert.deepEqual(list.map(p => p.currency + p.cents), ['USD2999', 'JPY390000']);
+});

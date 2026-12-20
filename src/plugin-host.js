@@ -2,7 +2,7 @@
 /* global LW */
 // Runs inside the sandboxed plugin frame. The plugin's code calls lwnchr.register({ scan, owned, ... });
 // the host page sends { t: 'run', hook, code, ctx } and gets { t: 'done', value | error } back.
-// ctx.fs, ctx.reg, ctx.windows and ctx.fetchJSON are requests to the host, which checks the plugin's permissions.
+// ctx.fs, ctx.reg, ctx.windows, ctx.fetchJSON, ctx.fetch and ctx.cache are requests to the host, which checks the plugin's permissions.
 // The achievements hook also gets ctx.game (the shortcut) and ctx.lang (the language to show names in).
 // Metadata hooks get ctx.game (details, live), ctx.kind (trending), ctx.query (search) or ctx.steamAppIds (items), and ctx.region.
 // The playtime hook gets ctx.game. The '__describe' run only loads the code and reports its hooks.
@@ -48,6 +48,10 @@ function makeCtx(c) {
     windows: { query: kind => call('win', [kind]) },
     // opts: { headers, method: 'GET' | 'POST', body: a string }.
     fetchJSON: (url, opts) => call('fetch', [url, opts?.headers, opts?.method, opts?.body]),
+    // Any response: { status, headers, text }. opts.redirect 'manual' returns redirects instead of following them.
+    fetch: (url, opts) => call('request', [url, opts?.headers, opts?.method, opts?.body, opts?.redirect]),
+    // Values kept for this session only, such as an access token. seconds defaults to an hour, at most a day.
+    cache: { get: key => call('cache.get', [key]), set: (key, value, seconds) => call('cache.set', [key, value, seconds]) },
   };
 }
 

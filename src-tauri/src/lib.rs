@@ -197,14 +197,21 @@ fn hidden(cmd: &mut Command) -> &mut Command {
 async fn win_query(kind: String, args: Vec<String>) -> String {
     #[cfg(windows)]
     {
+        // GDK games ship MicrosoftGame.config; older UWP games with Xbox services ship xboxservices.config.
+        // Start menu names resolve the ms-resource: names most UWP manifests use.
         const XBOX_PS: &str = r#"
-Get-AppxPackage | Where-Object { $_.InstallLocation -and (Test-Path (Join-Path $_.InstallLocation 'MicrosoftGame.config')) } | ForEach-Object {
-  $cfg = [xml](Get-Content -Raw (Join-Path $_.InstallLocation 'MicrosoftGame.config'))
+$start = @{}
+try { Get-StartApps -ErrorAction Stop | ForEach-Object { $start[$_.AppID] = $_.Name } } catch {}
+Get-AppxPackage | Where-Object { $_.InstallLocation -and -not $_.IsFramework -and ((Test-Path (Join-Path $_.InstallLocation 'MicrosoftGame.config')) -or (Test-Path (Join-Path $_.InstallLocation 'xboxservices.config'))) } | ForEach-Object {
   $m = Get-AppxPackageManifest $_
-  $n = $cfg.Game.ShellVisuals.DefaultDisplayName
+  $app = @($m.Package.Applications.Application)[0].Id
+  $gdk = Join-Path $_.InstallLocation 'MicrosoftGame.config'
+  $n = $null
+  if (Test-Path $gdk) { $n = ([xml](Get-Content -Raw $gdk)).Game.ShellVisuals.DefaultDisplayName }
+  if (-not $n -or $n -like 'ms-resource:*') { $n = $start["$($_.PackageFamilyName)!$app"] }
   if (-not $n -or $n -like 'ms-resource:*') { $n = $m.Package.Properties.DisplayName }
   if (-not $n -or $n -like 'ms-resource:*') { $n = $_.Name }
-  [pscustomobject]@{ name = $n; pfn = $_.PackageFamilyName; app = @($m.Package.Applications.Application)[0].Id }
+  [pscustomobject]@{ name = $n; pfn = $_.PackageFamilyName; app = $app }
 } | ConvertTo-Json -Compress"#;
         let mut cmd = match kind.as_str() {
             // Only `reg query` with a key and the /v or /s switches: never reg add/delete.

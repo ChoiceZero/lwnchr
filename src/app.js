@@ -38,7 +38,7 @@ const STR = {
     noServices: 'No game service is on, so lwnchr can\'t find the games you own.',
     fixHint: 'Turn one on in Plugins, or run setup again.',
     openPlugins: 'Open plugins',
-    playN: 'Play {0}', emuArgs: 'Arguments', maximize: 'Maximize', region: 'Store region', regionNote: 'Prices and store charts follow this region.',
+    dealCurrency: 'Store deals and the lowest price are in {0}: their provider has no prices for your region.', playN: 'Play {0}', emuArgs: 'Arguments', maximize: 'Maximize', region: 'Store region', regionNote: 'Prices and store charts follow this region.',
     noLive: 'No metadata provider gives live prices or player counts. Turn one on in Plugins.', platPlaytime: 'On {0}',
     profiles: 'Proton profiles', addProfile: 'New profile', newProfile: 'Proton profile', duplicate: 'Duplicate', profilesGroup: 'Profiles',
     ppName: 'Profile name', ppTool: 'Runs with', ppOptions: 'Options', ppWrapper: 'Wrapper', ppArgs: 'Game arguments', ppPrefix: 'Prefix', ppEnv: 'Variables',
@@ -99,7 +99,7 @@ const STR = {
     noServices: 'No hay ningún servicio de juegos activo, así que lwnchr no puede encontrar los juegos que posees.',
     fixHint: 'Activa uno en Plugins o repite la configuración inicial.',
     openPlugins: 'Abrir plugins',
-    playN: 'Jugar a {0}', emuArgs: 'Argumentos', maximize: 'Maximizar', region: 'Región de las tiendas', regionNote: 'Los precios y las listas de las tiendas siguen esta región.',
+    dealCurrency: 'Las ofertas y el precio más bajo están en {0}: su proveedor no tiene precios para tu región.', playN: 'Jugar a {0}', emuArgs: 'Argumentos', maximize: 'Maximizar', region: 'Región de las tiendas', regionNote: 'Los precios y las listas de las tiendas siguen esta región.',
     noLive: 'Ningún proveedor de metadatos da precios ni jugadores en directo. Activa uno en Plugins.', platPlaytime: 'En {0}',
     profiles: 'Perfiles de Proton', addProfile: 'Nuevo perfil', newProfile: 'Perfil de Proton', duplicate: 'Duplicar', profilesGroup: 'Perfiles',
     ppName: 'Nombre del perfil', ppTool: 'Se ejecuta con', ppOptions: 'Opciones', ppWrapper: 'Envoltorio', ppArgs: 'Argumentos del juego', ppPrefix: 'Prefijo', ppEnv: 'Variables',
@@ -389,10 +389,12 @@ function tabStats(g) {
 function tabPrice(g) {
   if (!g.steamAppId) return `<p class="desc muted">${t('noPrice')}</p>`;
   const live = S.live[g.id];
-  const prices = g.prices || [];
+  // Only prices in one currency are charted together: the region's, else the latest one's.
+  const all = g.prices || [], cur = LW.STORE_REGIONS[S.settings.region] || 'USD', same = c => p => (p.currency || 'USD') === c;
+  const prices = all.some(same(cur)) ? all.filter(same(cur)) : all.filter(same(all.at(-1)?.currency || 'USD'));
   const last = prices[prices.length - 1];
   const fmt = v => money(Math.round(v), last?.currency);
-  const lowest = live?.lowest ? `${esc(money(live.lowest.cents))} <small>${esc(day(live.lowest.t))}</small>` : live ? '—' : `<small>${t('loading')}</small>`;
+  const lowest = live?.lowest ? `${esc(money(live.lowest.cents, live.lowest.currency))} <small>${esc(day(live.lowest.t))}</small>` : live ? '—' : `<small>${t('loading')}</small>`;
   let html = `<div class="tiles">${tile(t('current'), last ? esc(money(last.cents, last.currency)) : live ? '—' : `<small>${t('loading')}</small>`)}${tile(t('lowest'), lowest)}</div>`;
   const paid = prices.some(p => p.cents);
   if (paid && prices.length > 1) {
@@ -403,10 +405,13 @@ function tabPrice(g) {
   if (deals.length) {
     const max = Math.max(...deals.map(d => d.cents)) || 1;
     html += `<h3>${t('stores')}</h3><div class="hbars">${deals.map(d =>
-      `<div class="hbar" data-tip="${esc(`${d.store}: ${money(d.cents)} · ${t('retail')} ${money(d.retail)}${d.savings ? ` · −${d.savings}%` : ''}`)}">
-        <span class="hl">${esc(d.store)}</span><span class="track"><span class="fill" style="width:${d.cents / max * 100}%"></span></span><span class="hv">${esc(money(d.cents))}</span>
+      `<div class="hbar" data-tip="${esc(`${d.store}: ${money(d.cents, d.currency)} · ${t('retail')} ${money(d.retail, d.currency)}${d.savings ? ` · −${d.savings}%` : ''}`)}">
+        <span class="hl">${esc(d.store)}</span><span class="track"><span class="fill" style="width:${d.cents / max * 100}%"></span></span><span class="hv">${esc(money(d.cents, d.currency))}</span>
       </div>`).join('')}</div>`;
   }
+  // Deals from a provider without prices for this region (CheapShark: US dollars only) say so.
+  const other = [live?.lowest?.currency, ...deals.map(d => d.currency)].find(c => c && c !== (LW.STORE_REGIONS[S.settings.region] || 'USD'));
+  if (other) html += `<p class="note">${esc(t('dealCurrency', other))}</p>`;
   if (live?.error) html += `<p class="note">${t('offline')}</p>`;
   if (!Ext.hasProvider('live')) html += `<p class="note ext-warn">${esc(t('noLive'))}</p>`;
   return html;
@@ -804,7 +809,7 @@ function storeInfoHtml(g) {
         ${tile(t('price'), g.price ? `<span class="price">${priceHtml(g)}</span>` : '—')}
         ${tile(t('status'), esc(t(g.installed ? 'installed' : g.owned ? 'owned' : 'notOwned')))}
         ${g.steamAppId ? tile(t('playersNow'), live && !live.pending ? esc(num(live.players)) : loading) : ''}
-        ${g.steamAppId ? tile(t('lowest'), live && !live.pending ? (live.lowest ? `${esc(money(live.lowest.cents))} <small>${esc(day(live.lowest.t))}</small>` : '—') : loading) : ''}
+        ${g.steamAppId ? tile(t('lowest'), live && !live.pending ? (live.lowest ? `${esc(money(live.lowest.cents, live.lowest.currency))} <small>${esc(day(live.lowest.t))}</small>` : '—') : loading) : ''}
       </div>
       ${g.description ? `<p class="desc store-desc">${esc(g.description)}</p>` : ''}
       ${rows.length ? `<dl class="kv">${rows.map(([k, v]) => `<dt>${t(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}

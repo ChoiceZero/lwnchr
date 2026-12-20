@@ -26,6 +26,11 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - Galleries can live on any HTTPS web folder, not only GitHub.
 - Plugins can send POST requests and resolve links (`fs.realpath`).
 - `npm run sync-gallery` copies the built-in plugins, themes and languages to a checkout of the default gallery.
+- Achievements from GOG (through Heroic), Epic Games and the PlayStation Network.
+- Lutris games show their real titles and Lutris's playtime; itch.io games start the program the itch app picks and show its playtime.
+- The Xbox plugin also finds older UWP games with Xbox services.
+- Plugins can read any response and handle sign-in redirects (`ctx.fetch`), and keep values such as access tokens for the session (`ctx.cache`).
+- `npm run smoke` runs every library plugin against the real system; CI runs it on Linux, Windows and macOS.
 
 ### Fixed
 - Wine and Proton games now start in their own folder, not lwnchr's.
@@ -47,6 +52,11 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - Character references outside Unicode in store text no longer break a description.
 - The play buttons and emulator argument fields are labelled in the interface language.
 - Dark logos stay readable on dark rows.
+- A plugin's requests could follow a redirect to a host it never declared; lwnchr now follows redirects itself and checks every hop.
+- Plugins no longer share a cookie jar, so one can't reuse cookies another plugin's sites set.
+- Store deals and the lowest price show their own currency (CheapShark only has US dollars), with a note when it isn't your region's.
+- The price history charts one currency at a time, so a region change no longer mixes currencies.
+- IGDB asks Twitch for a token once per session instead of on every lookup.
 
 ## 1.0.0
 
