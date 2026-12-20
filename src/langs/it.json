@@ -228,7 +228,8 @@
       "unhide": "Mostra di nuovo",
       "hiddenSec": "Nascosti",
       "showAdult": "Contenuti per adulti",
-      "adultNote": "Mostra i giochi che Steam segnala con contenuti sessuali solo per adulti o nudità frequente"
+      "adultNote": "Mostra i giochi che Steam segnala con contenuti sessuali solo per adulti o nudità frequente",
+      "saveFail": "Impossibile salvare la libreria: {0}"
     },
     "pages": {
       "about": "Informazioni",

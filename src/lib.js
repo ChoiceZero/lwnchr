@@ -143,9 +143,10 @@ function parseRegQuery(out) {
 // Emulator argument template to argv: quoted parts stay one argument, {rom} etc. are filled in.
 function splitArgs(template, vars = {}) {
   const out = [];
-  const re = /"([^"]*)"|(\S+)/g;
+  // Quoted and plain parts that touch form one argument: --config="/a b.ini" is one.
+  const re = /(?:"[^"]*"|[^\s"]+)+/g;
   let m;
-  while ((m = re.exec(String(template ?? '')))) out.push((m[1] ?? m[2]).replace(/\{(\w+)\}/g, (s, k) => vars[k] ?? s));
+  while ((m = re.exec(String(template ?? '')))) out.push(m[0].replace(/"/g, '').replace(/\{(\w+)\}/g, (s, k) => vars[k] ?? s));
   return out;
 }
 
@@ -163,7 +164,8 @@ function parseEnv(text) {
 // GitHub rejects very long URLs, so cut text until its URL-encoded form fits in `max` characters.
 function fitEncoded(text, max) {
   let s = String(text ?? '');
-  while (encodeURIComponent(s).length > max) s = s.slice(0, Math.floor(s.length * 0.9));
+  // A cut may not leave half of a surrogate pair: encodeURIComponent throws on one.
+  while (encodeURIComponent(s).length > max) s = s.slice(0, Math.floor(s.length * 0.9)).replace(/[\uD800-\uDBFF]$/, '');
   return s;
 }
 
@@ -316,7 +318,8 @@ const LAYOUT = { sidebar: ['left', 'right', 'hidden'], panel: ['right', 'left', 
 const themeCss = css => css.slice(0, 100000).replace(/\\/g, '').replace(/@import[^;]*;?/gi, '')
   .replace(/url\s*\([^)]*\)/gi, u => /^url\s*\(\s*['"]?data:/i.test(u) ? u : 'none')
   .replace(/(["'])\s*(?:[a-z][a-z0-9+.-]*:)?\/\/[^"']*\1/g, '""');
-const cssSafe = v => typeof v === 'string' && v.length < 300 && !/[;{}<>]|url\s*\(|expression|@import/i.test(v);
+// Theme values: no escapes (they can spell url), and no function that loads a resource.
+const cssSafe = v => typeof v === 'string' && v.length < 300 && !/[;{}<>\\]|(?:url|image-set|image|src|element|cross-fade)\s*\(|expression|@import/i.test(v);
 
 // A theme JSON to what the page applies: CSS variables, layout attributes and the main grid.
 // Unknown or unsafe values fall back to the defaults, so a broken theme can't hide the panel or toolbar.
@@ -378,10 +381,16 @@ function dailyTotals(sessions, days, now = Date.now()) {
     const d = new Date(end); d.setDate(d.getDate() - i);
     out.push({ day: d.getTime(), ms: 0 });
   }
+  const slots = new Map(out.map(o => [o.day, o]));
+  // A session that runs past midnight counts toward each day it covers.
   for (const s of sessions || []) {
-    const d = new Date(s.t); d.setHours(0, 0, 0, 0);
-    const slot = out.find(o => o.day === d.getTime());
-    if (slot) slot.ms += s.ms;
+    for (let t = s.t, end = s.t + s.ms; t < end;) {
+      const d = new Date(t); d.setHours(0, 0, 0, 0);
+      const next = new Date(d); next.setDate(next.getDate() + 1);
+      const to = Math.min(end, next.getTime()), slot = slots.get(d.getTime());
+      if (slot) slot.ms += to - t;
+      t = to;
+    }
   }
   return out;
 }
@@ -555,9 +564,10 @@ function pluginIssues(m, code, { appVersion, platform, hooks } = {}) {
 // Returns { issues: { id: [{ level, key, args }] }, blocked: [ids] }. A manifest may say what it needs and what it
 // can't run beside: "requires": ["epic", "steam>=1.2.0"] (each installed, on and able to run) and "conflicts": ["id"].
 // Blocked plugins don't run: their requires aren't met (also through a chain), or they declared a conflict with a plugin
-// that runs. When two plugins conflict with each other, the first in the list keeps running.
+// that runs. Requires are settled first, so a conflict only counts against a plugin that can run. When two plugins
+// conflict with each other, the later one in the list keeps running.
 function pluginConflicts(list) {
-  const issues = {}, byId = new Map(list.map(p => [p.id, p])), on = list.filter(p => p.enabled && p.manifest);
+  const issues = Object.create(null), byId = new Map(list.map(p => [p.id, p])), on = list.filter(p => p.enabled && p.manifest);
   const add = (id, level, key, ...args) => (issues[id] ||= []).push({ level, key, args: args.map(String) });
   const name = p => p.manifest?.name || p.id, arr = v => Array.isArray(v) ? v : [];
   const reqs = p => arr(p.manifest.requires).map(r => {
@@ -567,10 +577,15 @@ function pluginConflicts(list) {
   const blocked = new Set(), runs = q => !!q?.manifest && q.enabled && !blocked.has(q.id);
   const unmet = ({ id, min, q }) => id && (!runs(q) || (min && isNewer(min, q.manifest.version)));
   const clash = p => arr(p.manifest.conflicts).map(id => byId.get(id)).filter(q => q && q !== p && runs(q));
-  for (let changed = true; changed;) {
-    changed = false;
-    for (const p of on) if (!blocked.has(p.id) && (reqs(p).some(unmet) || clash(p).length)) { blocked.add(p.id); changed = true; }
-  }
+  const settle = () => {
+    for (let changed = true; changed;) {
+      changed = false;
+      for (const p of on) if (!blocked.has(p.id) && reqs(p).some(unmet)) { blocked.add(p.id); changed = true; }
+    }
+  };
+  settle();
+  for (const p of on) if (!blocked.has(p.id) && clash(p).length) blocked.add(p.id);
+  settle(); // plugins that need one a conflict just blocked
   for (const p of on) {
     for (const x of reqs(p)) {
       if (!x.id) add(p.id, 'warning', 'badRequire', x.r);
@@ -638,7 +653,16 @@ function readBackup(text) {
   for (const kind of BACKUP_KINDS) for (const [path, body] of Object.entries(b.files?.[kind] || {})) {
     if (typeof body === 'string' && /^[\w.-]+(\/[\w.-]+)*$/.test(path) && !path.split('/').some(x => /^\.+$/.test(x))) (files[kind] ||= {})[path] = body;
   }
-  const games = b.games.filter(g => g && typeof g.id === 'string' && typeof g.name === 'string' && typeof g.path === 'string');
+  const obj = v => v && typeof v === 'object' && !Array.isArray(v);
+  const games = b.games.filter(g => obj(g) && typeof g.id === 'string' && typeof g.name === 'string' && typeof g.path === 'string').map(g => {
+    // Optional fields the app reads as lists or objects: anything of the wrong shape is dropped.
+    const out = { ...g };
+    if ('tags' in out) out.tags = Array.isArray(g.tags) ? g.tags.filter(x => typeof x === 'string') : [];
+    if ('sessions' in out) out.sessions = Array.isArray(g.sessions) ? g.sessions.filter(x => obj(x) && Number.isFinite(x.t) && Number.isFinite(x.ms) && x.ms >= 0) : [];
+    for (const k of ['stats', 'meta', 'achievements']) if (k in out && !obj(g[k])) delete out[k];
+    if (out.achievements && !Array.isArray(out.achievements.list)) out.achievements = { ...out.achievements, list: [] };
+    return out;
+  });
   return { backup: { ...b, games, files } };
 }
 

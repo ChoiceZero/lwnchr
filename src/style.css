@@ -71,9 +71,9 @@ main { display: grid; grid-template-areas: "side col panel"; grid-template-colum
 
 /* Library list */
 .col { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.list-head { display: flex; gap: 8px; padding: 12px 12px 0; }
+.list-head { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 12px 0; }
 .search {
-  flex: 1; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px 0 10px;
+  flex: 1; min-width: 140px; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px 0 10px;
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm); color: var(--faint);
   transition: border-color .12s, box-shadow .12s;
 }
@@ -115,7 +115,7 @@ main { display: grid; grid-template-areas: "side col panel"; grid-template-colum
 .row .name { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 8px rgba(0,0,0,.6); }
 .row .sub { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .row .icon-btn { opacity: 0; }
-.row:hover .icon-btn, .row.sel .icon-btn, .row .icon-btn.danger { opacity: 1; }
+.row:hover .icon-btn, .row.sel .icon-btn, .row .icon-btn.danger, .row:focus-within .icon-btn { opacity: 1; }
 
 .chip {
   display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; flex: none;
@@ -311,7 +311,8 @@ img.fit { filter: drop-shadow(0 0 1px rgba(255, 255, 255, .55)) drop-shadow(0 0 
 .tile-c .cover .ph { display: grid; place-items: center; height: 100%; font-size: 28px; font-weight: 600; color: var(--faint); }
 .tile-c .play { position: absolute; left: 10px; bottom: 10px; opacity: 0; transition: opacity .12s; }
 .tile-c .cover .icon-btn { position: absolute; top: 6px; right: 6px; background: rgba(14, 15, 17, .6); backdrop-filter: blur(8px); opacity: 0; }
-.tile-c:hover .play, .tile-c.sel .play, .tile-c.launching .play, .tile-c:hover .cover .icon-btn, .tile-c .cover .icon-btn.danger { opacity: 1; }
+.tile-c:hover .play, .tile-c.sel .play, .tile-c.launching .play, .tile-c:hover .cover .icon-btn, .tile-c .cover .icon-btn.danger,
+.tile-c:focus-within .play, .tile-c:focus-within .cover .icon-btn { opacity: 1; }
 .tile-c.launching .play { background: var(--accent); color: var(--on-accent); animation: pulse 1s infinite; }
 .tile-c .tc-meta { display: flex; align-items: center; gap: 8px; padding: 8px 10px; }
 .tile-c .name { flex: 1; min-width: 0; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

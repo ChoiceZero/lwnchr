@@ -90,6 +90,7 @@ test('splitArgs keeps quoted paths whole and fills placeholders', () => {
   assert.deepEqual(L.splitArgs('-b -e "{rom}"', { rom: '/roms/Super Game.iso' }), ['-b', '-e', '/roms/Super Game.iso']);
   assert.deepEqual(L.splitArgs('-L "/cores/snes core.so" {rom}', { rom: 'a.sfc' }), ['-L', '/cores/snes core.so', 'a.sfc']);
   assert.deepEqual(L.splitArgs(''), []);
+  assert.deepEqual(L.splitArgs('--config="/a b.ini" -x'), ['--config=/a b.ini', '-x']);
 });
 
 test('steamIdFromPath', () => {
@@ -134,6 +135,9 @@ test('dailyTotals buckets sessions by day', () => {
   const now = new Date(2026, 5, 10, 15).getTime();
   const out = L.dailyTotals([{ t: now - 1000, ms: 60000 }, { t: now - 864e5, ms: 30000 }, { t: now - 30 * 864e5, ms: 1 }], 3, now);
   assert.deepEqual(out.map(o => o.ms), [0, 30000, 60000]);
+  // 23:00 to 01:00 counts one hour on each day.
+  const late = new Date(2026, 5, 9, 23).getTime();
+  assert.deepEqual(L.dailyTotals([{ t: late, ms: 72e5 }], 3, now).map(o => o.ms), [0, 36e5, 36e5]);
 });
 
 test('parseEnv reads KEY=value lines and skips the rest', () => {
@@ -147,6 +151,7 @@ test('fitEncoded keeps the encoded length under the limit', () => {
   assert.ok(encodeURIComponent(out).length <= 6000);
   assert.ok(out.length > 900);
   assert.equal(L.fitEncoded('short', 6000), 'short');
+  for (let n = 20; n < 60; n++) assert.doesNotThrow(() => encodeURIComponent(L.fitEncoded('😀'.repeat(40), n)));
 });
 
 test('galleryBase turns GitHub links into raw base URLs', () => {
@@ -171,6 +176,8 @@ test('themeStyle validates values and builds the layout grid', () => {
   const s = L.themeStyle({ colors: { bg: '#fff', 'bad key': '#000', text: 'red;} body{display:none', accent: 'url(https://x)' },
     font: { size: 40 }, layout: { sidebar: 'right', panel: 'bottom', toolbar: 'nope' } });
   assert.deepEqual(s.vars, { '--bg': '#fff', '--font-size': '18px' });
+  const r = L.themeStyle({ colors: { a: 'image-set("https://x/y.png" 1x)', b: 'u\\72l(https://x)', c: '-webkit-image-set(x 1x)' }, font: { family: '"Segoe UI", sans-serif' } });
+  assert.deepEqual(r.vars, { '--font': '"Segoe UI", sans-serif' });
   assert.deepEqual(s.attrs, { sidebar: 'right', panel: 'bottom', toolbar: 'top', density: 'comfortable' });
   assert.deepEqual(s.grid, { areas: '"col side" "panel side"', columns: 'minmax(0, 1fr) var(--side-w)', rows: 'minmax(0, 1fr) var(--panel-h)' });
   assert.equal(L.themeStyle({ layout: { panel: 'left', sidebar: 'hidden' } }).grid.areas, '"panel col"');
@@ -278,9 +285,10 @@ test('safeHtml keeps simple markup and drops the rest', () => {
 test('steamAchievements reads a real Steam cache when one is present', { skip: !require('fs').existsSync(`${process.env.HOME}/.local/share/Steam/appcache/stats/UserGameStatsSchema_553850.bin`) }, () => {
   const fs = require('fs'), dir = `${process.env.HOME}/.local/share/Steam/appcache/stats`;
   const user = fs.readdirSync(dir).find(f => /^UserGameStats_\d+_553850\.bin$/.test(f));
-  const list = L.steamAchievements(L.parseBinaryVdf(fs.readFileSync(`${dir}/UserGameStatsSchema_553850.bin`)), L.parseBinaryVdf(fs.readFileSync(`${dir}/${user}`)), '553850');
+  const list = L.steamAchievements(L.parseBinaryVdf(fs.readFileSync(`${dir}/UserGameStatsSchema_553850.bin`)), user ? L.parseBinaryVdf(fs.readFileSync(`${dir}/${user}`)) : null, '553850');
   assert.ok(list.length > 20);
-  assert.ok(list.some(a => a.unlocked && a.unlockedAt > 1.6e12));
+  // Only parsing: whether anything is unlocked depends on whoever runs the test.
+  assert.ok(list.every(a => typeof a.unlocked === 'boolean' && (!a.unlocked || a.unlockedAt > 1e12)));
   assert.equal(list[0].name, 'Hell Dive');
 });
 
@@ -393,9 +401,12 @@ test('pluginConflicts checks requires, conflicts and overlaps, and blocks what c
   assert.deepEqual(keys('y'), ['needsBlocked']);
   assert.deepEqual(issues.d, [{ level: 'warning', key: 'samePriority', args: ['G', 'live', '50'] }]);
   assert.deepEqual([keys('f'), keys('h'), keys('x')], [[], [], []]);
-  // a is blocked, so y (which needs it) is too; of two plugins that conflict with each other, the first runs.
+  // a is blocked, so y (which needs it) is too; of two plugins that conflict with each other, the later one runs.
   assert.deepEqual(blocked.sort(), ['a', 'p', 'y']);
   assert.deepEqual([keys('p'), keys('q')], [['conflicts'], ['conflictedBy']]);
+  // s conflicts with t, but t can't run (it needs a missing plugin), so s runs.
+  const two = L.pluginConflicts([m('s', { type: 'library', conflicts: ['t'] }), m('t', { type: 'library', requires: ['gone'] })]);
+  assert.deepEqual([two.blocked, Object.getPrototypeOf(two.issues)], [['t'], null]);
 });
 
 test('upgradeManifest converts older plugin.json shapes', () => {
@@ -415,6 +426,8 @@ test('backups leave secrets out, read back safely and merge or replace', () => {
   const r = L.readBackup(JSON.stringify({ ...b, games: [...b.games, { id: 2 }] }));
   assert.deepEqual([r.backup.games.length, Object.keys(r.backup.files.plugins)], [1, ['x/main.js']]);
   assert.deepEqual(L.backupIds(r.backup.files, 'plugins'), ['x']);
+  const odd = L.readBackup(JSON.stringify({ ...b, games: [{ id: '3', name: 'C', path: '/c', tags: 'x', sessions: [{ t: 1, ms: 2 }, 'no'], stats: 5, achievements: { list: 'no' } }] })).backup.games[0];
+  assert.deepEqual([odd.tags, odd.sessions, odd.stats, odd.achievements.list], [[], [{ t: 1, ms: 2 }], undefined, []]);
   assert.deepEqual([L.readBackup('{').error, L.readBackup('{}').error, L.readBackup(JSON.stringify({ ...b, version: 2 })).error], ['notJson', 'notBackup', 'newer']);
   const cur = { games: [{ id: '9', name: 'B', path: '/b' }, { id: '8', name: 'A2', path: '/a' }], settings: { lang: 'en', galleries: ['g2'], plugins: { igdb: { config: { secret: 'mine' } } } } };
   const merged = L.applyBackup(cur, r.backup, 'merge', keys);

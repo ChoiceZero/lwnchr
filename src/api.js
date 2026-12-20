@@ -24,15 +24,17 @@ const which = cmd => invoke('which', { cmd });
 // The HTTP plugin may reach any https host; extensions.js limits each plugin to the hosts in its manifest.
 // Wikimedia refuses a bare name, so the agent names the project page (never anything about the user).
 const agent = () => `lwnchr/${INFO?.version || '1'} (+https://github.com/ChoiceZero/lwnchr)`;
+// The whole request, body included, must finish in 30 s: the HTTP plugin cancels the body read too when this fires.
+const deadline = () => AbortSignal.timeout(30000);
 async function getJSON(url, headers = {}) {
-  const r = await T.http.fetch(url, { headers: { ...headers, 'User-Agent': agent() }, connectTimeout: 10000 });
+  const r = await T.http.fetch(url, { headers: { ...headers, 'User-Agent': agent() }, connectTimeout: 10000, signal: deadline() });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.json();
 }
 // One request that never follows redirects: { status, headers (lowercase names), text }. The plugin host follows
 // redirects itself, so it can check every hop against the plugin's hosts.
 async function request(url, { headers = {}, method = 'GET', body } = {}) {
-  const r = await T.http.fetch(url, { method, body, headers: { ...headers, 'User-Agent': agent() }, connectTimeout: 10000, maxRedirections: 0 });
+  const r = await T.http.fetch(url, { method, body, headers: { ...headers, 'User-Agent': agent() }, connectTimeout: 10000, maxRedirections: 0, signal: deadline() });
   // Read in chunks and stop at 16 MiB, so a huge response is never held in memory whole.
   const chunks = [], reader = r.body?.getReader();
   let size = 0;
@@ -169,7 +171,7 @@ window.api = {
   getJSON,
   request,
   async getText(url) {
-    const r = await T.http.fetch(url, { headers: { 'User-Agent': agent() }, connectTimeout: 10000 });
+    const r = await T.http.fetch(url, { headers: { 'User-Agent': agent() }, connectTimeout: 10000, signal: deadline() });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     return r.text();
   },
@@ -184,6 +186,8 @@ window.api = {
   fileSrc: path => T.core.convertFileSrc(path),
   open: url => invoke('open_link', { url }),
   close: () => win().close(),
+  // Tauri waits for cb (a promise is fine) and then closes the window.
+  onClose: cb => win().onCloseRequested(async () => { try { await cb(); } catch { /* close anyway */ } }),
   minimize: () => win().minimize(),
   maximize: () => win().toggleMaximize(),
   async fullscreen() {

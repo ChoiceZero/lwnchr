@@ -47,7 +47,7 @@ const STR = {
     profileMissing: 'its Proton profile was removed',
     ppHud: 'Show FPS (DXVK HUD)', ppWayland: 'Native Wayland', ppNvapi: 'NVIDIA DLSS (NVAPI)', ppWined3d: 'OpenGL (WineD3D)',
     ppNoEsync: 'Turn off esync', ppNoFsync: 'Turn off fsync', ppLaa: 'Large address aware', ppLog: 'Proton log in your home folder',
-    noMatch: 'No games match “{0}”.', openStore: 'Open in {0} store', minimize: 'Minimize', fullscreen: 'Fullscreen', exitFullscreen: 'Exit fullscreen',
+    noMatch: 'No games match “{0}”.', openStore: 'Open in {0} store', saveFail: 'Could not save the library: {0}', minimize: 'Minimize', fullscreen: 'Fullscreen', exitFullscreen: 'Exit fullscreen',
     achievements: 'Achievements', trophies: 'Trophies', achSync: 'Sync', achSyncing: 'Syncing…', achSynced: 'Synced from {0} · {1}', achNotSynced: 'Not synced',
     achNone: 'No achievements yet. Sync them from a platform, or add your own.',
     achNoSource: 'No plugin found achievements for this game. Turn on an achievements plugin in Plugins, themes and languages, or add them by hand.',
@@ -108,7 +108,7 @@ const STR = {
     profileMissing: 'se eliminó su perfil de Proton',
     ppHud: 'Mostrar FPS (DXVK HUD)', ppWayland: 'Wayland nativo', ppNvapi: 'NVIDIA DLSS (NVAPI)', ppWined3d: 'OpenGL (WineD3D)',
     ppNoEsync: 'Desactivar esync', ppNoFsync: 'Desactivar fsync', ppLaa: 'Large address aware', ppLog: 'Registro de Proton en tu carpeta',
-    noMatch: 'Ningún juego coincide con «{0}».', openStore: 'Abrir en la tienda de {0}', minimize: 'Minimizar', fullscreen: 'Pantalla completa', exitFullscreen: 'Salir de pantalla completa',
+    noMatch: 'Ningún juego coincide con «{0}».', openStore: 'Abrir en la tienda de {0}', saveFail: 'No se pudo guardar la biblioteca: {0}', minimize: 'Minimizar', fullscreen: 'Pantalla completa', exitFullscreen: 'Salir de pantalla completa',
     achievements: 'Logros', trophies: 'Trofeos', achSync: 'Sincronizar', achSyncing: 'Sincronizando…', achSynced: 'Sincronizado desde {0} · {1}', achNotSynced: 'Sin sincronizar',
     achNone: 'Aún no hay logros. Sincronízalos desde una plataforma o añade los tuyos.',
     achNoSource: 'Ningún plugin encontró logros para este juego. Activa un plugin de logros en Plugins, temas e idiomas, o añádelos a mano.',
@@ -216,9 +216,13 @@ const t = (k, ...a) => (STR[S.settings.lang]?.[k] ?? STR.en[k]).replace(/\{(\d)\
 const src = p => !p ? '' : /^(https?|data|asset):/i.test(p) ? p : api.fileSrc(p.replace(/^file:\/\//i, ''));
 const game = id => S.games.find(g => g.id === id);
 const cur = () => game(S.sel);
-const save = () => api.save({ games: S.games, settings: S.settings });
+// persist() rejects when the write fails; save() is for background saves and shows the error instead.
+const persist = () => api.save({ games: S.games, settings: S.settings });
+const save = () => persist().catch(e => flash(esc(t('saveFail', e?.message || e)), true));
 let saveTimer;
 const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 400); };
+// Closing the window (the title bar button or the system) writes a save that is still waiting first.
+api.onClose(() => { clearTimeout(saveTimer); return save(); });
 const money = (cents, currency = 'USD') => cents === 0 ? t('free')
   : new Intl.NumberFormat(S.settings.lang, { style: 'currency', currency }).format(cents / 100);
 const num = n => n == null ? '—' : new Intl.NumberFormat(S.settings.lang, { notation: n > 99999 ? 'compact' : 'standard' }).format(n);
@@ -626,7 +630,7 @@ function renderPanel() {
   if (settings) return renderSettings();
   const page = { libraries: librariesPage, about: aboutPage, help: helpPage, legal: legalPage, setup: setupPage, bug: bugPage, changelog: changelogPage }[S.mode];
   $('#panel').innerHTML = page ? page()
-    : S.mode === 'store' ? storeInfoHtml(findStoreItem(S.store.sel))
+    : S.mode === 'store' ? storeInfoHtml(withOwnership([findStoreItem(S.store.sel)].filter(Boolean))[0])
     : S.mode === 'edit' ? editHtml(S.draft)
     : g ? viewHtml(g) : '';
   if (S.mode === 'view' && g?.steamAppId && (S.tab === 'stats' || S.tab === 'price')) loadLive(g);
@@ -648,7 +652,7 @@ let bannerI = 0, storeSearchTimer;
 
 function renderTabs() {
   $('#tabs').innerHTML = MAIN_TABS.map(([k, l]) =>
-    `<button class="mtab ${S.main === k ? 'on' : ''}" role="tab" aria-selected="${S.main === k}" data-act="main-tab" data-main="${k}">${t(l)}</button>`).join('');
+    `<button class="mtab ${S.main === k ? 'on' : ''}" role="tab" id="tab-${k}" aria-selected="${S.main === k}" aria-controls="${k === 'library' ? 'list' : 'store'}" tabindex="${S.main === k ? 0 : -1}" data-act="main-tab" data-main="${k}">${t(l)}</button>`).join('');
   const store = S.main !== 'library';
   $('.list-head').hidden = $('#list').hidden = store;
   $('#store').hidden = !store;
@@ -800,11 +804,12 @@ function searchStoreSoon() {
   const q = S.store.q.trim();
   if (S.main !== 'explore' || q.length < 2) return;
   storeSearchTimer = setTimeout(async () => {
+    const gen = S.gen;
     S.store.search = { q, pending: true, items: [] };
     renderStoreGrid();
     let items;
     try { items = await Ext.search(q); } catch { items = []; }
-    if (S.store.search?.q !== q) return;
+    if (S.store.search?.q !== q || gen !== S.gen) return; // a newer search, or the plugin setup changed
     S.store.search = { q, items };
     renderStore();
   }, 450);
@@ -851,7 +856,11 @@ async function loadStoreLive(g) {
   const k = 'store:' + g.steamAppId;
   if (!g.steamAppId || S.live[k]) return;
   S.live[k] = { pending: true };
-  try { S.live[k] = await Ext.live(g.steamAppId); } catch { S.live[k] = { players: null }; }
+  const gen = S.gen;
+  let r;
+  try { r = await Ext.live(g.steamAppId); } catch { r = { players: null }; }
+  if (gen !== S.gen) { if (S.live[k]?.pending) delete S.live[k]; return; } // from the old plugin setup
+  S.live[k] = r;
   if (S.mode === 'store' && S.store.sel === g.key) renderPanel();
 }
 
@@ -964,8 +973,10 @@ async function loadLive(g) {
   const l = S.live[g.id];
   if (l && (l.pending || Date.now() - l.at < 5 * 6e4)) return;
   S.live[g.id] = { ...l, pending: true };
+  const gen = S.gen;
   let r;
   try { r = await Ext.live(g.steamAppId); } catch { r = { error: true, deals: [], at: Date.now() }; }
+  if (gen !== S.gen) { if (S.live[g.id]?.pending) delete S.live[g.id]; return; } // from the old plugin setup
   S.live[g.id] = r;
   if (r.price) { g.prices = LW.appendPrice(g.prices, { t: r.at, ...r.price }); save(); }
   if (S.sel === g.id && S.mode === 'view') renderPanel();
@@ -991,7 +1002,9 @@ async function launch(g) {
   if (!g) return;
   const emu = g.emulator && emus().find(m => m.id === g.emulator);
   if (g.emulator && !emu) return flash(esc(t('launchFail', t('emuMissing'))), true);
-  const compat = compatFor(g.compat || S.settings.compatDefault || 'native');
+  // The default compatibility tool is for Windows programs; a per-game choice applies to anything.
+  const winProgram = !emu && /\.(exe|bat|cmd|msi|lnk)$/i.test(g.path);
+  const compat = compatFor(g.compat || (winProgram && S.settings.compatDefault) || 'native');
   if (!compat) return flash(esc(t('launchFail', t('profileMissing'))), true);
   const r = await api.launch({ id: g.id, path: g.path, emulator: emu ? { path: emu.path, args: emu.args } : null, compat, lang: g.lang });
   if (r.error) return flash(esc(t('launchFail', r.error)), true);
@@ -1067,11 +1080,17 @@ async function saveDraft(btn) {
     if (S.draft !== draft || S.mode !== 'edit') return; // cancelled while the artwork loaded
   }
   delete d.isNew;
-  const i = S.games.findIndex(g => g.id === d.id);
-  if (i < 0) S.games.unshift(d); else S.games[i] = d;
-  save();
+  const g = game(d.id);
+  // An existing game keeps its object and what changed while editing (playtime, sessions); only the form's fields change.
+  if (g) for (const k of EDIT_KEYS) { if (k in d) g[k] = d[k]; else delete g[k]; }
+  else S.games.unshift(d);
+  try { await persist(); } catch (e) {
+    btn.disabled = false;
+    return flash(esc(t('saveFail', e?.message || e)), true);
+  }
   select(d.id);
 }
+const EDIT_KEYS = ['name', 'path', 'image', 'hero', 'icon', 'description', 'emulator', 'compat', 'lang', 'tags', 'showImage', 'showIcon', 'showDesc', 'steamAppId', 'meta'];
 
 function removeGame(id) {
   const i = S.games.findIndex(g => g.id === id);
@@ -1133,7 +1152,7 @@ document.addEventListener('click', async e => {
     case 'setup-step': S.setupStep = +b.dataset.step; return renderPanel();
     case 'setup-add': return startEdit();
     case 'filter': S.filter = b.dataset.filter; return S.main === 'library' ? renderList() : openMain('library');
-    case 'main-tab': return openMain(b.dataset.main);
+    case 'main-tab': openMain(b.dataset.main); return $(`#tab-${b.dataset.main}`).focus(); // the tabs were redrawn
     case 'store-open': { const g = findStoreItem(b.dataset.key); return g && api.open(g.url); }
     case 'store-info': {
       const g = findStoreItem(b.dataset.key);
@@ -1224,11 +1243,13 @@ document.addEventListener('click', async e => {
       return;
     }
     case 'fetch': {
-      const d = readForm();
+      const d = readForm(), draft = S.draft;
       b.disabled = true;
       // Fetch replaces the artwork the user is asking about.
       d.image = '';
-      if (await fetchMeta(d, $('#fetch-note'))) {
+      const ok = await fetchMeta(d, $('#fetch-note'));
+      if (S.draft !== draft || S.mode !== 'edit') return; // the editor closed or opened another game meanwhile
+      if (ok) {
         const f = $('#form');
         f.elements.image.value = d.image || '';
         if (!f.elements.description.value) f.elements.description.value = d.description || '';
@@ -1308,6 +1329,15 @@ document.addEventListener('keydown', e => {
   if (typing) {
     if (e.key === 'Enter' && e.target.tagName === 'INPUT' && S.mode === 'edit') { e.preventDefault(); saveDraft($('[data-act=save]')); }
     return;
+  }
+  // Left and Right move between the main tabs; other keys on a tab don't reach the list.
+  if (e.target.closest?.('#tabs')) {
+    const step = { ArrowRight: 1, ArrowLeft: MAIN_TABS.length - 1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const k = MAIN_TABS[(MAIN_TABS.findIndex(([x]) => x === S.main) + step) % MAIN_TABS.length][0];
+    openMain(k);
+    return $(`#tab-${k}`).focus();
   }
   if (S.main !== 'library') return;
   // Move through what is on screen, so grouping and grid layout are respected.

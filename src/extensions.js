@@ -125,6 +125,10 @@ function manifestError(m) {
   if (m.type === 'metadata' && (!Array.isArray(m.provides) || !m.provides.length || m.provides.some(h => !META_HOOKS.includes(h)))) return `provides must be a list of: ${META_HOOKS.join(', ')}`;
   if (m.priority != null && !Number.isFinite(m.priority)) return 'priority must be a number';
   for (const k of ['requires', 'conflicts']) if (m[k] != null && (!Array.isArray(m[k]) || m[k].some(v => typeof v !== 'string'))) return `${k} must be a list of plugin ids`;
+  if (m.platforms != null && (!Array.isArray(m.platforms) || m.platforms.some(v => typeof v !== 'string'))) return 'platforms must be a list of system names';
+  for (const k of ['version', 'minAppVersion', 'platform', 'description']) if (m[k] != null && typeof m[k] !== 'string') return `${k} must be text`;
+  const field = f => f && typeof f === 'object' && typeof f.key === 'string' && f.key && (f.type !== 'select' || (Array.isArray(f.options) && f.options.every(o => typeof o === 'string' || Number.isFinite(o))));
+  if (m.settings != null && (!Array.isArray(m.settings) || !m.settings.every(field))) return 'settings must be a list of fields with a key (and options for a select)';
   return '';
 }
 function themeError(th) {
@@ -155,15 +159,19 @@ async function loadPlugins() {
     const rec = { id, source: 'user', overrides: list.has(id) && list.get(id).source === 'builtin' };
     try {
       const up = LW.upgradeManifest(JSON.parse(await api.user.read('plugins', `${id}/plugin.json`)));
-      rec.manifest = up.manifest;
-      if (up.changes.length) rec.outdated = up.changes;
-      rec.error = manifestError(rec.manifest) || (rec.manifest.id !== id ? `folder "${id}" holds plugin "${rec.manifest.id}"` : '');
+      const bad = manifestError(up.manifest);
+      // A manifest of the wrong shape isn't kept, so nothing else reads it; the card shows the name and Remove.
+      if (bad) { rec.error = bad; rec.name = str(up.manifest?.name); } else {
+        rec.manifest = up.manifest;
+        if (up.changes.length) rec.outdated = up.changes;
+        rec.error = rec.manifest.id !== id ? `folder "${id}" holds plugin "${rec.manifest.id}"` : '';
+      }
     } catch (e) { rec.error = String(e.message || e); }
     list.set(id, rec);
   }
-  Ext.plugins = [...list.values()].sort((a, b) => (a.manifest?.name || a.id).localeCompare(b.manifest?.name || b.id));
-  // What runs and checks learned belongs to the old code.
-  Object.assign(Ext, { hooks: {}, runtime: {}, checks: {}, cache: {} });
+  Ext.plugins = [...list.values()].sort((a, b) => (a.manifest?.name || a.name || a.id).localeCompare(b.manifest?.name || b.name || b.id));
+  // What runs and checks learned belongs to the old code. Keyed by plugin id without a prototype, so "constructor" is just an id.
+  Object.assign(Ext, { hooks: Object.create(null), runtime: Object.create(null), checks: Object.create(null), cache: Object.create(null) });
 }
 
 // Themes and language packs are single JSON files; the record keeps the parsed file under its kind (x.theme, x.lang).
@@ -191,7 +199,7 @@ async function loadFiles(kind, core = []) {
 const loadThemes = async () => { Ext.themes = await loadFiles('theme'); };
 
 /* ---------- plugin state ---------- */
-const pluginState = id => (S.settings.plugins ??= {})[id] ??= {};
+const pluginState = id => { const all = S.settings.plugins ??= {}; return Object.hasOwn(all, id) ? all[id] : (all[id] = {}); };
 const pluginEnabled = p => pluginState(p.id).enabled ?? true;
 const pluginConfig = p => {
   const cfg = {};
@@ -216,24 +224,31 @@ const pluginCode = p => p.source === 'builtin' ? fetchLocal(`plugins/${p.id}/${p
 const refuse = msg => { throw Object.assign(new Error(msg), { refused: true }); };
 
 // Per-plugin values that last for this session, such as an access token: plugin id: Map(key: { value, until }).
-Ext.cache = {};
+Ext.cache = Object.create(null);
 
 // A web request for a plugin. Redirects are followed here, up to 5, and every hop must be one of the plugin's hosts.
 // redirect 'manual' returns a redirect as is, for sign-in flows that read its Location.
 async function pluginRequest(p, url, opts, redirect) {
+  const hosts = (p.manifest.hosts || []).map(h => h.toLowerCase());
   for (let hop = 0; ; hop++) {
-    const host = /^https:\/\/([^/:?#]+)/.exec(String(url))?.[1];
-    if (!host || !(p.manifest.hosts || []).includes(host)) refuse(`${host || url} is not in this plugin's hosts`);
-    const r = await api.request(url, opts);
+    let u = null;
+    try { u = new URL(String(url)); } catch { /* refused below */ }
+    if (u?.protocol !== 'https:' || !hosts.includes(u.hostname)) refuse(`${u?.hostname || url} is not in this plugin's hosts`);
+    const r = await api.request(u.href, opts);
     if (redirect === 'manual' || r.status < 300 || r.status > 399 || !r.headers.location) return r;
     if (hop >= 5) throw new Error('Too many redirects');
-    url = new URL(r.headers.location, url).href;
-    if (r.status !== 307 && r.status !== 308) opts = { headers: opts.headers };
+    const next = new URL(r.headers.location, u);
+    // The plugin's headers (API keys, cookies) were meant for this origin only.
+    const headers = next.origin === u.origin ? opts.headers : {};
+    opts = r.status === 307 || r.status === 308 ? { ...opts, headers } : { headers };
+    url = next.href;
   }
 }
 
 // One request from a plugin. Only what its manifest asked for is allowed.
 async function hostCall(p, fn, args) {
+  // A plugin turned off or blocked while it runs gets no more access.
+  if (!pluginEnabled(p) || pluginBlocked(p)) refuse('This plugin is turned off');
   const m = p.manifest, has = perm => m.permissions.includes(perm);
   const arg = args?.[0];
   switch (fn) {
@@ -275,9 +290,9 @@ async function hostCall(p, fn, args) {
 }
 
 // Hooks each plugin registered, from its runs this session (plugin id: names). A plugin without a hook is not started for it.
-Ext.hooks = {};
+Ext.hooks = Object.create(null);
 // Problems seen while plugins ran this session, shown on their cards: plugin id: { key: { level, key, args } }.
-Ext.runtime = {};
+Ext.runtime = Object.create(null);
 const noteIssue = (p, level, key, ...args) => { (Ext.runtime[p.id] ??= {})[key] = { level, key, args: args.map(a => str(String(a), 300)) }; };
 const hasHook = (p, hook) => !Ext.hooks[p.id] || Ext.hooks[p.id].includes(hook);
 
@@ -448,7 +463,7 @@ Ext.playtime = async g => {
 
 /* ---------- compatibility checks ---------- */
 // Static checks of the manifest and code, plus a test load in the sandbox that reports the hooks. plugin id: { issues, busy? }.
-Ext.checks = {};
+Ext.checks = Object.create(null);
 let checkingAll = false;
 const issueText = i => xt(i.key === 'needsApp' ? 'needsApp' : `iss${i.key[0].toUpperCase()}${i.key.slice(1)}`, ...i.args);
 const issueCount = list => { const errors = list.filter(i => i.level === 'error').length; return { errors, warnings: list.length - errors }; };
@@ -467,9 +482,11 @@ async function checkPlugin(p) {
   Ext.checks[p.id] = { ...Ext.checks[p.id], busy: true };
   const issues = [];
   let code = '';
+  // Only a plugin that may run is test-loaded; the others get the checks that read its files.
+  const runs = pluginEnabled(p) && !pluginBlocked(p);
   try {
     code = await pluginCode(p);
-    await runPlugin(p, '__describe');
+    if (runs) await runPlugin(p, '__describe');
   } catch (e) {
     issues.push({ level: 'error', key: 'load', args: [str(String(e?.message || e), 300)] });
   }
@@ -477,14 +494,14 @@ async function checkPlugin(p) {
   const found = LW.pluginIssues(p.manifest, code, { hooks: Ext.hooks[p.id] });
   // The load error says the same as a missing register() call.
   const list = [...found, ...(found.some(i => i.key === 'noRegister') ? [] : issues)];
-  Ext.checks[p.id] = { issues: list };
+  Ext.checks[p.id] = { issues: list, loaded: runs };
   return list;
 }
 
 // Checks every plugin not checked yet this session, one at a time, then shows the results.
 async function checkAll() {
   if (checkingAll) return;
-  const todo = Ext.plugins.filter(p => p.manifest && !Ext.checks[p.id]);
+  const todo = Ext.plugins.filter(p => p.manifest && (!Ext.checks[p.id] || (!Ext.checks[p.id].loaded && !Ext.checks[p.id].busy && pluginEnabled(p) && !pluginBlocked(p))));
   if (!todo.length) return;
   checkingAll = true;
   for (const p of todo) await checkPlugin(p);
@@ -645,6 +662,9 @@ async function install(url, kind, id) {
       const err = manifestError(manifest) || (manifest.id !== id ? `the gallery lists "${id}" but plugin.json says "${manifest.id}"` : '');
       if (err) throw new Error(err);
       const code = await api.getText(`${g.base}${e.path}/${manifest.entry}`);
+      // Saved keys only go to hosts the old code could already reach. New code that adds hosts asks for them again.
+      const old = Ext.plugins.find(x => x.id === id)?.manifest, cfg = pluginState(id).config;
+      if (old && cfg && (manifest.hosts || []).some(h => !(old.hosts || []).includes(h))) for (const f of old.settings || []) if (f.secret) delete cfg[f.key];
       await api.user.write('plugins', `${id}/${manifest.entry}`, code);
       await api.user.write('plugins', `${id}/plugin.json`, JSON.stringify(manifest, null, 2));
       pluginState(id).enabled = true;
@@ -713,7 +733,9 @@ async function openEditor(kind, id, copy) {
   } else {
     // A new language starts as a full copy of English, so every string is there to translate.
     const src = (Ext.langs.find(x => x.id === (id || 'en'))).lang;
-    const lang = copy ? { ...src, id: id ? uniqueId(`${src.id}-x`, Ext.langs) : 'xx', name: id ? `${src.name} (copy)` : 'New language', version: '1.0.0', author: '', repository: '', description: '' } : src;
+    let n = 1, dup;
+    do dup = `${src.id.split('-')[0]}-copy${n++ > 1 ? n - 1 : ''}`; while (Ext.langs.some(x => x.id === dup)); // en-copy, en-copy2: valid LANG_IDs
+    const lang = copy ? { ...src, id: id ? dup : 'xx', name: id ? `${src.name} (copy)` : 'New language', version: '1.0.0', author: '', repository: '', description: '' } : src;
     files = [[`${lang.id}.json`, JSON.stringify(lang, null, 2)]];
   }
   Ext.ui.edit = { kind, id: copy ? null : id, files: files.map(([name, text]) => ({ name, text })), error: '' };
@@ -779,7 +801,7 @@ function configForm(p) {
 }
 
 function pluginCard(p) {
-  const m = p.manifest || { name: p.id };
+  const m = p.manifest || { name: p.name || p.id };
   const on = pluginEnabled(p), blocked = pluginBlocked(p), open = Ext.ui.open === p.id;
   const tag = p.source === 'builtin' ? xt('builtin') : p.overrides ? xt('overrides') : xt('userItem');
   const newer = galleryVersion('plugin', p.id);
@@ -813,6 +835,7 @@ Ext.setupList = type => Ext.plugins.filter(p => p.manifest?.type === type).map(p
     ${m.description ? `<p class="ext-d">${esc(m.description)}</p>` : ''}
     ${permsLine(m)}
     ${blocked ? `<p class="note ext-warn">${esc(blocked)}</p>` : ''}
+    ${Ext.ui.offer?.id === p.id ? offerHtml(Ext.ui.offer) : ''}
     ${m.settings?.length ? `<div class="ext-actions"><button class="btn" data-act="ext-config" data-id="${esc(p.id)}" aria-expanded="${open}">${svg('settings')}${esc(xt('configure'))}</button></div>${open ? configForm(p) : ''}` : ''}
   </div>`;
 }).join('');
@@ -821,7 +844,7 @@ function themeCard(x) {
   const th = x.theme, active = currentTheme().id === x.id;
   const tag = x.source === 'builtin' ? xt('builtin') : x.overrides ? xt('overrides') : xt('userItem');
   const c = th.colors || {};
-  const swatch = ['bg', 'panel', 'text', 'accent'].map(k => `<span style="background:${LW.themeStyle({ colors: { x: c[k] } }).vars['--x'] || 'transparent'}"></span>`).join('');
+  const swatch = ['bg', 'panel', 'text', 'accent'].map(k => `<span style="background:${esc(LW.themeStyle({ colors: { x: c[k] } }).vars['--x'] || 'transparent')}"></span>`).join('');
   const newer = galleryVersion('theme', x.id);
   return `<div class="ext ${active ? 'active' : ''}">
     <div class="ext-h"><span class="theme-swatch">${swatch}</span><b>${esc(th.name)}</b><span class="tag">${esc(tag)}</span>
@@ -924,9 +947,14 @@ function offerHtml(o) {
 }
 
 /* ---------- export and import ---------- */
-// Secret plugin settings by plugin, from the manifests: { id: [keys] }.
-const secretKeys = () => Object.fromEntries(Ext.plugins.filter(p => p.manifest?.settings?.some(f => f?.secret))
-  .map(p => [p.id, p.manifest.settings.filter(f => f?.secret).map(f => f.key)]));
+// Secret plugin settings by plugin, from the manifests: { id: [keys] }. A plugin that is no longer installed has no
+// manifest to say which of its saved settings are secret, so all of them count as secret.
+const secretKeys = () => {
+  const out = Object.fromEntries(Ext.plugins.filter(p => p.manifest?.settings?.some(f => f?.secret))
+    .map(p => [p.id, p.manifest.settings.filter(f => f?.secret).map(f => f.key)]));
+  for (const [id, st] of Object.entries(S.settings.plugins || {})) if (st?.config && !Ext.plugins.some(p => p.id === id && p.manifest)) out[id] = Object.keys(st.config);
+  return out;
+};
 
 // The user's own plugins, themes and language packs: { plugins|themes|langs: { relative path: text } }.
 async function userFiles() {
@@ -972,17 +1000,24 @@ async function applyImport(mode) {
       const sep = S.info.platform === 'windows' ? '\\' : '/';
       await api.writeJson(`${S.info.data_dir}${sep}library-before-import.json`, JSON.stringify({ games: S.games, settings: S.settings }, null, 2));
     }
+    // Plugins the backup overwrites don't get this computer's keys: their code comes from the file.
+    const keys = secretKeys();
+    for (const id of LW.backupIds(b.files, 'plugins')) delete keys[id];
+    const have = {};
+    for (const kind of ['plugins', 'themes', 'langs']) have[kind] = new Set(await api.user.list(kind));
+    // Settings first, so a plugin the backup turns off is off before its files exist.
+    const r = LW.applyBackup({ games: S.games, settings: S.settings }, b, mode, keys);
+    S.games = r.games;
+    S.settings = r.settings;
+    await persist();
     for (const kind of ['plugins', 'themes', 'langs']) {
-      const have = new Set(await api.user.list(kind));
-      for (const [path, text] of Object.entries(b.files[kind] || {})) {
-        if (mode === 'merge' && have.has(kind === 'plugins' ? path.split('/')[0] : path)) continue;
+      // plugin.json goes last, so a plugin cut short has no manifest and doesn't run.
+      const files = Object.entries(b.files[kind] || {}).sort(([a], [z]) => a.endsWith('/plugin.json') - z.endsWith('/plugin.json'));
+      for (const [path, text] of files) {
+        if (mode === 'merge' && have[kind].has(kind === 'plugins' ? path.split('/')[0] : path)) continue;
         await api.user.write(kind, path, text);
       }
     }
-    const r = LW.applyBackup({ games: S.games, settings: S.settings }, b, mode, secretKeys());
-    S.games = r.games;
-    S.settings = r.settings;
-    await save();
     location.reload();
   } catch (e) {
     Ext.ui.import = { ...Ext.ui.import, failed: String(e?.message || e) };
