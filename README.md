@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/icon.svg" width="72" height="72" alt="lwnchr icon">
+<img src="src/assets/icon.svg" width="72" height="72" alt="lwnchr icon">
 
 # lwnchr
 
@@ -40,10 +40,12 @@ Get the latest build from [**Releases**](https://github.com/ChoiceZero/lwnchr/re
 
 | Platform | File | Notes |
 | --- | --- | --- |
-| Windows | `lwnchr-<version>-windows-setup.exe` | Installer |
-| Windows | `lwnchr-<version>-windows-portable.exe` | Runs without installing |
-| Linux | `lwnchr-<version>-linux-x86_64.AppImage` | Run `chmod +x` on it, then run it |
-| Linux | `lwnchr-<version>-linux-x64.tar.gz` | Extract it, then run `./lwnchr` |
+| Windows | `lwnchr_<version>_x64-setup.exe` | Installer, no admin rights needed |
+| Windows | `lwnchr_<version>_x64_portable.exe` | Runs without installing |
+| Linux | `lwnchr_<version>_amd64.AppImage` | Run `chmod +x` on it, then run it |
+| Linux | `lwnchr_<version>_amd64.deb` | Debian, Ubuntu and derivatives |
+
+lwnchr is built with [Tauri](https://tauri.app), so it uses your system's web view instead of shipping a browser. The download is a few megabytes. On Windows it needs the WebView2 runtime, which Windows 10 and 11 already include. On Linux it needs WebKitGTK 4.1, which most desktops already have.
 
 Builds are not code-signed yet. Windows SmartScreen may warn you the first time: choose **More info → Run anyway**.
 
@@ -108,8 +110,11 @@ The in-app **Help** page (the **?** button) covers troubleshooting.
 - Playtime is tracked only for programs lwnchr starts itself, including emulators and Proton or Wine games. Steam, Epic, Heroic and Xbox links count as launches but get no playtime.
 - Price history starts empty. lwnchr records the price each time you open the **Price** tab.
 - Your library is saved in `library.json`:
-  - Linux: `~/.config/lwnchr/`
-  - Windows: `%APPDATA%\lwnchr\`
+  - Linux: `~/.local/share/io.github.choicezero.lwnchr/`
+  - Windows: `%APPDATA%\io.github.choicezero.lwnchr\`
+
+  Versions before the move to Tauri used `~/.config/lwnchr/` or `%APPDATA%\lwnchr\`. lwnchr copies that library to the new folder the first time it starts and leaves the old file in place.
+- Found a bug? Use **About → Report a bug**. It opens a pre-filled GitHub issue with your versions, and nothing is sent until you submit it. What changed in each version is in [CHANGELOG.md](src/CHANGELOG.md) and on the in-app **Changelog** page.
 
 ## Privacy and data sources
 
@@ -121,17 +126,18 @@ lwnchr has no account, analytics or telemetry. To fetch artwork and stats, it se
 
 ## Build from source
 
-Requires Node.js 22 or newer.
+Requires Node.js 22 or newer, a stable [Rust](https://rustup.rs) toolchain, and the [Tauri prerequisites](https://tauri.app/start/prerequisites/) for your system. On Debian or Ubuntu that is `libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf`.
 
 ```sh
 git clone https://github.com/ChoiceZero/lwnchr.git
 cd lwnchr
 npm install
-npm start            # run in development
-npm test             # run the tests
-npm run dist:linux   # package AppImage + tar.gz into dist/
-npm run dist:win     # package the installer + portable .exe (best run on Windows)
+npm run dev     # run in development
+npm test        # run the tests
+npm run build   # package into src-tauri/target/release/bundle/
 ```
+
+`npm run build` makes an AppImage and a .deb on Linux, and an NSIS installer on Windows.
 
 ## Releasing
 

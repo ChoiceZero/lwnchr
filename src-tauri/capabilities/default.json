@@ -1,0 +1,24 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "What the lwnchr window may do",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-minimize",
+    "core:window:allow-close",
+    "core:window:allow-set-fullscreen",
+    "core:window:allow-is-fullscreen",
+    "core:window:allow-start-dragging",
+    "dialog:allow-open",
+    {
+      "identifier": "http:default",
+      "allow": [
+        { "url": "https://store.steampowered.com/*" },
+        { "url": "https://api.steampowered.com/*" },
+        { "url": "https://www.cheapshark.com/*" },
+        { "url": "https://en.wikipedia.org/*" }
+      ]
+    }
+  ]
+}

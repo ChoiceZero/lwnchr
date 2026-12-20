@@ -1,5 +1,5 @@
 'use strict';
-/* global S, t, esc, svg */
+/* global S, t, esc, svg, LW, renderPanel */
 // Static pages for the side panel: About, Help, Legal and first-run Setup.
 
 const DEV = {
@@ -18,7 +18,12 @@ const PAGE = {
     tagline: 'A quiet launcher for games and apps.',
     developer: 'Developer', devBy: 'Designed and built by',
     support: 'Support lwnchr', supportText: 'lwnchr is free and open source. If it saves you a few clicks, you can buy me a coffee.',
-    coffee: 'Buy me a coffee', links: 'Links', source: 'Source code', issues: 'Report a bug', releases: 'Releases',
+    coffee: 'Buy me a coffee', links: 'Links', source: 'Source code', releases: 'Releases',
+    changelog: 'Changelog', bug: 'Report a bug',
+    bugIntro: 'Found something broken? Describe it here and lwnchr opens a pre-filled issue on GitHub, with your app and system versions attached.',
+    bugTitle: 'Title', bugWhat: 'What happened, and what did you expect?', bugSteps: 'Steps to reproduce', bugSystem: 'System',
+    bugCopy: 'Copy report', bugCopied: 'Copied to the clipboard', bugOpen: 'Open on GitHub',
+    bugPrivacy: 'Nothing is sent automatically. You review the issue on GitHub, and you need a GitHub account to submit it.',
     license: 'Licensed under GPL-3.0-or-later.', runSetup: 'Run setup again',
     welcome: 'Welcome to lwnchr', welcomeText: 'Pick a language and an accent color. Then add your first game or app. You can change both later in Settings.',
     skip: 'Skip', addFirst: 'Add first shortcut',
@@ -72,14 +77,19 @@ const PAGE = {
       <h3>Privacy</h3>
       <p>lwnchr has no account, analytics or telemetry. Your library stays on this computer. To fetch data, lwnchr sends a shortcut's name or Steam app id to the services above. Their privacy policies apply.</p>
       <h3>Open-source components</h3>
-      <p>Built with Electron (MIT), which bundles Chromium and Node.js under their own open-source licenses. Their notices ship next to the app as <code>LICENSE.electron.txt</code> and <code>LICENSES.chromium.html</code>.</p>`,
+      <p>Built with Tauri (MIT or Apache-2.0) and Rust crates under their own open-source licenses. Pages are drawn by your system's web view: WebKitGTK on Linux, Microsoft Edge WebView2 on Windows.</p>`,
   },
   es: {
     about: 'Acerca de', help: 'Ayuda', legal: 'Legal', setup: 'Configuración inicial',
     tagline: 'Un lanzador tranquilo para juegos y apps.',
     developer: 'Desarrollador', devBy: 'Diseñado y creado por',
     support: 'Apoya lwnchr', supportText: 'lwnchr es libre y de código abierto. Si te ahorra unos clics, puedes invitarme a un café.',
-    coffee: 'Invítame a un café', links: 'Enlaces', source: 'Código fuente', issues: 'Informar de un error', releases: 'Versiones',
+    coffee: 'Invítame a un café', links: 'Enlaces', source: 'Código fuente', releases: 'Versiones',
+    changelog: 'Novedades', bug: 'Informar de un error',
+    bugIntro: '¿Algo no funciona? Descríbelo aquí y lwnchr abre una incidencia rellenada en GitHub, con las versiones de la app y del sistema.',
+    bugTitle: 'Título', bugWhat: '¿Qué pasó y qué esperabas?', bugSteps: 'Pasos para reproducirlo', bugSystem: 'Sistema',
+    bugCopy: 'Copiar informe', bugCopied: 'Copiado al portapapeles', bugOpen: 'Abrir en GitHub',
+    bugPrivacy: 'No se envía nada automáticamente. Revisas la incidencia en GitHub y necesitas una cuenta de GitHub para enviarla.',
     license: 'Con licencia GPL-3.0-or-later.', runSetup: 'Repetir configuración inicial',
     welcome: 'Bienvenido a lwnchr', welcomeText: 'Elige un idioma y un color de acento. Luego añade tu primer juego o app. Puedes cambiar ambos más tarde en Ajustes.',
     skip: 'Omitir', addFirst: 'Añadir primer acceso',
@@ -133,7 +143,7 @@ const PAGE = {
       <h3>Privacidad</h3>
       <p>lwnchr no tiene cuentas, analíticas ni telemetría. Tu biblioteca se queda en este equipo. Para obtener datos, lwnchr envía el nombre del acceso o el id de Steam a los servicios anteriores. Se aplican sus políticas de privacidad.</p>
       <h3>Componentes de código abierto</h3>
-      <p>Hecho con Electron (MIT), que incluye Chromium y Node.js bajo sus propias licencias de código abierto. Sus avisos se distribuyen junto a la app como <code>LICENSE.electron.txt</code> y <code>LICENSES.chromium.html</code>.</p>`,
+      <p>Hecho con Tauri (MIT o Apache-2.0) y crates de Rust bajo sus propias licencias de código abierto. Las páginas las dibuja la vista web del sistema: WebKitGTK en Linux, Microsoft Edge WebView2 en Windows.</p>`,
   },
 };
 const pt = k => (PAGE[S.settings.lang] || PAGE.en)[k] ?? PAGE.en[k];
@@ -155,12 +165,13 @@ function aboutPage() {
     <h3>${esc(pt('links'))}</h3>
     <ul class="links">
       <li>${svg('github')}${link(DEV.repo, pt('source'))}</li>
-      <li>${svg('help')}${link(DEV.repo + '/issues', pt('issues'))}</li>
+      <li>${svg('help')}<a href="#" data-page="bug">${esc(pt('bug'))}</a></li>
+      <li>${svg('list')}<a href="#" data-page="changelog">${esc(pt('changelog'))}</a></li>
       <li>${svg('fetch')}${link(DEV.repo + '/releases', pt('releases'))}</li>
       <li>${svg('legal')}<a href="#" data-page="legal">${esc(pt('legal'))}</a></li>
     </ul>
     <div class="foot"><span>© ${DEV.year} ${esc(DEV.name)} · ${esc(pt('license'))}</span></div>
-    <div class="foot tight"><span>Electron <b>${esc(i.electron)}</b></span><span>Chromium <b>${esc(i.chrome)}</b></span><span>Node <b>${esc(i.node)}</b></span></div>
+    <div class="foot tight"><span>Tauri <b>${esc(i.tauri)}</b></span><span>WebView <b>${esc(i.webview)}</b></span></div>
   </div>`;
 }
 
@@ -190,4 +201,45 @@ function setupPage() {
     <div class="actions"><button class="btn" data-act="setup-done">${esc(pt('skip'))}</button>
       <button class="btn primary" data-act="setup-add">${esc(pt('addFirst'))}</button></div>
   </div>`;
+}
+
+function bugPage() {
+  const i = S.info;
+  return `<div class="card page">${pageHead(pt('bug'))}
+    <p>${esc(pt('bugIntro'))}</p>
+    <div class="form">
+      <label for="b-title">${esc(pt('bugTitle'))}</label><input class="input" id="b-title" maxlength="120">
+      <label class="full" for="b-what">${esc(pt('bugWhat'))}</label><textarea class="input full" id="b-what"></textarea>
+      <label class="full" for="b-steps">${esc(pt('bugSteps'))}</label><textarea class="input full" id="b-steps" placeholder="1. …&#10;2. …"></textarea>
+      <label>${esc(pt('bugSystem'))}</label><code class="sys">lwnchr ${esc(i.version)} · ${esc(i.platform)} ${esc(i.arch)} · Tauri ${esc(i.tauri)} · WebView ${esc(i.webview)}</code>
+    </div>
+    <p class="note" style="margin-top:12px">${esc(pt('bugPrivacy'))}</p>
+    <div class="actions"><span class="note" id="bug-note" style="margin-right:auto"></span>
+      <button class="btn" data-act="bug-copy">${esc(pt('bugCopy'))}</button>
+      <button class="btn primary" data-act="bug-open">${svg('github')}${esc(pt('bugOpen'))}</button></div>
+  </div>`;
+}
+
+// The issue body: what the user wrote plus versions, as GitHub-flavored Markdown.
+function bugReport() {
+  const v = id => document.getElementById(id).value.trim();
+  const i = S.info;
+  return {
+    title: v('b-title'),
+    body: `### What happened\n${v('b-what') || '_No description_'}\n\n### Steps to reproduce\n${v('b-steps') || '_Not given_'}\n\n` +
+      `### System\n- lwnchr ${i.version}\n- ${i.platform} ${i.arch}\n- Tauri ${i.tauri}, WebView ${i.webview}`,
+  };
+}
+
+// CHANGELOG.md ships with the app; it is read once and rendered with the escaped Markdown subset.
+let changelogHtml = null;
+function changelogPage() {
+  if (changelogHtml === null) {
+    changelogHtml = '';
+    fetch('CHANGELOG.md').then(r => r.text())
+      .then(md => { changelogHtml = LW.markdown(md.replace(/^# .*\n/, '')); })
+      .catch(() => { changelogHtml = '<p class="note">—</p>'; })
+      .then(() => { if (S.mode === 'changelog') renderPanel(); });
+  }
+  return `<div class="card page changelog">${pageHead(pt('changelog'))}${changelogHtml || `<p class="note">${esc(t('loading'))}</p>`}</div>`;
 }

@@ -78,6 +78,27 @@ function groupGames(list, by) {
     .sort((a, b) => (a.key === '') - (b.key === '') || fold(a.key).localeCompare(fold(b.key)));
 }
 
+// Small Markdown subset for CHANGELOG.md: #/##/### headings, - lists, paragraphs, **bold**, `code`,
+// and [text](https://…) links. Input is escaped first, so it can't inject HTML.
+function markdown(md) {
+  const esc = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const inline = s => esc(s)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+    .replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2">$1</a>');
+  const out = [];
+  let list = false;
+  for (const line of String(md ?? '').split(/\r?\n/)) {
+    const h = line.match(/^(#{1,3})\s+(.*)$/), li = line.match(/^\s*[-*]\s+(.*)$/);
+    if (!li && list) { out.push('</ul>'); list = false; }
+    if (h) out.push(`<h${h[1].length + 1}>${inline(h[2])}</h${h[1].length + 1}>`);
+    else if (li) { if (!list) { out.push('<ul>'); list = true; } out.push(`<li>${inline(li[1])}</li>`); }
+    else if (line.trim()) out.push(`<p>${inline(line.trim())}</p>`);
+  }
+  if (list) out.push('</ul>');
+  return out.join('');
+}
+
 // Valve KeyValues text (libraryfolders.vdf, appmanifest_*.acf) to nested objects.
 function parseVdf(text) {
   const root = {}, stack = [root];
@@ -153,5 +174,5 @@ function dailyTotals(sessions, days, now = Date.now()) {
   return out;
 }
 
-const LW = { norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
+const LW = { markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
 if (typeof module === 'object') module.exports = LW;

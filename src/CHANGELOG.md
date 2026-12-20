@@ -1,0 +1,22 @@
+# Changelog
+
+All notable changes to lwnchr. Versions follow [Semantic Versioning](https://semver.org).
+
+## 1.0.0
+
+### Added
+- A library for games and apps, with a detail panel that has Overview, Stats and Prices tabs.
+- Artwork, descriptions and release info fetched from the Steam Store, with Wikipedia as a fallback.
+- Live player counts from the Steam Web API, and price history from CheapShark.
+- Imports from Steam, Epic Games (including Heroic), GOG and Xbox / Microsoft Store.
+- Emulator profiles with presets for common emulators.
+- Proton, GE-Proton and Wine pickers on Linux, using `umu-run` when it is installed.
+- Search, sorting, platform filters and a grid view.
+- Collections built from tags.
+- Add any program with a file picker or by dropping files on the window.
+- Store buttons that open a game's page on Steam, Epic, GOG or Xbox.
+- Setup, Help, About, Legal, Changelog and Report a bug pages, in English and Spanish.
+
+### Changed
+- lwnchr is now built on Tauri instead of Electron. The download is much smaller, it uses less memory and it starts faster.
+- Your library moves to the new data folder automatically on first launch.

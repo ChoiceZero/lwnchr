@@ -4,40 +4,45 @@ Thanks for helping. This guide covers everything you need to send a good pull re
 
 ## Development setup
 
+You need Node.js 22+, a stable Rust toolchain and the [Tauri prerequisites](https://tauri.app/start/prerequisites/) for your system.
+
 ```sh
 npm install
-npm start   # launches the app with your real library
-npm test    # node --test, runs lib.test.js
+npm run dev   # launches the app with your real library
+npm test      # node --test, runs lib.test.js
 ```
 
-To develop without touching your real library, start the app with a separate data folder:
+On Linux you can develop without touching your real library by pointing the data folder somewhere else:
 
 ```sh
-npx electron . --user-data-dir=/tmp/lwnchr-dev
+XDG_DATA_HOME=/tmp/lwnchr-dev npm run dev
 ```
 
 ## Project layout
 
 | File | What it holds |
 | --- | --- |
-| `main.js` | Electron main process: window, saving the library, launching, network fetches |
-| `libraries.js` | Scans for installed Steam, Epic, GOG, Xbox and Heroic games, plus Wine/Proton detection and launching (main process) |
-| `preload.js` | The small `window.api` bridge the page can call |
-| `index.html`, `style.css` | Page shell and styles |
-| `app.js` | Library list, side panel, charts, editor, settings, translated UI strings |
-| `pages.js` | About, Help, Legal and Setup pages, plus their text |
-| `logos.js` | Platform logo paths vendored from Simple Icons (CC0) |
-| `lib.js` | Pure helpers shared by the main process, the page and the tests |
+| `src-tauri/src/lib.rs` | Rust side: saving the library, file and registry reads, launching programs and tracking when they exit |
+| `src-tauri/tauri.conf.json` | Window, security policy and installer settings |
+| `src-tauri/capabilities/default.json` | What the page may call, including the only hosts it may fetch from |
+| `src/api.js` | The `window.api` bridge: network fetches, library scans (Steam, Epic, GOG, Xbox, Heroic), Wine/Proton detection |
+| `src/index.html`, `src/style.css` | Page shell and styles |
+| `src/app.js` | Library list, side panel, charts, editor, settings, translated UI strings |
+| `src/pages.js` | About, Help, Legal, Setup, Changelog and Report a bug pages, plus their text |
+| `src/CHANGELOG.md` | Release notes, also shown on the in-app Changelog page |
+| `src/logos.js` | Platform logo paths vendored from Simple Icons (CC0) |
+| `src/lib.js` | Pure helpers shared by the page and the tests |
 | `lib.test.js` | Tests for `lib.js` |
 
-There is no framework and no build step. The page runs sandboxed: it has no Node access and reaches the system only through `preload.js`.
+There is no framework and no JavaScript build step: `src/` is served as is. The page reaches the system only through the Rust commands in `lib.rs` and the Tauri plugins allowed in `capabilities/default.json`.
 
 ## Guidelines
 
 - Keep it small. Prefer platform features to new dependencies.
 - Pure logic goes in `lib.js` with a test in `lib.test.js`.
 - Escape every value you put into HTML with `esc()`. Fetched text is untrusted.
-- Only `https://` links may be opened externally. `main.js` enforces this.
+- Only `https://` links may be opened externally. `open_link` in `lib.rs` enforces this.
+- Add user-facing changes to `src/CHANGELOG.md`.
 - Match the existing look: dark surfaces, 1px borders, the accent color for emphasis only.
 
 ## Adding a language

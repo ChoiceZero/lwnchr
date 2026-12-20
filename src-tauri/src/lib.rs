@@ -1,0 +1,264 @@
+//! Privileged side of lwnchr. The webview does the app logic (src/*.js); this file only does
+//! what a webview cannot: keep the library file, start programs, open links, read launcher
+//! files and answer two fixed Windows queries.
+
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::time::Instant;
+use tauri::{AppHandle, Emitter, Manager};
+
+fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    Ok(dir)
+}
+
+/// The library JSON, or None for a first run. A corrupt file is kept as library.json.bak.
+#[tauri::command]
+fn store_load(app: AppHandle) -> Result<Option<String>, String> {
+    let file = data_dir(&app)?.join("library.json");
+    if !file.exists() {
+        // One-time move from the Electron builds, which kept it in <config>/lwnchr.
+        if let Ok(old) = app.path().config_dir().map(|d| d.join("lwnchr").join("library.json")) {
+            if old.exists() {
+                let _ = fs::copy(&old, &file);
+            }
+        }
+    }
+    match fs::read_to_string(&file) {
+        Ok(text) if serde_json::from_str::<serde_json::Value>(&text).is_ok() => Ok(Some(text)),
+        Ok(_) => {
+            let _ = fs::rename(&file, file.with_extension("json.bak"));
+            Ok(None)
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+/// Write to a temp file, then rename, so a crash never leaves half a library.
+#[tauri::command]
+fn store_save(app: AppHandle, data: String) -> Result<(), String> {
+    serde_json::from_str::<serde_json::Value>(&data).map_err(|e| e.to_string())?;
+    let dir = data_dir(&app)?;
+    let tmp = dir.join("library.json.tmp");
+    fs::write(&tmp, data).map_err(|e| e.to_string())?;
+    fs::rename(tmp, dir.join("library.json")).map_err(|e| e.to_string())
+}
+
+#[derive(Serialize)]
+struct Info {
+    platform: &'static str,
+    arch: &'static str,
+    home: String,
+    appdata: String,
+    programdata: String,
+    data_dir: String,
+    library: String,
+    webview: String,
+}
+
+#[tauri::command]
+fn sys_info(app: AppHandle) -> Result<Info, String> {
+    let s = |p: Option<PathBuf>| p.map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+    let data = data_dir(&app)?;
+    Ok(Info {
+        platform: std::env::consts::OS,
+        arch: std::env::consts::ARCH,
+        home: s(app.path().home_dir().ok()),
+        appdata: s(app.path().config_dir().ok()),
+        programdata: std::env::var("ProgramData").unwrap_or_else(|_| "C:\\ProgramData".into()),
+        library: s(Some(data.join("library.json"))),
+        data_dir: s(Some(data)),
+        webview: tauri::webview_version().unwrap_or_default(),
+    })
+}
+
+// Read-only helpers for the library scanners (Steam manifests, Heroic and Epic JSON).
+#[tauri::command]
+fn fs_read(path: String) -> Option<String> {
+    fs::read_to_string(path).ok()
+}
+
+#[tauri::command]
+fn fs_list(path: String) -> Vec<String> {
+    fs::read_dir(path)
+        .map(|r| r.filter_map(|e| e.ok()?.file_name().into_string().ok()).collect())
+        .unwrap_or_default()
+}
+
+#[tauri::command]
+fn fs_exists(path: String) -> bool {
+    Path::new(&path).exists()
+}
+
+#[tauri::command]
+fn fs_realpath(path: String) -> String {
+    fs::canonicalize(&path).map(|p| p.to_string_lossy().into_owned()).unwrap_or(path)
+}
+
+fn is_executable(p: &Path) -> bool {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        p.metadata().map(|m| m.is_file() && m.permissions().mode() & 0o111 != 0).unwrap_or(false)
+    }
+    #[cfg(not(unix))]
+    {
+        p.is_file()
+    }
+}
+
+#[tauri::command]
+fn which(cmd: String) -> Option<String> {
+    let path = std::env::var_os("PATH")?;
+    std::env::split_paths(&path)
+        .map(|d| d.join(&cmd))
+        .find(|f| is_executable(f))
+        .map(|f| f.to_string_lossy().into_owned())
+}
+
+#[cfg(windows)]
+fn hidden(cmd: &mut Command) -> &mut Command {
+    use std::os::windows::process::CommandExt;
+    cmd.creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+}
+
+/// Windows-only queries with fixed programs: `reg query <key> [/v value] [/s]`, or the Xbox scan.
+#[tauri::command]
+fn win_query(kind: String, args: Vec<String>) -> String {
+    #[cfg(windows)]
+    {
+        const XBOX_PS: &str = r#"
+Get-AppxPackage | Where-Object { $_.InstallLocation -and (Test-Path (Join-Path $_.InstallLocation 'MicrosoftGame.config')) } | ForEach-Object {
+  $cfg = [xml](Get-Content -Raw (Join-Path $_.InstallLocation 'MicrosoftGame.config'))
+  $m = Get-AppxPackageManifest $_
+  $n = $cfg.Game.ShellVisuals.DefaultDisplayName
+  if (-not $n -or $n -like 'ms-resource:*') { $n = $m.Package.Properties.DisplayName }
+  if (-not $n -or $n -like 'ms-resource:*') { $n = $_.Name }
+  [pscustomobject]@{ name = $n; pfn = $_.PackageFamilyName; app = @($m.Package.Applications.Application)[0].Id }
+} | ConvertTo-Json -Compress"#;
+        let mut cmd = match kind.as_str() {
+            // Only `reg query` with a key and the /v or /s switches: never reg add/delete.
+            "reg" if args.len() <= 3 && args.iter().skip(1).all(|a| a == "/s" || a == "/v" || !a.starts_with('/')) => {
+                let mut c = Command::new("reg");
+                c.arg("query").args(&args);
+                c
+            }
+            "xbox" => {
+                let mut c = Command::new("powershell.exe");
+                c.args(["-NoProfile", "-NonInteractive", "-Command", XBOX_PS]);
+                c
+            }
+            _ => return String::new(),
+        };
+        hidden(&mut cmd)
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+            .unwrap_or_default()
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (kind, args);
+        String::new()
+    }
+}
+
+/// Opens a URI with the system handler: steam://, heroic://, com.epicgames.launcher://, https://.
+#[tauri::command]
+fn open_uri(uri: String) -> Result<(), String> {
+    tauri_plugin_opener::open_url(uri, None::<&str>).map_err(|e| e.to_string())
+}
+
+/// Opens a web link from the UI. Only https:// leaves the app.
+#[tauri::command]
+fn open_link(url: String) -> Result<(), String> {
+    if !url.starts_with("https://") {
+        return Err("Only https links can be opened".into());
+    }
+    open_uri(url)
+}
+
+#[derive(Deserialize)]
+struct LaunchReq {
+    id: String,
+    cmd: String,
+    args: Vec<String>,
+    env: HashMap<String, String>,
+    /// Wine prefix to create first, for Wine/Proton launches.
+    prefix: Option<String>,
+    /// If the program can't be started, hand the file to the OS instead (documents, .lnk, .desktop).
+    open_fallback: bool,
+}
+
+#[derive(Serialize, Clone)]
+struct Exited {
+    id: String,
+    ms: u128,
+}
+
+/// Starts a program detached from lwnchr, and emits `game-exited` with the playtime when it ends.
+/// Returns true when playtime is tracked, false when the OS opened the file instead.
+#[tauri::command]
+fn launch(app: AppHandle, req: LaunchReq) -> Result<bool, String> {
+    if req.cmd.is_empty() {
+        return Err("No path set".into());
+    }
+    if let Some(prefix) = &req.prefix {
+        fs::create_dir_all(prefix).map_err(|e| e.to_string())?;
+    }
+    let mut cmd = Command::new(&req.cmd);
+    cmd.args(&req.args).envs(&req.env).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    let program = Path::new(&req.cmd);
+    if program.is_absolute() {
+        if let Some(dir) = program.parent() {
+            cmd.current_dir(dir);
+        }
+    }
+    // Own process group / detached process, so closing lwnchr never takes the game down.
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        cmd.process_group(0);
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0000_0008 | 0x0000_0200); // DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+    }
+    match cmd.spawn() {
+        Ok(mut child) => {
+            let start = Instant::now();
+            let id = req.id;
+            std::thread::spawn(move || {
+                let _ = child.wait();
+                let _ = app.emit("game-exited", Exited { id, ms: start.elapsed().as_millis() });
+            });
+            Ok(true)
+        }
+        Err(_) if req.open_fallback => {
+            tauri_plugin_opener::open_path(&req.cmd, None::<&str>).map_err(|e| e.to_string())?;
+            Ok(false)
+        }
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_http::init())
+        .plugin(tauri_plugin_opener::init())
+        .invoke_handler(tauri::generate_handler![
+            store_load, store_save, sys_info, fs_read, fs_list, fs_exists, fs_realpath, which, win_query,
+            open_uri, open_link, launch
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running lwnchr");
+}

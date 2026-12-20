@@ -117,8 +117,8 @@ const compatLabel = id => !id || id === 'native' ? t('native') : S.compat.tools.
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const t = (k, ...a) => (STR[S.settings.lang]?.[k] ?? STR.en[k]).replace(/\{(\d)\}/g, (_, i) => a[i]);
-const src = p => !p ? '' : /^(https?|file|data):/i.test(p) ? p
-  : 'file://' + (/^[a-z]:/i.test(p) ? '/' : '') + encodeURI(p.replace(/\\/g, '/')).replace(/#/g, '%23').replace(/\?/g, '%3F');
+// Local artwork goes through Tauri's asset protocol.
+const src = p => !p ? '' : /^(https?|data|asset):/i.test(p) ? p : api.fileSrc(p.replace(/^file:\/\//i, ''));
 const game = id => S.games.find(g => g.id === id);
 const cur = () => game(S.sel);
 const save = () => api.save({ games: S.games, settings: S.settings });
@@ -405,14 +405,14 @@ function settingsHtml() {
       <hr>
       <span></span><div class="field"><button class="btn" data-act="page" data-page="setup">${esc(pt('runSetup'))}</button></div>
     </div>
-    <div class="foot"><a href="#" data-page="about">${esc(pt('about'))}</a><a href="#" data-page="help">${esc(pt('help'))}</a><a href="#" data-page="legal">${esc(pt('legal'))}</a><a href="${DEV.coffee}">${esc(pt('coffee'))}</a></div>
+    <div class="foot"><a href="#" data-page="about">${esc(pt('about'))}</a><a href="#" data-page="help">${esc(pt('help'))}</a><a href="#" data-page="legal">${esc(pt('legal'))}</a><a href="#" data-page="changelog">${esc(pt('changelog'))}</a><a href="#" data-page="bug">${esc(pt('bug'))}</a><a href="${DEV.coffee}">${esc(pt('coffee'))}</a></div>
     <div class="foot tight"><span>${t('version')} <b>v${esc(S.info.version)}</b></span><span>${t('build')} <b>${esc(S.info.arch)}</b></span></div>
   </div>`;
 }
 
 function renderPanel() {
   const g = cur();
-  const page = { settings: settingsHtml, libraries: librariesPage, about: aboutPage, help: helpPage, legal: legalPage, setup: setupPage }[S.mode];
+  const page = { settings: settingsHtml, libraries: librariesPage, about: aboutPage, help: helpPage, legal: legalPage, setup: setupPage, bug: bugPage, changelog: changelogPage }[S.mode];
   $('#panel').innerHTML = page ? page()
     : S.mode === 'edit' ? editHtml(S.draft)
     : g ? viewHtml(g) : '';
@@ -541,11 +541,7 @@ async function launch(g) {
 api.onFullscreen(on => { S.full = on; renderBar(); });
 
 // Drop programs or files on the window: one opens the editor, several are added at once.
-document.addEventListener('dragover', e => { if (e.dataTransfer.types.includes('Files')) e.preventDefault(); });
-document.addEventListener('drop', e => {
-  const paths = [...e.dataTransfer.files].map(f => api.pathFor(f)).filter(Boolean);
-  if (!paths.length) return;
-  e.preventDefault();
+api.onDrop(paths => {
   if (paths.length === 1) return addProgram(paths[0]);
   addGames(paths.map(p => ({ name: nameFromPath(p), path: p })));
 });
@@ -643,6 +639,17 @@ document.addEventListener('click', async e => {
     case 'deleting': S.deleting = !S.deleting && S.games.length > 0; return render();
     case 'settings': case 'help': case 'about': S.mode = S.mode === act ? 'view' : act; S.draft = null; return render();
     case 'page': S.mode = b.dataset.page; return render();
+    case 'bug-copy': {
+      const r = bugReport();
+      try { await navigator.clipboard.writeText(`# ${r.title}\n\n${r.body}`); $('#bug-note').textContent = pt('bugCopied'); } catch { $('#bug-note').textContent = '—'; }
+      return;
+    }
+    case 'bug-open': {
+      const r = bugReport();
+      if (!r.title) { $('#b-title').classList.add('bad'); return $('#b-title').focus(); }
+      // GitHub prefills the issue; the user reviews it there before anything is posted.
+      return api.open(`${DEV.repo}/issues/new?labels=bug&title=${encodeURIComponent(r.title)}&body=${encodeURIComponent(r.body.slice(0, 6000))}`);
+    }
     case 'swatch': S.settings.accent = b.dataset.color; applyAccent(b.dataset.color); save(); return renderPanel();
     case 'setup-done': return select(S.sel);
     case 'setup-add': return startEdit();
@@ -714,7 +721,7 @@ document.addEventListener('input', e => {
     const p = $(`#p-${el.name}`);
     p.hidden = !el.value; p.classList.remove('broken'); p.src = src(el.value);
   }
-  if (el.id === 'f-name') el.classList.remove('bad');
+  if (el.id === 'f-name' || el.id === 'b-title') el.classList.remove('bad');
   if (el.id === 'q') { S.query = el.value; renderList(); }
   if (el.dataset.emu) { emus()[+el.closest('.emu').dataset.i][el.dataset.emu] = el.value; saveSoon(); }
   // Keep color picker, hex and RGB fields in sync; Apply commits.

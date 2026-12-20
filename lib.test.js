@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const L = require('./lib');
+const L = require('./src/lib');
 
 test('detectPlatform', () => {
   assert.equal(L.detectPlatform('steam://rungameid/730'), 'steam');
@@ -56,6 +56,12 @@ test('groupGames', () => {
   assert.deepEqual(L.groupGames([a, b], 'none'), [{ key: null, games: [a, b] }]);
   assert.deepEqual(L.groupGames([a, b, c], 'tag').map(g => [g.key, g.games.map(x => x.name).join('')]), [['Co-op', 'A'], ['co-op', 'C'], ['RPG', 'A'], ['', 'B']]);
   assert.deepEqual(L.groupGames([a, b, c], 'platform').map(g => g.key), ['gog', 'local', 'steam']);
+});
+
+test('markdown renders the changelog subset and escapes HTML', () => {
+  assert.equal(L.markdown('## 1.0.0\n\n- **New** `x` [site](https://a.b/c)\n- <script>\n\nText'),
+    '<h3>1.0.0</h3><ul><li><b>New</b> <code>x</code> <a href="https://a.b/c">site</a></li><li>&#60;script&#62;</li></ul><p>Text</p>');
+  assert.equal(L.markdown('[bad](javascript:alert(1))'), '<p>[bad](javascript:alert(1))</p>');
 });
 
 test('parseVdf reads library folders and app manifests', () => {
