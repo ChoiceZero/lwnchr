@@ -33,6 +33,7 @@
 - **Proton and Wine on Linux:** run Windows programs with Wine, Steam's Proton, or GE-Proton. Set a default, or choose per shortcut. lwnchr uses `umu-run` when it's installed.
 - **Search, filter and sort:** search with <kbd>/</kbd>, filter by platform in the sidebar, and sort by name, recently played or most played.
 - **Add anything by hand:** pick a program with **Add program**, or drop files on the window.
+- **Hide what you don't want to see:** hidden games move to their own **Hidden** section, and recommendations you hide go under a **Hidden** chip. Adult games stay out of recommendations unless you turn on **Adult content**.
 - **List or grid, grouped your way:** switch views, tag games into collections (Favorites, Co-op…), and group by platform or collection.
 - **Store pages one click away:** open any game on Steam, Epic, GOG or the Microsoft Store.
 - **Launch countdown:** a 3-second countdown runs before each launch. Press <kbd>Esc</kbd> to cancel it.

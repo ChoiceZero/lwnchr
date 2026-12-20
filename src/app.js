@@ -866,7 +866,7 @@ function renderSide() {
     ${item('all', t('all'), shown.length)}
     ${[...PLATS, ...Object.keys(counts).filter(p => !PLATS.includes(p))].filter(p => counts[p]).map(p => item(p, platLabel(p), counts[p])).join('')}
     ${tags.length ? `<div class="side-h">${t('collections')}</div>` + tags.map(x => item('tag:' + x, x, shown.filter(g => g.tags?.includes(x)).length)).join('') : ''}
-    ${hidden ? `<div class="side-h">${t('hiddenSec')}</div>${item('hidden', t('hiddenSec'), hidden)}` : ''}
+    ${hidden ? item('hidden', t('hiddenSec'), hidden) : ''}
     <button class="side-item add" data-act="add-exe" title="${esc(t('addExe'))}">${svg('new')}<span>${t('addExe')}</span></button>
     <button class="side-item scan ${S.mode === 'libraries' ? 'on' : ''}" data-act="libraries" title="${esc(t('scanLibs'))}">${svg('refresh')}<span>${t('scanLibs')}</span></button>`;
 }
