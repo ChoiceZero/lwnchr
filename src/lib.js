@@ -247,7 +247,7 @@ function steamAchievements(schema, user, appId, lang = 'english') {
 function parseTropusr(bytes) {
   const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || []);
   const dv = new DataView(b.buffer, b.byteOffset, b.byteLength), out = {};
-  if (b.length < 48 || dv.getUint32(0) !== 0x818F54AD) return out;
+  if (b.length < 48 || dv.getUint32(0) !== 0x818F54AD) return null; // not a TROPUSR.DAT: no state at all, not "all locked"
   const tables = Math.min(dv.getUint32(8), 16);
   for (let t = 0; t < tables && 48 + t * 32 + 32 <= b.length; t++) {
     const h = 48 + t * 32, count = Math.min(dv.getUint32(h + 12), 1000);

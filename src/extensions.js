@@ -228,13 +228,14 @@ Ext.cache = Object.create(null);
 
 // A web request for a plugin. Redirects are followed here, up to 5, and every hop must be one of the plugin's hosts.
 // redirect 'manual' returns a redirect as is, for sign-in flows that read its Location.
-async function pluginRequest(p, url, opts, redirect) {
+async function pluginRequest(p, url, opts, redirect, signal) {
   const hosts = (p.manifest.hosts || []).map(h => h.toLowerCase());
   for (let hop = 0; ; hop++) {
+    if (signal?.aborted) throw new Error('The plugin run ended');
     let u = null;
     try { u = new URL(String(url)); } catch { /* refused below */ }
     if (u?.protocol !== 'https:' || !hosts.includes(u.hostname)) refuse(`${u?.hostname || url} is not in this plugin's hosts`);
-    const r = await api.request(u.href, opts);
+    const r = await api.request(u.href, { ...opts, signal });
     if (redirect === 'manual' || r.status < 300 || r.status > 399 || !r.headers.location) return r;
     if (hop >= 5) throw new Error('Too many redirects');
     const next = new URL(r.headers.location, u);
@@ -246,7 +247,8 @@ async function pluginRequest(p, url, opts, redirect) {
 }
 
 // One request from a plugin. Only what its manifest asked for is allowed.
-async function hostCall(p, fn, args) {
+// signal ends with the plugin's run, so its requests stop when the frame goes.
+async function hostCall(p, fn, args, signal) {
   // A plugin turned off or blocked while it runs gets no more access.
   if (!pluginEnabled(p) || pluginBlocked(p)) refuse('This plugin is turned off');
   const m = p.manifest, has = perm => m.permissions.includes(perm);
@@ -280,7 +282,7 @@ async function hostCall(p, fn, args) {
       // Plain request headers only (an API key, a sign-in cookie the user entered…); lwnchr sets the User-Agent.
       const headers = Object.fromEntries(Object.entries(args[1] && typeof args[1] === 'object' ? args[1] : {})
         .filter(([k, v]) => /^[A-Za-z0-9-]{1,64}$/.test(k) && !/^(user-agent|host)$/i.test(k) && typeof v === 'string' && v.length < 2000 && !/[\r\n]/.test(v)).slice(0, 10));
-      const r = await pluginRequest(p, String(arg), { headers, method, body }, fn === 'request' ? args[4] : 'follow');
+      const r = await pluginRequest(p, String(arg), { headers, method, body }, fn === 'request' ? args[4] : 'follow', signal);
       if (fn === 'request') return r;
       if (r.status < 200 || r.status > 299) throw new Error(`HTTP ${r.status}`);
       return JSON.parse(r.text);
@@ -313,12 +315,14 @@ async function runPlugin(p, hook, extra = {}) {
   const ctx = { platform: S.info.platform, arch: S.info.arch, home: S.info.home, appdata: S.info.appdata, programdata: S.info.programdata, appVersion: S.info.version,
     lang: S.settings.lang || 'en', region: LW.STORE_REGIONS[S.settings.region] ? S.settings.region : 'us', currency: LW.STORE_REGIONS[S.settings.region] || 'USD', config: pluginConfig(p), ...extra };
   return new Promise((resolve, reject) => {
-    const frame = document.createElement('iframe');
+    const frame = document.createElement('iframe'), ac = new AbortController();
+    const run = { p, stop: () => finish('The plugin was turned off') };
     frame.sandbox = 'allow-scripts';
     frame.hidden = true;
     frame.src = 'plugin-host.html';
     const finish = (err, value) => {
-      clearTimeout(timer); removeEventListener('message', onMessage); frame.remove();
+      if (!runs.delete(run)) return; // already finished
+      clearTimeout(timer); removeEventListener('message', onMessage); frame.remove(); ac.abort();
       const secs = Math.round((Date.now() - started) / 1000);
       if (secs > 15) noteIssue(p, 'warning', 'slow', hook, secs);
       if (err && hook !== '__describe') noteIssue(p, 'warning', 'failed', hook, err);
@@ -329,9 +333,10 @@ async function runPlugin(p, hook, extra = {}) {
     const onMessage = async e => {
       if (e.source !== frame.contentWindow) return;
       const m = e.data || {};
-      if (m.t === 'ready') reply({ t: 'run', hook, code, ctx });
+      // Checked again here: the plugin may have been turned off while its code was read.
+      if (m.t === 'ready') { if (!pluginEnabled(p) || pluginBlocked(p)) return run.stop(); reply({ t: 'run', hook, code, ctx }); }
       else if (m.t === 'call') {
-        try { reply({ t: 'reply', id: m.id, value: await hostCall(p, m.fn, m.args) }); } catch (x) {
+        try { reply({ t: 'reply', id: m.id, value: await hostCall(p, m.fn, m.args, ac.signal) }); } catch (x) {
           if (x?.refused) noteIssue(p, 'error', 'denied', x.message);
           reply({ t: 'reply', id: m.id, error: String(x?.message || x) });
         }
@@ -340,10 +345,14 @@ async function runPlugin(p, hook, extra = {}) {
         finish(m.error && str(String(m.error), 1000), m.value);
       }
     };
+    runs.add(run);
     addEventListener('message', onMessage);
     document.body.appendChild(frame);
   });
 }
+// Plugin runs in progress; a run whose plugin is turned off or blocked is stopped.
+const runs = new Set();
+const stopRuns = () => { for (const r of runs) if (!pluginEnabled(r.p) || pluginBlocked(r.p)) r.stop(); };
 
 const activePlugins = () => Ext.plugins.filter(p => p.manifest && pluginEnabled(p) && !pluginBlocked(p));
 
@@ -483,10 +492,10 @@ async function checkPlugin(p) {
   const issues = [];
   let code = '';
   // Only a plugin that may run is test-loaded; the others get the checks that read its files.
-  const runs = pluginEnabled(p) && !pluginBlocked(p);
+  const canRun = pluginEnabled(p) && !pluginBlocked(p);
   try {
     code = await pluginCode(p);
-    if (runs) await runPlugin(p, '__describe');
+    if (canRun) await runPlugin(p, '__describe');
   } catch (e) {
     issues.push({ level: 'error', key: 'load', args: [str(String(e?.message || e), 300)] });
   }
@@ -494,7 +503,7 @@ async function checkPlugin(p) {
   const found = LW.pluginIssues(p.manifest, code, { hooks: Ext.hooks[p.id] });
   // The load error says the same as a missing register() call.
   const list = [...found, ...(found.some(i => i.key === 'noRegister') ? [] : issues)];
-  Ext.checks[p.id] = { issues: list, loaded: runs };
+  Ext.checks[p.id] = { issues: list, loaded: canRun };
   return list;
 }
 
@@ -1056,7 +1065,7 @@ document.addEventListener('click', async e => {
   if (!b) return;
   const { act, id, kind, url } = b.dataset;
   switch (act) {
-    case 'ext-offer-off': for (const o of Ext.ui.offer?.others || []) pluginState(o).enabled = false; Ext.ui.offer = null; invalidateScans(); save(); return renderPanel();
+    case 'ext-offer-off': for (const o of Ext.ui.offer?.others || []) pluginState(o).enabled = false; Ext.ui.offer = null; stopRuns(); invalidateScans(); save(); return renderPanel();
     case 'ext-offer-keep': Ext.ui.offer = null; return renderPanel();
     case 'ext-export': return exportData();
     case 'ext-import': return pickImport();
@@ -1104,7 +1113,7 @@ document.addEventListener('change', e => {
     pluginState(p.id).enabled = el.checked;
     const others = el.checked && p.manifest ? conflictsWith(p) : [];
     Ext.ui.offer = others.length ? { id: p.id, others: others.map(q => q.id) } : null;
-    invalidateScans(); save(); renderPanel();
+    stopRuns(); invalidateScans(); save(); renderPanel();
   }
   if (el.id === 'ext-secrets') { Ext.ui.secrets = el.checked; renderPanel(); }
   if (el.id === 's-theme') setTheme(el.value);

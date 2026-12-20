@@ -240,7 +240,7 @@ test('RPCS3 trophies: TROPUSR.DAT and trophy XML', () => {
     if (state) b.writeBigUInt64BE(tick, e + 32);
   }
   assert.deepEqual(L.parseTropusr(new Uint8Array(b)), { 0: { unlocked: true, at: Date.UTC(2024, 0, 2) }, 1: { unlocked: false, at: undefined } });
-  assert.deepEqual(L.parseTropusr(new Uint8Array(10)), {});
+  assert.equal(L.parseTropusr(new Uint8Array(10)), null);
   const xml = `<trophyconf><npcommid>NPWR1_00</npcommid><title-name>My &amp; Game</title-name>
     <trophy id="000" hidden="no" ttype="P" pid="-1"><name>All</name><detail>Get all</detail></trophy>
     <trophy id="001" hidden="yes" ttype="B" pid="000"><name>One</name><detail>Get one</detail></trophy></trophyconf>`;
@@ -288,7 +288,7 @@ test('steamAchievements reads a real Steam cache when one is present', { skip: !
   const list = L.steamAchievements(L.parseBinaryVdf(fs.readFileSync(`${dir}/UserGameStatsSchema_553850.bin`)), user ? L.parseBinaryVdf(fs.readFileSync(`${dir}/${user}`)) : null, '553850');
   assert.ok(list.length > 20);
   // Only parsing: whether anything is unlocked depends on whoever runs the test.
-  assert.ok(list.every(a => typeof a.unlocked === 'boolean' && (!a.unlocked || a.unlockedAt > 1e12)));
+  assert.ok(list.every(a => typeof a.unlocked === 'boolean' && (a.unlockedAt === undefined || a.unlockedAt > 1e12)));
   assert.equal(list[0].name, 'Hell Dive');
 });
 

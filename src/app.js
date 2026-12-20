@@ -652,10 +652,11 @@ let bannerI = 0, storeSearchTimer;
 
 function renderTabs() {
   $('#tabs').innerHTML = MAIN_TABS.map(([k, l]) =>
-    `<button class="mtab ${S.main === k ? 'on' : ''}" role="tab" id="tab-${k}" aria-selected="${S.main === k}" aria-controls="${k === 'library' ? 'list' : 'store'}" tabindex="${S.main === k ? 0 : -1}" data-act="main-tab" data-main="${k}">${t(l)}</button>`).join('');
+    `<button class="mtab ${S.main === k ? 'on' : ''}" role="tab" id="tab-${k}" aria-selected="${S.main === k}" aria-controls="${k === 'library' ? 'lib-panel' : 'store'}" tabindex="${S.main === k ? 0 : -1}" data-act="main-tab" data-main="${k}">${t(l)}</button>`).join('');
   const store = S.main !== 'library';
-  $('.list-head').hidden = $('#list').hidden = store;
+  $('#lib-panel').hidden = store;
   $('#store').hidden = !store;
+  $('#store').setAttribute('aria-labelledby', `tab-${S.main}`);
 }
 
 // Fetch one store list once per session: 'owned', 'trending' or 'popular'.
@@ -1032,6 +1033,8 @@ api.onExit(({ id, ms }) => {
 
 function startEdit(g, prefill) {
   S.mode = 'edit';
+  // The game as it was when editing started, so saving only writes what the editor changed.
+  S.draftBase = g ? JSON.parse(JSON.stringify(g)) : null;
   S.draft = g ? { ...g } : { id: crypto.randomUUID(), isNew: true, name: '', path: '', image: '', icon: '', description: '', showImage: true, showIcon: true, showDesc: true, ...prefill };
   render();
   $('#f-name').focus();
@@ -1081,9 +1084,12 @@ async function saveDraft(btn) {
   }
   delete d.isNew;
   const g = game(d.id);
-  // An existing game keeps its object and what changed while editing (playtime, sessions); only the form's fields change.
-  if (g) for (const k of EDIT_KEYS) { if (k in d) g[k] = d[k]; else delete g[k]; }
-  else S.games.unshift(d);
+  // An existing game keeps its object and what changed while editing (playtime, sessions, metadata that arrived);
+  // only fields the editor changed are written.
+  const same = k => JSON.stringify(d[k]) === JSON.stringify(S.draftBase?.[k]);
+  if (g) {
+    for (const k of EDIT_KEYS) if (!same(k)) { if (k in d) g[k] = d[k]; else delete g[k]; }
+  } else S.games.unshift(d);
   try { await persist(); } catch (e) {
     btn.disabled = false;
     return flash(esc(t('saveFail', e?.message || e)), true);
