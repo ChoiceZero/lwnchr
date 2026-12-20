@@ -2,7 +2,8 @@ const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const { spawn } = require('node:child_process');
-const { isUri, steamIdFromPath, pickSteamMatch, decodeEntities, infoboxImage } = require('./lib');
+const { isUri, steamIdFromPath, pickSteamMatch, decodeEntities, infoboxImage, splitArgs } = require('./lib');
+const { scanAll, compatTools, withCompat } = require('./libraries');
 
 const storeFile = () => path.join(app.getPath('userData'), 'library.json');
 const EMPTY = { games: [], settings: { accent: '#5e6ad2', lang: 'en' } };
@@ -125,25 +126,40 @@ ipcMain.handle('meta:live', async (_, id) => {
   };
 });
 
-ipcMain.handle('game:launch', (e, { id, path: p }) => {
+// g: { id, path, emulator?: { path, args }, compat?: 'native' | 'wine' | 'proton:<dir>' }
+ipcMain.handle('game:launch', async (e, g) => {
+  const { id, path: p, emulator, compat } = g || {};
   if (typeof p !== 'string' || !p) return { error: 'No path set' };
-  if (isUri(p)) return shell.openExternal(p).then(() => ({ tracked: false }), err => ({ error: err.message }));
+  if (process.platform === 'win32' && /^shell:AppsFolder\\/i.test(p)) {
+    spawn('explorer.exe', [p], { detached: true, stdio: 'ignore' }).unref();
+    return { tracked: false };
+  }
+  if (!emulator && isUri(p)) return shell.openExternal(p).then(() => ({ tracked: false }), err => ({ error: err.message }));
+  if (emulator && (typeof emulator.path !== 'string' || !emulator.path)) return { error: 'Emulator path not set' };
+  const cmd = emulator ? emulator.path : p;
+  const args = emulator ? splitArgs(emulator.args || '"{rom}"', { rom: p }) : [];
+  const run = await withCompat(cmd, args, compat, path.join(app.getPath('userData'), 'prefixes', String(id).replace(/[^\w-]/g, '')));
+  if (run.error) return run;
   const start = Date.now();
   return new Promise(resolve => {
     // Detached so closing the launcher never kills the game.
-    const child = spawn(p, [], { cwd: path.dirname(p), detached: true, stdio: 'ignore' });
+    const child = spawn(run.cmd, run.args, { cwd: path.isAbsolute(cmd) ? path.dirname(cmd) : undefined, env: run.env, detached: true, stdio: 'ignore' });
     child.once('spawn', () => {
       child.unref();
       resolve({ tracked: true });
       child.once('exit', () => { if (!e.sender.isDestroyed()) e.sender.send('game:exited', { id, ms: Date.now() - start }); });
     });
-    // Not executable (document, .lnk, .desktop...): hand it to the OS.
-    child.once('error', async () => {
-      const err = await shell.openPath(p);
-      resolve(err ? { error: err } : { tracked: false });
+    // A plain file that is not executable (document, .lnk, .desktop...): hand it to the OS.
+    child.once('error', async err => {
+      if (emulator || run.cmd !== p) return resolve({ error: err.message });
+      const openErr = await shell.openPath(p);
+      resolve(openErr ? { error: openErr } : { tracked: false });
     });
   });
 });
+
+ipcMain.handle('libraries:scan', () => scanAll());
+ipcMain.handle('compat:list', () => compatTools());
 
 ipcMain.handle('app:info', () => ({
   version: app.getVersion(), arch: process.arch, platform: process.platform,
@@ -156,7 +172,7 @@ ipcMain.on('win:close', e => BrowserWindow.fromWebContents(e.sender)?.close());
 
 app.whenReady().then(() => {
   const win = new BrowserWindow({
-    width: 1200, height: 760, minWidth: 900, minHeight: 560,
+    width: 1320, height: 800, minWidth: 1080, minHeight: 600,
     frame: false, backgroundColor: '#0e0f11', show: false, icon: path.join(__dirname, 'assets/icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true },
   });

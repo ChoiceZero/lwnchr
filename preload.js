@@ -8,6 +8,8 @@ contextBridge.exposeInMainWorld('api', {
   fetchMeta: (name, path) => ipcRenderer.invoke('meta:fetch', name, path),
   live: steamAppId => ipcRenderer.invoke('meta:live', steamAppId),
   info: () => ipcRenderer.invoke('app:info'),
+  scan: () => ipcRenderer.invoke('libraries:scan'),
+  compat: () => ipcRenderer.invoke('compat:list'),
   close: () => ipcRenderer.send('win:close'),
   open: url => ipcRenderer.send('open:url', url),
   onExit: cb => ipcRenderer.on('game:exited', (_, d) => cb(d)),

@@ -51,7 +51,7 @@ body { display: grid; grid-template-rows: 44px 1fr; }
 .icon-btn.on { background: var(--accent-soft); color: var(--accent); }
 .icon-btn.danger, .icon-btn.danger.on { background: color-mix(in srgb, var(--danger) 16%, transparent); color: var(--danger); }
 
-main { display: grid; grid-template-columns: minmax(0, 1fr) 420px; min-height: 0; }
+main { display: grid; grid-template-columns: 196px minmax(0, 1fr) 420px; min-height: 0; }
 
 /* Library list */
 .list { overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
@@ -227,3 +227,32 @@ input[type=color]::-webkit-color-swatch { border: 0; border-radius: 3px; }
 .swatches { gap: 8px; }
 .swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; box-shadow: inset 0 0 0 2px var(--panel); padding: 0; }
 .swatch.on { border-color: var(--text); }
+
+/* Sidebar */
+.side { display: flex; flex-direction: column; gap: 1px; padding: 12px 8px; border-right: 1px solid var(--line); overflow-y: auto; }
+.side-h { padding: 4px 10px 6px; font-size: 11.5px; font-weight: 500; color: var(--faint); }
+.side-item {
+  display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 10px; border: 0; border-radius: 6px;
+  background: none; color: var(--muted); text-align: left; font-weight: 500;
+}
+.side-item span:first-child, .side-item svg + span { flex: 1; }
+.side-item:hover { background: var(--hover); color: var(--text); }
+.side-item.on { background: var(--raise); color: var(--text); }
+.side-item .n { font-size: 11.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.side-item.scan { margin-top: auto; }
+
+/* Platform libraries page */
+.lib { margin-top: 12px; }
+.lib-h { display: flex; align-items: center; gap: 8px; padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+.lib-h b { font-weight: 600; }
+.link-btn { margin-left: auto; border: 0; background: none; color: var(--accent); font-size: 12px; padding: 0; }
+.lib-row { display: flex; align-items: center; gap: 8px; padding: 4px 2px; border-radius: 4px; cursor: pointer; }
+.lib-row:hover { background: var(--raise); }
+.lib-row span:nth-child(2) { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lib-row.done { color: var(--faint); cursor: default; }
+.lib-row input { accent-color: var(--accent); }
+
+/* Emulator profiles */
+.emu-list { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.emu { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--raise); }
+.input.mono { font: 12px ui-monospace, "JetBrains Mono", monospace; }

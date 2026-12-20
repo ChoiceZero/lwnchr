@@ -39,6 +39,12 @@ const PAGE = {
         <dt><kbd>N</kbd></dt><dd>New shortcut</dd>
         <dt><kbd>Esc</kbd></dt><dd>Cancel a launch, close the panel or leave delete mode</dd>
       </dl>
+      <h3>Platform libraries</h3>
+      <p>Click <b>Scan libraries</b> in the sidebar to find installed games from Steam, the Epic Games Launcher, GOG Galaxy, the Xbox app (Windows only) and Heroic. Tick the ones you want and press <b>Import</b>. The sidebar then filters your list by platform.</p>
+      <h3>Emulators</h3>
+      <p>Add an emulator in <b>Settings → Emulators</b>. Pick a preset, browse to its executable, and adjust the arguments. <code>{rom}</code> is replaced by the shortcut's path. Then set a shortcut's path to the game file and choose the emulator under <b>Run with</b>. For Flatpak emulators, use <code>flatpak</code> as the executable and put <code>run &lt;app id&gt;</code> before the arguments.</p>
+      <h3>Proton and Wine (Linux)</h3>
+      <p>lwnchr finds Wine and every Proton build installed by Steam or placed in <code>compatibilitytools.d</code>, such as GE-Proton. Set a default in <b>Settings → Compatibility</b>, or override it per shortcut. Each shortcut gets its own prefix. If <code>umu-run</code> is installed, lwnchr uses it to run Proton.</p>
       <h3>Stats and prices</h3>
       <p>Playtime is measured only for programs lwnchr starts itself. Steam and Epic links add to the launch count only. For Steam titles, player counts and store prices come from Steam and CheapShark. Price history is recorded on this computer each time you open the Price tab.</p>
       <h3>Troubleshooting</h3>
@@ -89,6 +95,12 @@ const PAGE = {
         <dt><kbd>N</kbd></dt><dd>Nuevo acceso</dd>
         <dt><kbd>Esc</kbd></dt><dd>Cancelar un inicio, cerrar el panel o salir del modo borrar</dd>
       </dl>
+      <h3>Bibliotecas de plataformas</h3>
+      <p>Pulsa <b>Buscar bibliotecas</b> en la barra lateral para encontrar juegos instalados con Steam, Epic Games Launcher, GOG Galaxy, la app de Xbox (solo Windows) y Heroic. Marca los que quieras y pulsa <b>Importar</b>. La barra lateral filtra tu lista por plataforma.</p>
+      <h3>Emuladores</h3>
+      <p>Añade un emulador en <b>Ajustes → Emuladores</b>. Elige una plantilla, busca su ejecutable y ajusta los argumentos. <code>{rom}</code> se sustituye por la ruta del acceso. Luego pon como ruta del acceso el archivo del juego y elige el emulador en <b>Ejecutar con</b>. Para emuladores Flatpak, usa <code>flatpak</code> como ejecutable y pon <code>run &lt;id de la app&gt;</code> antes de los argumentos.</p>
+      <h3>Proton y Wine (Linux)</h3>
+      <p>lwnchr encuentra Wine y cada versión de Proton instalada por Steam o colocada en <code>compatibilitytools.d</code>, como GE-Proton. Elige una opción por defecto en <b>Ajustes → Compatibilidad</b> o cámbiala en cada acceso. Cada acceso tiene su propio prefijo. Si <code>umu-run</code> está instalado, lwnchr lo usa para ejecutar Proton.</p>
       <h3>Estadísticas y precios</h3>
       <p>El tiempo jugado solo se mide en programas que lwnchr inicia por sí mismo. Los enlaces de Steam y Epic solo suman inicios. En juegos de Steam, los jugadores y precios vienen de Steam y CheapShark. El historial de precio se guarda en este equipo cada vez que abres la pestaña Precio.</p>
       <h3>Solución de problemas</h3>

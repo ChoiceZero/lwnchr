@@ -23,6 +23,9 @@
   - **About:** description, developer, publisher, release date, genres.
   - **Stats:** playtime, launch count, last played, live Steam player count, Metacritic score, and a 14-day playtime chart.
   - **Price:** current price, lowest price ever, price history and prices by store, for Steam titles.
+- **Platform libraries:** scan for installed games from Steam, Epic, GOG, Xbox (Windows) and Heroic, and import them in one go. A sidebar filters your list by platform.
+- **Emulators:** set up emulator profiles (RetroArch, Dolphin, PCSX2, DuckStation, RPCS3, Ryujinx, Cemu and more), then launch ROMs with them.
+- **Proton and Wine on Linux:** run Windows programs with Wine, Steam's Proton, or GE-Proton. Set a default, or choose per shortcut. lwnchr uses `umu-run` when it's installed.
 - **Launch countdown:** a 3-second countdown runs before each launch. Press <kbd>Esc</kbd> to cancel it.
 - **Make it yours:** set any accent color, and switch between English and Spanish.
 - **Private by design:** no account, no telemetry, and your library stays on your computer.
@@ -62,11 +65,41 @@ Press <kbd>N</kbd> or **+** to add a shortcut. Give it a name and a path. If you
 | <kbd>N</kbd> | New shortcut |
 | <kbd>Esc</kbd> | Cancel a launch, close the panel, or leave delete mode |
 
+### Platform libraries
+
+Click **Scan libraries** in the sidebar. lwnchr looks in these places:
+
+| Platform | Where it looks |
+| --- | --- |
+| Steam | Every Steam library folder (`libraryfolders.vdf`). This includes Flatpak Steam on Linux. |
+| Epic | Epic Games Launcher manifests (Windows), and Heroic's Legendary install list. |
+| GOG | GOG Galaxy registry entries (Windows), and Heroic's GOG install list. |
+| Xbox | PC Game Pass and Microsoft Store games that use the Xbox app (Windows only). |
+
+Tick the games you want and press **Import**. Artwork is fetched for each one.
+
+### Emulators
+
+1. In **Settings → Emulators**, pick a preset and click **Add**.
+2. Browse to the emulator's executable and adjust the arguments. `{rom}` is replaced by the shortcut's path.
+3. Create a shortcut whose path is the ROM or disc image, and choose the emulator under **Run with**.
+
+For a Flatpak emulator, set the executable to `flatpak` and put `run <app id>` before the arguments. For example: `run org.DolphinEmu.dolphin-emu -b -e "{rom}"`.
+
+### Proton and Wine (Linux)
+
+lwnchr detects these compatibility tools:
+- system Wine
+- Proton builds installed by Steam
+- tools in `compatibilitytools.d`, such as GE-Proton
+
+Choose a default in **Settings → Compatibility**, or override it in a shortcut's **Compatibility** field. Each shortcut gets its own Wine prefix under lwnchr's data folder. If [`umu-run`](https://github.com/Open-Wine-Components/umu-launcher) is installed, it runs Proton with the Steam runtime. Otherwise lwnchr calls `proton run` directly.
+
 The in-app **Help** page (the **?** button) covers troubleshooting.
 
 **Good to know**
 
-- Playtime is tracked only for programs lwnchr starts itself. Steam and Epic links count as launches but get no playtime.
+- Playtime is tracked only for programs lwnchr starts itself, including emulators and Proton or Wine games. Steam, Epic, Heroic and Xbox links count as launches but get no playtime.
 - Price history starts empty. lwnchr records the price each time you open the **Price** tab.
 - Your library is saved in `library.json`:
   - Linux: `~/.config/lwnchr/`

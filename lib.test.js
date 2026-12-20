@@ -9,6 +9,43 @@ test('detectPlatform', () => {
   assert.equal(L.detectPlatform('C:\\Games\\mc.exe'), 'local');
   assert.equal(L.detectPlatform('/usr/bin/blender'), 'local');
   assert.equal(L.detectPlatform(''), '');
+  assert.equal(L.detectPlatform('heroic://launch/legendary/Fortnite'), 'epic');
+  assert.equal(L.detectPlatform('heroic://launch?appName=1207658924&runner=gog'), 'gog');
+  assert.equal(L.detectPlatform('shell:AppsFolder\\Microsoft.Halo_8wekyb3d8bbwe!Game'), 'xbox');
+});
+
+test('platformOf prefers emulator, then recorded platform', () => {
+  assert.equal(L.platformOf({ emulator: 'x', path: '/roms/a.iso' }), 'emulator');
+  assert.equal(L.platformOf({ platform: 'gog', path: 'C:\\GOG\\w3.exe' }), 'gog');
+  assert.equal(L.platformOf({ path: 'steam://rungameid/1' }), 'steam');
+});
+
+test('parseVdf reads library folders and app manifests', () => {
+  const lf = L.parseVdf('"libraryfolders"\n{\n\t"0"\n\t{\n\t\t"path"\t\t"C:\\\\Program Files (x86)\\\\Steam"\n\t\t"apps" { "730" "123" }\n\t}\n\t"1" { "path" "/mnt/games/SteamLibrary" }\n}');
+  assert.equal(lf.libraryfolders['0'].path, 'C:\\Program Files (x86)\\Steam');
+  assert.equal(lf.libraryfolders['1'].path, '/mnt/games/SteamLibrary');
+  const am = L.parseVdf('"AppState"\n{\n\t"appid"\t\t"730"\n\t"name"\t\t"Counter-Strike 2"\n}');
+  assert.deepEqual(am.AppState, { appid: '730', name: 'Counter-Strike 2' });
+});
+
+test('isSteamTool', () => {
+  assert.ok(L.isSteamTool('Proton 9.0'));
+  assert.ok(L.isSteamTool('Steam Linux Runtime 3.0 (sniper)'));
+  assert.ok(!L.isSteamTool('Portal 2'));
+});
+
+test('parseRegQuery', () => {
+  const out = '\r\nHKEY_LOCAL_MACHINE\\SOFTWARE\\WOW6432Node\\GOG.com\\Games\\1207664643\r\n    gameName    REG_SZ    The Witcher 3\r\n    exe    REG_SZ    C:\\GOG Games\\Witcher 3\\bin\\witcher3.exe\r\n    dependsOn    REG_SZ    \r\n\r\n';
+  const [k] = L.parseRegQuery(out);
+  assert.equal(k.gameName, 'The Witcher 3');
+  assert.equal(k.exe, 'C:\\GOG Games\\Witcher 3\\bin\\witcher3.exe');
+  assert.equal(k.dependsOn, '');
+});
+
+test('splitArgs keeps quoted paths whole and fills placeholders', () => {
+  assert.deepEqual(L.splitArgs('-b -e "{rom}"', { rom: '/roms/Super Game.iso' }), ['-b', '-e', '/roms/Super Game.iso']);
+  assert.deepEqual(L.splitArgs('-L "/cores/snes core.so" {rom}', { rom: 'a.sfc' }), ['-L', '/cores/snes core.so', 'a.sfc']);
+  assert.deepEqual(L.splitArgs(''), []);
 });
 
 test('steamIdFromPath', () => {

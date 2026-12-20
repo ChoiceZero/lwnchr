@@ -17,7 +17,14 @@ const STR = {
     table: 'View as table', date: 'Date', loading: 'Loading…', offline: 'Live data unavailable',
     accent: 'Accent color', apply: 'Apply', language: 'Language', version: 'Version', build: 'Build',
     untracked: 'URI launches are counted, but playtime is not tracked.', retail: 'retail',
-    plat: { steam: 'Steam', epic: 'Epic', link: 'Link', local: 'Local' },
+    libraries: 'Libraries', all: 'All games', scanLibs: 'Scan libraries', platformLibs: 'Platform libraries', rescan: 'Scan again',
+    scanning: 'Looking for installed games…', noneFound: 'No installed games found.', winOnly: 'Windows only.', added: 'Added',
+    selectAll: 'Select all', importN: 'Import {0}', importing: 'Imported {0}. Fetching artwork…', libNote: 'Finds games installed by Steam, the Epic Games Launcher, GOG Galaxy, the Xbox app and Heroic.',
+    emulators: 'Emulators', addEmulator: 'Add', emuName: 'Name', emuPath: 'Emulator executable', argsHint: '{rom} is replaced by the shortcut\'s path. Keep it in quotes.',
+    remove: 'Remove', runWith: 'Run with', direct: 'Directly', emuMissing: 'its emulator was removed',
+    compat: 'Compatibility', compatDefault: 'Default for Windows programs', native: 'Native', useDefault: 'Default ({0})',
+    compatNote: 'Runs Windows programs with Wine or Proton. Uses umu-run when installed.',
+    plat: { steam: 'Steam', epic: 'Epic', gog: 'GOG', xbox: 'Xbox', emulator: 'Emulator', link: 'Link', local: 'Local' },
   },
   es: {
     add: 'Nuevo acceso', del: 'Modo borrar', settings: 'Ajustes', close: 'Cerrar', help: 'Ayuda', aboutApp: 'Acerca de lwnchr',
@@ -34,7 +41,14 @@ const STR = {
     table: 'Ver como tabla', date: 'Fecha', loading: 'Cargando…', offline: 'Datos en vivo no disponibles',
     accent: 'Color de acento', apply: 'Aplicar', language: 'Idioma', version: 'Versión', build: 'Build',
     untracked: 'Los inicios por URI se cuentan, pero no el tiempo jugado.', retail: 'PVP',
-    plat: { steam: 'Steam', epic: 'Epic', link: 'Enlace', local: 'Local' },
+    libraries: 'Bibliotecas', all: 'Todos los juegos', scanLibs: 'Buscar bibliotecas', platformLibs: 'Bibliotecas de plataformas', rescan: 'Buscar de nuevo',
+    scanning: 'Buscando juegos instalados…', noneFound: 'No se encontraron juegos instalados.', winOnly: 'Solo en Windows.', added: 'Añadido',
+    selectAll: 'Seleccionar todo', importN: 'Importar {0}', importing: '{0} importados. Obteniendo imágenes…', libNote: 'Encuentra juegos instalados con Steam, Epic Games Launcher, GOG Galaxy, la app de Xbox y Heroic.',
+    emulators: 'Emuladores', addEmulator: 'Añadir', emuName: 'Nombre', emuPath: 'Ejecutable del emulador', argsHint: '{rom} se sustituye por la ruta del acceso. Mantenlo entre comillas.',
+    remove: 'Quitar', runWith: 'Ejecutar con', direct: 'Directamente', emuMissing: 'su emulador fue eliminado',
+    compat: 'Compatibilidad', compatDefault: 'Por defecto para programas de Windows', native: 'Nativo', useDefault: 'Por defecto ({0})',
+    compatNote: 'Ejecuta programas de Windows con Wine o Proton. Usa umu-run si está instalado.',
+    plat: { steam: 'Steam', epic: 'Epic', gog: 'GOG', xbox: 'Xbox', emulator: 'Emulador', link: 'Enlace', local: 'Local' },
   },
 };
 
@@ -47,6 +61,7 @@ const ICON = {
   edit: '<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>',
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   fetch: '<path d="M12 4v10M8 10l4 4 4-4M5 20h14"/>',
+  refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17h.01"/>',
   about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>',
   legal: '<path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/>',
@@ -55,7 +70,20 @@ const ICON = {
 };
 const svg = k => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
 
-const S = { games: [], settings: {}, sel: null, mode: 'view', tab: 'about', deleting: false, countdown: null, draft: null, live: {}, info: {} };
+const S = { games: [], settings: {}, sel: null, mode: 'view', tab: 'about', deleting: false, countdown: null, draft: null, live: {}, info: {}, filter: 'all', scan: null, compat: { tools: [] } };
+
+// Starting points; users fix paths and cores in Settings → Emulators.
+const EMU_PRESETS = [
+  ['RetroArch', '-L "/path/to/core" "{rom}"'], ['Dolphin', '-b -e "{rom}"'], ['PCSX2', '-batch -- "{rom}"'],
+  ['DuckStation', '-batch "{rom}"'], ['PPSSPP', '"{rom}"'], ['RPCS3', '--no-gui "{rom}"'], ['Ryujinx', '"{rom}"'],
+  ['Cemu', '-g "{rom}"'], ['mGBA', '"{rom}"'], ['melonDS', '"{rom}"'], ['Custom', '"{rom}"'],
+];
+const PLATS = ['steam', 'epic', 'gog', 'xbox', 'emulator', 'link', 'local'];
+const platLabel = p => (STR[S.settings.lang] || STR.en).plat[p] || p;
+const emus = () => S.settings.emulators || [];
+const visible = () => S.filter === 'all' ? S.games : S.games.filter(g => (LW.platformOf(g) || 'local') === S.filter);
+const LINUX = () => S.info.platform === 'linux';
+const compatLabel = id => !id || id === 'native' ? t('native') : S.compat.tools.find(x => x.id === id)?.label || id.split('/').pop();
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -65,6 +93,8 @@ const src = p => !p ? '' : /^(https?|file|data):/i.test(p) ? p
 const game = id => S.games.find(g => g.id === id);
 const cur = () => game(S.sel);
 const save = () => api.save({ games: S.games, settings: S.settings });
+let saveTimer;
+const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 400); };
 const money = (cents, currency = 'USD') => cents === 0 ? t('free')
   : new Intl.NumberFormat(S.settings.lang, { style: 'currency', currency }).format(cents / 100);
 const num = n => n == null ? '—' : new Intl.NumberFormat(S.settings.lang, { notation: n > 99999 ? 'compact' : 'standard' }).format(n);
@@ -82,8 +112,9 @@ const fit = g => g.meta?.source === 'Wikipedia' && g.image === g.hero ? 'fit' : 
 
 function chip(g) {
   if (g.showIcon && g.icon) return `<span class="chip img"><img src="${esc(src(g.icon))}" alt=""></span>`;
-  const p = LW.detectPlatform(g.path);
-  return p ? `<span class="chip">${esc((STR[S.settings.lang] || STR.en).plat[p])}</span>` : '';
+  const p = LW.platformOf(g);
+  const label = p === 'emulator' ? emus().find(m => m.id === g.emulator)?.name || platLabel(p) : platLabel(p);
+  return p ? `<span class="chip">${esc(label)}</span>` : '';
 }
 
 /* ---------- toolbar ---------- */
@@ -127,7 +158,8 @@ function rowHtml(g, draft) {
 }
 function renderList() {
   const d = S.mode === 'edit' && S.draft?.isNew ? rowHtml(S.draft, true) : '';
-  $('#list').innerHTML = d + S.games.map(g => rowHtml(g)).join('') ||
+  renderSide();
+  $('#list').innerHTML = d + visible().map(g => rowHtml(g)).join('') ||
     `<div class="empty">${t('empty', '<kbd>N</kbd>')}</div>`;
 }
 
@@ -251,6 +283,11 @@ function editHtml(d) {
       <label for="f-path">${t('path')}</label>
       <div class="field"><input class="input" id="f-path" name="path" value="${esc(d.path)}" placeholder="steam://rungameid/730">
         <button type="button" class="btn" data-act="browse" data-for="path">${svg('folder')}</button></div>
+      <label for="f-emu">${t('runWith')}</label>
+      <select class="input" id="f-emu" name="emulator"><option value="">${t('direct')}</option>${emus().map(m =>
+        `<option value="${esc(m.id)}" ${d.emulator === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>
+      ${LINUX() ? `<label for="f-compat">${t('compat')}</label>
+      <select class="input" id="f-compat" name="compat"><option value="">${esc(t('useDefault', compatLabel(S.settings.compatDefault)))}</option>${compatOptions(d.compat)}</select>` : ''}
       <hr>
       <label>${t('artwork')}</label>${sw('showImage', d.showImage)}
       <label for="f-image">${t('artPath')}</label>
@@ -288,6 +325,23 @@ function settingsHtml() {
       <label for="s-lang">${t('language')}</label>
       <select class="input" id="s-lang">${Object.keys(STR).map(l =>
         `<option value="${l}" ${l === S.settings.lang ? 'selected' : ''}>${new Intl.DisplayNames([l], { type: 'language' }).of(l)}</option>`).join('')}</select>
+      ${LINUX() ? `<hr>
+      <label for="s-compat">${t('compat')}</label>
+      <div><select class="input" id="s-compat" aria-label="${esc(t('compatDefault'))}">${compatOptions(S.settings.compatDefault || 'native')}</select>
+        <div class="note">${t('compatDefault')}. ${t('compatNote')}</div></div>` : ''}
+      <hr>
+      <label>${t('emulators')}</label>
+      <div class="emu-list">${emus().map((m, i) => `<div class="emu" data-i="${i}">
+          <div class="field"><input class="input" data-emu="name" value="${esc(m.name)}" placeholder="${esc(t('emuName'))}" aria-label="${esc(t('emuName'))}">
+            <button class="btn" data-act="emu-remove" title="${esc(t('remove'))}" aria-label="${esc(t('remove'))}">${svg('deleting')}</button></div>
+          <div class="field"><input class="input" data-emu="path" value="${esc(m.path)}" placeholder="${esc(t('emuPath'))}" aria-label="${esc(t('emuPath'))}">
+            <button class="btn" data-act="emu-browse" aria-label="${esc(t('browse'))}">${svg('folder')}</button></div>
+          <input class="input mono" data-emu="args" value="${esc(m.args)}" aria-label="Arguments">
+        </div>`).join('')}
+        <div class="field"><select class="input" id="emu-preset" aria-label="${esc(t('emulators'))}">${EMU_PRESETS.map(([n], i) => `<option value="${i}">${n}</option>`).join('')}</select>
+          <button class="btn" data-act="emu-add">${svg('new')}${t('addEmulator')}</button></div>
+        <div class="note">${esc(t('argsHint'))}</div>
+      </div>
       <hr>
       <span></span><div class="field"><button class="btn" data-act="page" data-page="setup">${esc(pt('runSetup'))}</button></div>
     </div>
@@ -298,13 +352,77 @@ function settingsHtml() {
 
 function renderPanel() {
   const g = cur();
-  const page = { settings: settingsHtml, about: aboutPage, help: helpPage, legal: legalPage, setup: setupPage }[S.mode];
+  const page = { settings: settingsHtml, libraries: librariesPage, about: aboutPage, help: helpPage, legal: legalPage, setup: setupPage }[S.mode];
   $('#panel').innerHTML = page ? page()
     : S.mode === 'edit' ? editHtml(S.draft)
     : g ? viewHtml(g) : '';
   if (S.mode === 'view' && g?.steamAppId && S.tab !== 'about') loadLive(g);
 }
 function render() { renderBar(); renderList(); renderPanel(); }
+
+/* ---------- sidebar + platform libraries ---------- */
+function renderSide() {
+  const counts = {};
+  for (const g of S.games) { const p = LW.platformOf(g) || 'local'; counts[p] = (counts[p] || 0) + 1; }
+  if (S.filter !== 'all' && !counts[S.filter]) S.filter = 'all';
+  const item = (id, label, n) => `<button class="side-item ${S.filter === id ? 'on' : ''}" data-act="filter" data-filter="${id}"><span>${esc(label)}</span><span class="n">${n}</span></button>`;
+  $('#side').innerHTML = `<div class="side-h">${t('libraries')}</div>
+    ${item('all', t('all'), S.games.length)}
+    ${PLATS.filter(p => counts[p]).map(p => item(p, platLabel(p), counts[p])).join('')}
+    <button class="side-item scan ${S.mode === 'libraries' ? 'on' : ''}" data-act="libraries">${svg('refresh')}<span>${t('scanLibs')}</span></button>`;
+}
+
+const compatOptions = sel => [`<option value="native" ${sel === 'native' ? 'selected' : ''}>${t('native')}</option>`,
+  ...S.compat.tools.map(x => `<option value="${esc(x.id)}" ${sel === x.id ? 'selected' : ''}>${esc(x.label)}</option>`)].join('');
+
+async function scanLibraries() {
+  S.scan = { pending: true };
+  if (S.mode === 'libraries') renderPanel();
+  S.scan = await api.scan();
+  if (S.mode === 'libraries') renderPanel();
+}
+
+function librariesPage() {
+  const have = new Set(S.games.map(g => g.path));
+  const libs = S.scan?.pending || !S.scan ? `<p class="note">${t('scanning')}</p>` : S.scan.map(lib => {
+    const fresh = lib.games.filter(g => !have.has(g.path)).length;
+    const rows = lib.games.map((g, i) => have.has(g.path)
+      ? `<label class="lib-row done"><input type="checkbox" checked disabled><span>${esc(g.name)}</span><span class="muted">${t('added')}</span></label>`
+      : `<label class="lib-row"><input type="checkbox" name="imp" data-lib="${lib.id}" value="${i}"><span>${esc(g.name)}</span></label>`).join('');
+    return `<div class="lib"><div class="lib-h"><b>${esc(platLabel(lib.id))}</b><span class="muted">${lib.games.length}</span>
+        ${fresh > 1 ? `<button class="link-btn" data-act="lib-all" data-lib="${lib.id}">${t('selectAll')}</button>` : ''}</div>
+      ${rows || `<p class="note">${lib.unsupported ? t('winOnly') : esc(lib.error || t('noneFound'))}</p>`}</div>`;
+  }).join('');
+  return `<div class="card">
+    <div class="card-head"><h2>${t('platformLibs')}</h2>
+      <button class="icon-btn" data-act="lib-scan" title="${esc(t('rescan'))}" aria-label="${esc(t('rescan'))}">${svg('refresh')}</button></div>
+    <p class="note" style="margin:0 0 8px">${t('libNote')}</p>
+    ${libs}
+    <div class="actions"><button class="btn primary" data-act="lib-import" disabled>${t('importN', 0)}</button></div>
+  </div>`;
+}
+
+function updateImportBtn() {
+  const n = document.querySelectorAll('input[name=imp]:checked').length;
+  const b = $('[data-act=lib-import]');
+  b.textContent = t('importN', n); b.disabled = !n;
+}
+
+async function importSelected() {
+  const picks = [...document.querySelectorAll('input[name=imp]:checked')].map(c => S.scan.find(l => l.id === c.dataset.lib).games[+c.value]);
+  const added = picks.map(p => ({ id: crypto.randomUUID(), name: p.name, path: p.path, platform: p.platform, steamAppId: p.steamAppId,
+    image: '', icon: '', description: '', showImage: true, showIcon: true, showDesc: true }));
+  if (!added.length) return;
+  S.games.push(...added);
+  save(); flash(esc(t('importing', added.length))); renderList(); renderPanel();
+  // Fetch art one by one so the list fills in as results arrive.
+  for (const g of added) {
+    const m = await api.fetchMeta(g.name, g.path).catch(() => null);
+    if (!m || m.error) continue;
+    merge(g, m); save(); renderList();
+    if (S.sel === g.id && S.mode === 'view') renderPanel();
+  }
+}
 
 async function loadLive(g) {
   const l = S.live[g.id];
@@ -335,7 +453,9 @@ function cancelLaunch() { clearInterval(S.countdown?.timer); S.countdown = null;
 
 async function launch(g) {
   if (!g) return;
-  const r = await api.launch({ id: g.id, path: g.path });
+  const emu = g.emulator && emus().find(m => m.id === g.emulator);
+  if (g.emulator && !emu) return flash(esc(t('launchFail', t('emuMissing'))), true);
+  const r = await api.launch({ id: g.id, path: g.path, emulator: emu ? { path: emu.path, args: emu.args } : null, compat: g.compat || S.settings.compatDefault || 'native' });
   if (r.error) return flash(esc(t('launchFail', r.error)), true);
   g.stats = { ...g.stats, launches: (g.stats?.launches || 0) + 1, last: Date.now() };
   save(); flash(esc(t('launched', g.name))); renderList();
@@ -371,6 +491,8 @@ function readForm() {
   const d = S.draft;
   const prevImage = d.image;
   for (const k of ['name', 'path', 'image', 'icon', 'description']) d[k] = f.elements[k].value.trim();
+  d.emulator = f.elements.emulator.value;
+  d.compat = f.elements.compat?.value || '';
   for (const k of ['showImage', 'showIcon', 'showDesc']) d[k] = f.elements[k].checked;
   if (d.image !== prevImage) d.hero = '';
   return d;
@@ -434,6 +556,25 @@ document.addEventListener('click', async e => {
     case 'swatch': S.settings.accent = b.dataset.color; applyAccent(b.dataset.color); save(); return renderPanel();
     case 'setup-done': return select(S.sel);
     case 'setup-add': return startEdit();
+    case 'filter': S.filter = b.dataset.filter; return renderList();
+    case 'libraries': S.mode = 'libraries'; S.draft = null; render(); if (!S.scan) scanLibraries(); return;
+    case 'lib-scan': return scanLibraries();
+    case 'lib-all': document.querySelectorAll(`input[name=imp][data-lib="${b.dataset.lib}"]`).forEach(c => { c.checked = true; }); return updateImportBtn();
+    case 'lib-import': return importSelected();
+    case 'emu-add': {
+      const [name, args] = EMU_PRESETS[$('#emu-preset').value];
+      S.settings.emulators = [...emus(), { id: crypto.randomUUID(), name, path: '', args }];
+      save(); return renderPanel();
+    }
+    case 'emu-remove': S.settings.emulators = emus().filter((_, i) => i !== +b.closest('.emu').dataset.i); save(); return renderPanel();
+    case 'emu-browse': {
+      const p = await api.pick();
+      if (!p) return;
+      const i = +b.closest('.emu').dataset.i;
+      emus()[i].path = p;
+      if (emus()[i].name === 'Custom') emus()[i].name = p.split(/[\\/]/).pop().replace(/\.[^.]+$/, '');
+      save(); return renderPanel();
+    }
     case 'close': return api.close();
     case 'play': if (id !== S.sel) select(id); return startLaunch(id);
     case 'remove': return removeGame(id);
@@ -480,6 +621,7 @@ document.addEventListener('input', e => {
     p.hidden = !el.value; p.classList.remove('broken'); p.src = src(el.value);
   }
   if (el.id === 'f-name') el.classList.remove('bad');
+  if (el.dataset.emu) { emus()[+el.closest('.emu').dataset.i][el.dataset.emu] = el.value; saveSoon(); }
   // Keep color picker, hex and RGB fields in sync; Apply commits.
   let hex;
   if (el.id === 's-color') hex = el.value;
@@ -494,6 +636,8 @@ document.addEventListener('input', e => {
 });
 
 document.addEventListener('change', e => {
+  if (e.target.id === 's-compat') { S.settings.compatDefault = e.target.value; save(); }
+  if (e.target.name === 'imp') updateImportBtn();
   if (e.target.id === 's-lang') { S.settings.lang = e.target.value; document.documentElement.lang = e.target.value; save(); render(); }
 });
 
@@ -508,10 +652,11 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Enter' && e.target.tagName === 'INPUT' && S.mode === 'edit') { e.preventDefault(); saveDraft($('[data-act=save]')); }
     return;
   }
-  const i = S.games.findIndex(g => g.id === S.sel);
+  const list = visible();
+  const i = list.findIndex(g => g.id === S.sel);
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault();
-    const n = S.games[Math.max(0, Math.min(S.games.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))];
+    const n = list[Math.max(0, Math.min(list.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))];
     if (n) { select(n.id); document.querySelector('.row.sel')?.scrollIntoView({ block: 'nearest' }); }
   } else if (e.key === 'Enter' && !e.target.closest('button') && S.sel && S.mode === 'view') startLaunch(S.sel);
   else if (e.key.toLowerCase() === 'n' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); startEdit(); }
@@ -546,8 +691,8 @@ document.addEventListener('mousemove', e => {
 });
 
 (async () => {
-  const [data, info] = await Promise.all([api.load(), api.info()]);
-  Object.assign(S, { games: data.games, settings: data.settings, info, sel: data.games[0]?.id ?? null });
+  const [data, info, compat] = await Promise.all([api.load(), api.info(), api.compat()]);
+  Object.assign(S, { games: data.games, settings: data.settings, info, compat, sel: data.games[0]?.id ?? null });
   document.documentElement.lang = S.settings.lang;
   applyAccent(S.settings.accent);
   // First run: show setup once; Settings can bring it back.

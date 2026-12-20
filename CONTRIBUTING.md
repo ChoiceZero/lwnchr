@@ -21,6 +21,7 @@ npx electron . --user-data-dir=/tmp/lwnchr-dev
 | File | What it holds |
 | --- | --- |
 | `main.js` | Electron main process: window, saving the library, launching, network fetches |
+| `libraries.js` | Scans for installed Steam, Epic, GOG, Xbox and Heroic games, plus Wine/Proton detection and launching (main process) |
 | `preload.js` | The small `window.api` bridge the page can call |
 | `index.html`, `style.css` | Page shell and styles |
 | `app.js` | Library list, side panel, charts, editor, settings, translated UI strings |

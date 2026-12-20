@@ -8,10 +8,15 @@ const isUri = p => /^[a-z][\w+.-]*:\/\//i.test(String(p ?? ''));
 function detectPlatform(p) {
   p = String(p ?? '');
   if (/^steam:/i.test(p)) return 'steam';
-  if (/^com\.epicgames\.launcher:/i.test(p)) return 'epic';
+  if (/^com\.epicgames\.launcher:/i.test(p) || /^heroic:\/\/launch(\/legendary|.*runner=legendary)/i.test(p)) return 'epic';
+  if (/^goggalaxy:/i.test(p) || /^heroic:\/\/launch(\/gog|.*runner=gog)/i.test(p)) return 'gog';
+  if (/^shell:AppsFolder\\/i.test(p)) return 'xbox';
   if (isUri(p) && !/^file:/i.test(p)) return 'link';
   return p ? 'local' : '';
 }
+
+// A shortcut's platform: emulator profile first, then what an importer recorded, then the path.
+const platformOf = g => (g?.emulator ? 'emulator' : g?.platform || detectPlatform(g?.path));
 
 const steamIdFromPath = p =>
   (String(p ?? '').match(/^steam:\/\/(?:rungameid|run|launch)\/(\d+)/i) || [])[1] || null;
@@ -28,6 +33,49 @@ const decodeEntities = s => String(s ?? '')
 
 // First image/logo file named in a Wikipedia article's infobox wikitext.
 const infoboxImage = w => (String(w ?? '').match(/\|\s*(?:image|logo)\s*=\s*(?:\[\[)?(?:File:|Image:)?([^|\]\n]+?\.(?:png|jpe?g|svg|webp|gif))/i) || [])[1]?.trim() || null;
+
+// Valve KeyValues text (libraryfolders.vdf, appmanifest_*.acf) to nested objects.
+function parseVdf(text) {
+  const root = {}, stack = [root];
+  const re = /"((?:[^"\\]|\\.)*)"|([{}])/g;
+  let key = null, m;
+  while ((m = re.exec(String(text ?? '')))) {
+    const cur = stack[stack.length - 1];
+    if (m[2] === '{') { const o = {}; if (key != null) cur[key] = o; stack.push(o); key = null; }
+    else if (m[2] === '}') { if (stack.length > 1) stack.pop(); key = null; }
+    else {
+      const v = m[1].replace(/\\(.)/g, '$1');
+      if (key == null) key = v; else { cur[key] = v; key = null; }
+    }
+  }
+  return root;
+}
+
+// Steam installs its own runtimes as "apps"; they are not games.
+const isSteamTool = name => /^(Proton|Steam Linux Runtime|Steamworks Common Redistributables|SteamVR)/i.test(String(name ?? ''));
+
+// Output of `reg query <key> /s` to [{ key, valueName: data }].
+function parseRegQuery(out) {
+  const keys = [];
+  let cur = null;
+  for (const line of String(out ?? '').split(/\r?\n/)) {
+    if (/^HKEY_/.test(line)) keys.push(cur = { key: line.trim() });
+    else {
+      const m = line.match(/^\s{2,}(.+?)\s{2,}REG_\w+(?:\s{2,}(.*))?$/);
+      if (m && cur) cur[m[1]] = (m[2] ?? '').trim();
+    }
+  }
+  return keys;
+}
+
+// Emulator argument template to argv: quoted parts stay one argument, {rom} etc. are filled in.
+function splitArgs(template, vars = {}) {
+  const out = [];
+  const re = /"([^"]*)"|(\S+)/g;
+  let m;
+  while ((m = re.exec(String(template ?? '')))) out.push((m[1] ?? m[2]).replace(/\{(\w+)\}/g, (s, k) => vars[k] ?? s));
+  return out;
+}
 
 function fmtDuration(ms) {
   const m = Math.round((ms || 0) / 6e4);
@@ -61,5 +109,5 @@ function dailyTotals(sessions, days, now = Date.now()) {
   return out;
 }
 
-const LW = { norm, isUri, detectPlatform, steamIdFromPath, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
+const LW = { norm, isUri, detectPlatform, platformOf, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
 if (typeof module === 'object') module.exports = LW;
