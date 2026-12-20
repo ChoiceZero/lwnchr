@@ -426,8 +426,8 @@ label.check { display: flex; gap: 6px; align-items: center; font-size: 12px; col
 .ext-actions .btn, .btn.sm { height: 26px; padding: 0 9px; font-size: 12px; gap: 5px; }
 .ext-actions .btn svg.i { width: 13px; height: 13px; }
 .ext-config { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--line); grid-template-columns: 120px minmax(0, 1fr); }
-.swatch { display: inline-flex; flex: none; border-radius: 4px; overflow: hidden; border: 1px solid var(--line2); }
-.swatch span { width: 9px; height: 16px; }
+.theme-swatch { display: inline-flex; flex: none; border-radius: 4px; overflow: hidden; border: 1px solid var(--line2); }
+.theme-swatch span { width: 9px; height: 16px; }
 .gal { margin-top: 14px; }
 .gal-h { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-weight: 600; }
 .gal-h > :last-child:not(a) { margin-left: auto; }

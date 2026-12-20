@@ -280,8 +280,8 @@ let changelogHtml = null;
 function changelogPage() {
   if (changelogHtml === null) {
     changelogHtml = '';
-    fetch('CHANGELOG.md').then(r => r.text())
-      .then(md => { changelogHtml = LW.markdown(md.replace(/^# .*\n/, '')); })
+    fetch('CHANGELOG.md').then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(md => { changelogHtml = LW.markdown(md.replace(/^# .*\r?\n/, '')); })
       .catch(() => { changelogHtml = '<p class="note">—</p>'; })
       .then(() => { if (S.mode === 'changelog') renderPanel(); });
   }

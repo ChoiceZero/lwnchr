@@ -40,6 +40,9 @@ const XS = {
     issNoHooks: 'The code registers none of the hooks a {0} plugin uses.', issWrongHook: '{0} isn\'t a hook for {1} plugins, so it never runs.', issTooBig: 'The code is over 1 MB.',
     issLoad: 'The code fails to load: {0}', issDenied: 'The sandbox refused a request: {0}', issFailed: '{0} failed: {1}', issBadResult: '{0} returned {1} entries lwnchr couldn\'t use.',
     issNotList: '{0} returned something other than a list.', issSlow: '{0} took {1} seconds.',
+    issBadRequire: '"{0}" in "requires" isn\'t a plugin id like "epic" or "epic>=1.1.0".', issNeedsPlugin: 'It needs the plugin "{0}", which isn\'t installed.',
+    issNeedsOn: 'It needs {0}, which is off.', issNeedsVersion: 'It needs {0} {1} or newer, but {2} is installed.', issConflicts: 'It can\'t run beside {0}. Turn one of them off.',
+    issSameScan: 'It and {0} both scan {1} games, so games can show twice.', issSamePriority: 'It and {0} both provide {1} at priority {2}, so which one goes first depends on their names.',
   },
   es: {
     title: 'Plugins, temas e idiomas', plugins: 'Plugins', themes: 'Temas', langs: 'Idiomas', gallery: 'Galería', plugin: 'Plugin', theme: 'Tema', lang: 'Idioma',
@@ -65,6 +68,9 @@ const XS = {
     issNoHooks: 'El código no registra ninguna de las funciones que usa un plugin de tipo {0}.', issWrongHook: '{0} no es una función de los plugins de tipo {1}, así que nunca se ejecuta.', issTooBig: 'El código ocupa más de 1 MB.',
     issLoad: 'El código no se carga: {0}', issDenied: 'El sandbox rechazó una petición: {0}', issFailed: '{0} falló: {1}', issBadResult: '{0} devolvió {1} elementos que lwnchr no pudo usar.',
     issNotList: '{0} devolvió algo que no es una lista.', issSlow: '{0} tardó {1} segundos.',
+    issBadRequire: '"{0}" en "requires" no es un id de plugin como "epic" o "epic>=1.1.0".', issNeedsPlugin: 'Necesita el plugin "{0}", que no está instalado.',
+    issNeedsOn: 'Necesita {0}, que está desactivado.', issNeedsVersion: 'Necesita {0} {1} o posterior, pero está instalada la {2}.', issConflicts: 'No puede funcionar junto a {0}. Desactiva uno de los dos.',
+    issSameScan: 'Tanto este como {0} buscan juegos de {1}, así que los juegos pueden salir dos veces.', issSamePriority: 'Tanto este como {0} ofrecen {1} con prioridad {2}, así que cuál va primero depende de sus nombres.',
   },
 };
 const xt = (k, ...a) => (XS[S.settings.lang]?.[k] ?? XS.en[k]).replace(/\{(\d)\}/g, (_, i) => a[i]);
@@ -88,6 +94,7 @@ function manifestError(m) {
   if (m.hosts && (!Array.isArray(m.hosts) || m.hosts.some(h => !/^[a-z0-9.-]+$/i.test(h)))) return 'hosts must be a list of host names';
   if (m.type === 'metadata' && (!Array.isArray(m.provides) || !m.provides.length || m.provides.some(h => !META_HOOKS.includes(h)))) return `provides must be a list of: ${META_HOOKS.join(', ')}`;
   if (m.priority != null && !Number.isFinite(m.priority)) return 'priority must be a number';
+  for (const k of ['requires', 'conflicts']) if (m[k] != null && (!Array.isArray(m[k]) || m[k].some(v => typeof v !== 'string'))) return `${k} must be a list of plugin ids`;
   return '';
 }
 function themeError(th) {
@@ -410,7 +417,9 @@ Ext.checks = {};
 let checkingAll = false;
 const issueText = i => xt(i.key === 'needsApp' ? 'needsApp' : `iss${i.key[0].toUpperCase()}${i.key.slice(1)}`, ...i.args);
 const issueCount = list => { const errors = list.filter(i => i.level === 'error').length; return { errors, warnings: list.length - errors }; };
-const pluginIssueList = p => [...(Ext.checks[p.id]?.issues || []), ...Object.values(Ext.runtime[p.id] || {})];
+const pluginIssueList = p => [...(Ext.checks[p.id]?.issues || []), ...(pluginConflictsNow()[p.id] || []), ...Object.values(Ext.runtime[p.id] || {})];
+// Checks between plugins (requires, conflicts, overlaps), from the current plugin setup.
+const pluginConflictsNow = () => LW.pluginConflicts(Ext.plugins.map(p => ({ id: p.id, manifest: p.manifest, enabled: !!p.manifest && pluginEnabled(p) && !pluginBlocked(p), hooks: Ext.hooks[p.id] })));
 // Re-renders the plugins page unless the user is in the editor, where it would move the cursor.
 const refreshPlugins = () => { if (S.mode === 'plugins' && !Ext.ui.edit) renderPanel(); };
 
@@ -447,7 +456,8 @@ async function checkAll() {
 // " Its check found 1 errors and 2 warnings." for a flash message, or ''.
 async function checkSummary(id) {
   const p = Ext.plugins.find(x => x.id === id);
-  const { errors, warnings } = issueCount(await checkPlugin(p));
+  await checkPlugin(p);
+  const { errors, warnings } = issueCount(pluginIssueList(p));
   return errors || warnings ? ' ' + xt('issFound', errors, warnings) : '';
 }
 
@@ -623,7 +633,7 @@ async function saveFile(kind, data) {
 }
 
 // Results from plugins are cached per session; a plugin change means scanning again.
-function invalidateScans() { S.scan = null; Object.assign(S.store, { owned: null, trending: null, popular: null, search: null }); if (S.main !== 'library') refreshStore(); }
+function invalidateScans() { S.gen++; S.scan = null; Object.assign(S.store, { owned: null, trending: null, popular: null, search: null }); if (S.main !== 'library') refreshStore(); }
 
 /* ---------- editor ---------- */
 const NEW_PLUGIN_CODE = `// A library plugin for lwnchr. See the default gallery's README for the full API.
@@ -774,7 +784,7 @@ function themeCard(x) {
   const swatch = ['bg', 'panel', 'text', 'accent'].map(k => `<span style="background:${LW.themeStyle({ colors: { x: c[k] } }).vars['--x'] || 'transparent'}"></span>`).join('');
   const newer = galleryVersion('theme', x.id);
   return `<div class="ext ${active ? 'active' : ''}">
-    <div class="ext-h"><span class="swatch">${swatch}</span><b>${esc(th.name)}</b><span class="tag">${esc(tag)}</span>
+    <div class="ext-h"><span class="theme-swatch">${swatch}</span><b>${esc(th.name)}</b><span class="tag">${esc(tag)}</span>
       ${active ? `<span class="tag on">${esc(xt('inUse'))}</span>` : `<button class="btn primary sm" data-act="ext-use" data-id="${esc(x.id)}">${esc(xt('use'))}</button>`}</div>
     ${th.description ? `<p class="ext-d">${esc(th.description)}</p>` : ''}
     ${metaLine(th)}

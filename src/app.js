@@ -164,7 +164,7 @@ const ICON = {
 };
 const svg = k => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
 
-const S = { main: 'library', store: { owned: null, trending: null, popular: null, q: '', svc: 'all', sort: 'trending', search: null, sel: null }, query: '', full: false, games: [], settings: {}, sel: null, mode: 'view', tab: 'about', deleting: false, countdown: null, draft: null, live: {}, playtime: {}, info: {}, ach: { busy: new Set(), tried: new Set(), errors: {}, adding: false }, filter: 'all', scan: null, compat: { tools: [] } };
+const S = { gen: 0, main: 'library', store: { owned: null, trending: null, popular: null, q: '', svc: 'all', sort: 'trending', search: null, sel: null }, query: '', full: false, games: [], settings: {}, sel: null, mode: 'view', tab: 'about', deleting: false, countdown: null, draft: null, live: {}, playtime: {}, info: {}, ach: { busy: new Set(), tried: new Set(), errors: {}, adding: false }, filter: 'all', scan: null, compat: { tools: [] } };
 
 // Starting points; users fix paths and cores in Settings → Emulators.
 const EMU_PRESETS = [
@@ -639,8 +639,12 @@ function renderTabs() {
 async function loadStore(which) {
   if (S.store[which] !== null) return;
   S.store[which] = 'loading';
-  try { S.store[which] = which === 'owned' ? await Ext.owned() : await Ext.trending(which); }
-  catch (e) { S.store[which] = { error: String(e?.message || e) }; }
+  const gen = S.gen;
+  let r;
+  try { r = which === 'owned' ? await Ext.owned() : await Ext.trending(which); }
+  catch (e) { r = { error: String(e?.message || e) }; }
+  if (gen !== S.gen) return; // the plugin setup changed while loading; a newer request owns the cache
+  S.store[which] = r;
   if (S.main !== 'library') renderStore();
 }
 
@@ -867,7 +871,9 @@ function profileHtml(p, i) {
 async function scanLibraries() {
   S.scan = { pending: true };
   if (S.mode === 'libraries') renderPanel();
-  S.scan = await Ext.scan();
+  const gen = S.gen, r = await Ext.scan();
+  if (gen !== S.gen) return;
+  S.scan = r;
   if (S.mode === 'libraries') renderPanel();
 }
 
@@ -1028,7 +1034,11 @@ async function saveDraft(btn) {
   const d = readForm();
   if (!d.name) { $('#f-name').classList.add('bad'); $('#f-name').focus(); return; }
   btn.disabled = true;
-  if (d.isNew && !d.image) await fetchMeta(d, $('#fetch-note'));
+  if (d.isNew && !d.image) {
+    const draft = S.draft;
+    await fetchMeta(d, $('#fetch-note'));
+    if (S.draft !== draft || S.mode !== 'edit') return; // cancelled while the artwork loaded
+  }
   delete d.isNew;
   const i = S.games.findIndex(g => g.id === d.id);
   if (i < 0) S.games.unshift(d); else S.games[i] = d;

@@ -177,6 +177,8 @@ test('themeStyle validates values and builds the layout grid', () => {
   assert.equal(L.themeStyle(null).grid.areas, '"side col panel"');
   assert.equal(L.themeStyle({ css: '.a{background:url("https://t.co/p.gif")} .b{background:url(data:image/png;base64,AA)}' }).css,
     '.a{background:none} .b{background:url(data:image/png;base64,AA)}');
+  assert.equal(L.themeStyle({ css: '@import "https://x/a.css"; .a{background:u\\72l(https://x/p.gif)} .b{background:image-set("//x/p.png" 1x)} .c{content:"Note: hi"}' }).css,
+    ' .a{background:u72l(https://x/p.gif)} .b{background:image-set("" 1x)} .c{content:"Note: hi"}');
 });
 
 // Builds binary KeyValues the way Steam writes its appcache/stats files.
@@ -369,4 +371,23 @@ test('appendPrice keeps a separate entry per currency on the same day', () => {
   assert.equal(list.length, 2);
   list = L.appendPrice(list, { t: day + 2000, cents: 390000, currency: 'JPY' });
   assert.deepEqual(list.map(p => p.currency + p.cents), ['USD2999', 'JPY390000']);
+});
+
+test('pluginConflicts checks requires, conflicts and overlaps between plugins', () => {
+  const m = (id, o, extra) => ({ id, manifest: { id, name: id.toUpperCase(), version: '1.0.0', ...o }, enabled: true, ...extra });
+  const r = L.pluginConflicts([
+    m('a', { type: 'library', platform: 'steam', requires: ['b', 'c', 'd>=2.0', 'bad id'], conflicts: ['e'] }),
+    m('b', { type: 'library' }, { enabled: false }),
+    m('d', { type: 'metadata', provides: ['details', 'live'] }),
+    m('e', { type: 'library', platform: 'steam' }),
+    m('f', { type: 'library', platform: 'steam' }, { hooks: ['owned'] }),
+    m('g', { type: 'metadata', provides: ['live', 'search'] }),
+    m('h', { type: 'metadata', provides: ['details'], priority: 10 }),
+    m('x', { type: 'library', requires: ['nothing'] }, { enabled: false }),
+  ]);
+  const keys = id => (r[id] || []).map(i => i.key);
+  assert.deepEqual(keys('a'), ['needsOn', 'needsPlugin', 'needsVersion', 'badRequire', 'conflicts', 'sameScan']);
+  assert.deepEqual(keys('e'), ['conflicts', 'sameScan']);
+  assert.deepEqual(r.d, [{ level: 'warning', key: 'samePriority', args: ['G', 'live', '50'] }]);
+  assert.deepEqual([keys('f'), keys('h'), keys('x')], [[], [], []]);
 });

@@ -18,6 +18,7 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - Setup now has steps for game services and metadata providers.
 - A per-game **Language** that lwnchr passes to the programs it starts (including Wine, Proton and emulators) and uses for achievement names.
 - Plugin compatibility checks: each plugin card lists errors and warnings from its manifest and code, and problems seen while it ran (refused requests, failures, slow runs, unusable results). They run when the Plugins page opens, after an install and after a save; **Check** runs them again.
+- Checks between plugins: plugins can list the plugins they need (`requires`, with an optional minimum version) and the ones they can't run beside (`conflicts`), and cards warn when two library plugins scan the same platform or two metadata providers share a hook and priority.
 - New library plugins: Heroic (Amazon Prime Gaming and sideloaded apps), Lutris, itch.io and Battle.net.
 - New metadata providers: SteamGridDB, IGDB and RAWG, each with your own free API key. Details from several providers are combined, so one can give the artwork and another the description.
 - The **Stats** tab shows the playtime Steam or Heroic recorded, next to lwnchr's own.
@@ -33,6 +34,15 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - `npm run smoke` runs every library plugin against the real system; CI runs it on Linux, Windows and macOS.
 
 ### Fixed
+- Changing plugins while a store list or library scan was loading no longer lets the old results replace the new ones.
+- Cancelling a new shortcut while its artwork loads no longer saves it.
+- Steam achievements no longer show another account's unlocks, and Steam apps with no playtime no longer count as owned.
+- Free Steam games show their price in the store region's currency.
+- A second corrupt library file no longer replaces the first backup.
+- Theme CSS can no longer load images from the network through escapes, `@import` or `image-set()`.
+- The Changelog page no longer shows an error page as the changelog, and strips the title on Windows line endings.
+- The theme color strips no longer change the accent color buttons into squares.
+- Epic DLC from Heroic no longer shows as installed games, and GOG games in a folder path ending with a slash keep their names.
 - Wine and Proton games now start in their own folder, not lwnchr's.
 - Games and links opened from the AppImage no longer inherit its bundled library paths.
 - A library file with missing settings no longer breaks the Settings page.

@@ -23,9 +23,11 @@ function load(code) {
   return new Promise((resolve, reject) => {
     const s = document.createElement('script');
     // Its own function scope, so the plugin's top-level names can't clash with this file's or lib.js's.
-    s.src = URL.createObjectURL(new Blob([`(function () {\n${code}\n})();`], { type: 'text/javascript' }));
-    s.onload = resolve;
-    s.onerror = () => reject(new Error('The plugin code could not be loaded'));
+    const url = URL.createObjectURL(new Blob([`(function () {\n${code}\n})();`], { type: 'text/javascript' }));
+    const done = () => { URL.revokeObjectURL(url); s.remove(); };
+    s.src = url;
+    s.onload = () => { done(); resolve(); };
+    s.onerror = () => { done(); reject(new Error('The plugin code could not be loaded')); };
     document.head.appendChild(s);
   });
 }

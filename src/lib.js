@@ -311,6 +311,11 @@ function safeHtml(text) {
 }
 
 const LAYOUT = { sidebar: ['left', 'right', 'hidden'], panel: ['right', 'left', 'bottom'], toolbar: ['top', 'bottom'], density: ['comfortable', 'compact'] };
+// Raw theme CSS may not load anything from the network: escapes (u\\72l) are dropped so url() can't hide,
+// then @import rules, url() (except data: URIs) and quoted URLs (image-set("https://…")) go.
+const themeCss = css => css.slice(0, 100000).replace(/\\/g, '').replace(/@import[^;]*;?/gi, '')
+  .replace(/url\s*\([^)]*\)/gi, u => /^url\s*\(\s*['"]?data:/i.test(u) ? u : 'none')
+  .replace(/(["'])\s*(?:[a-z][a-z0-9+.-]*:)?\/\/[^"']*\1/g, '""');
 const cssSafe = v => typeof v === 'string' && v.length < 300 && !/[;{}<>]|url\s*\(|expression|@import/i.test(v);
 
 // A theme JSON to what the page applies: CSS variables, layout attributes and the main grid.
@@ -344,7 +349,7 @@ function themeStyle(theme) {
     areas = `"${order.join(' ')}"`;
     columns = order.map(a => a === 'col' ? 'minmax(0, 1fr)' : a === 'side' ? 'var(--side-w)' : 'var(--panel-w)').join(' ');
   }
-  return { vars, attrs, grid: { areas, columns, rows }, scheme: t.scheme === 'light' ? 'light' : 'dark', css: typeof t.css === 'string' ? t.css.slice(0, 100000).replace(/url\s*\([^)]*\)/gi, u => /^url\s*\(\s*['"]?data:/i.test(u) ? u : 'none') : '' };
+  return { vars, attrs, grid: { areas, columns, rows }, scheme: t.scheme === 'light' ? 'light' : 'dark', css: typeof t.css === 'string' ? themeCss(t.css) : '' };
 }
 
 function fmtDuration(ms) {
@@ -546,5 +551,41 @@ function pluginIssues(m, code, { appVersion, platform, hooks } = {}) {
   return out;
 }
 
-const LW = { sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, isNewer, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
+// Checks between plugins: list is [{ id, manifest, enabled, hooks? }]; the result is { id: [{ level, key, args }] }
+// for enabled plugins. A manifest may say what it needs and what it can't run beside:
+// "requires": ["epic", "steam>=1.2.0"] (each installed and on) and "conflicts": ["other-id"] (not both on).
+function pluginConflicts(list) {
+  const out = {}, byId = new Map(list.map(p => [p.id, p])), on = list.filter(p => p.enabled && p.manifest);
+  const add = (id, level, key, ...args) => (out[id] ||= []).push({ level, key, args: args.map(String) });
+  const name = p => p.manifest?.name || p.id, arr = v => Array.isArray(v) ? v : [];
+  for (const p of on) {
+    for (const r of arr(p.manifest.requires)) {
+      const [, id, min] = String(r).match(/^([a-z0-9-]+)(?:\s*>=\s*(\d+(?:\.\d+)*))?$/) || [];
+      const q = byId.get(id);
+      if (!id || id === p.id) add(p.id, 'warning', 'badRequire', r);
+      else if (!q?.manifest) add(p.id, 'error', 'needsPlugin', id);
+      else if (!q.enabled) add(p.id, 'error', 'needsOn', name(q));
+      else if (min && isNewer(min, q.manifest.version)) add(p.id, 'error', 'needsVersion', name(q), min, q.manifest.version || '?');
+    }
+    for (const id of arr(p.manifest.conflicts)) {
+      const q = byId.get(id);
+      if (!q || q === p || !q.enabled || !q.manifest) continue;
+      add(p.id, 'error', 'conflicts', name(q));
+      if (!arr(q.manifest.conflicts).includes(p.id)) add(q.id, 'error', 'conflicts', name(p));
+    }
+  }
+  // Pairs that step on each other without saying so. Without a test load, a library plugin is taken to scan.
+  const scans = p => (p.hooks || ['scan']).includes('scan');
+  for (const [i, p] of on.entries()) for (const q of on.slice(i + 1)) {
+    const a = p.manifest, b = q.manifest, both = (key, ...args) => { add(p.id, 'warning', key, name(q), ...args); add(q.id, 'warning', key, name(p), ...args); };
+    if (a.type === 'library' && b.type === 'library' && a.platform && a.platform === b.platform && scans(p) && scans(q)) both('sameScan', a.platform);
+    if (a.type === 'metadata' && b.type === 'metadata' && (a.priority ?? 50) === (b.priority ?? 50)) {
+      const shared = arr(a.provides).filter(h => arr(b.provides).includes(h));
+      if (shared.length) both('samePriority', shared.join(', '), a.priority ?? 50);
+    }
+  }
+  return out;
+}
+
+const LW = { pluginConflicts, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, isNewer, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
 if (typeof module === 'object') module.exports = LW;

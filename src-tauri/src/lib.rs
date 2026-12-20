@@ -16,7 +16,7 @@ fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(dir)
 }
 
-/// The library JSON, or None for a first run. A corrupt file is kept as library.json.bak.
+/// The library JSON, or None for a first run. A corrupt file is kept as library.json.bak (or library.<time>.json.bak).
 #[tauri::command]
 fn store_load(app: AppHandle) -> Result<Option<String>, String> {
     let file = data_dir(&app)?.join("library.json");
@@ -31,7 +31,13 @@ fn store_load(app: AppHandle) -> Result<Option<String>, String> {
     match fs::read_to_string(&file) {
         Ok(text) if serde_json::from_str::<serde_json::Value>(&text).is_ok() => Ok(Some(text)),
         Ok(_) => {
-            let _ = fs::rename(&file, file.with_extension("json.bak"));
+            // Never replace an earlier backup: the first corrupt copy may be the only recoverable one.
+            let mut bak = file.with_extension("json.bak");
+            if bak.exists() {
+                let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+                bak = file.with_extension(format!("{secs}.json.bak"));
+            }
+            let _ = fs::rename(&file, bak);
             Ok(None)
         }
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
@@ -215,7 +221,7 @@ Get-AppxPackage | Where-Object { $_.InstallLocation -and -not $_.IsFramework -an
 } | ConvertTo-Json -Compress"#;
         let mut cmd = match kind.as_str() {
             // Only `reg query` with a key and the /v or /s switches: never reg add/delete.
-            "reg" if args.len() <= 3 && args.iter().skip(1).all(|a| a == "/s" || a == "/v" || !a.starts_with('/')) => {
+            "reg" if args.len() <= 4 && args.iter().skip(1).all(|a| a == "/s" || a == "/v" || !a.starts_with('/')) => {
                 let mut c = Command::new("reg");
                 c.arg("query").args(&args);
                 c
