@@ -44,6 +44,20 @@ test('sortGames', () => {
   assert.equal(L.sortGames(g, 'default'), g);
 });
 
+test('parseTags', () => {
+  assert.deepEqual(L.parseTags(' Co-op, favorites ,co-op,, '), ['Co-op', 'favorites']);
+  assert.deepEqual(L.parseTags(''), []);
+});
+
+test('groupGames', () => {
+  const a = { name: 'A', tags: ['RPG', 'Co-op'], path: 'steam://rungameid/1' };
+  const b = { name: 'B', tags: [], path: '/bin/b' };
+  const c = { name: 'C', tags: ['co-op'], platform: 'gog' };
+  assert.deepEqual(L.groupGames([a, b], 'none'), [{ key: null, games: [a, b] }]);
+  assert.deepEqual(L.groupGames([a, b, c], 'tag').map(g => [g.key, g.games.map(x => x.name).join('')]), [['Co-op', 'A'], ['co-op', 'C'], ['RPG', 'A'], ['', 'B']]);
+  assert.deepEqual(L.groupGames([a, b, c], 'platform').map(g => g.key), ['gog', 'local', 'steam']);
+});
+
 test('parseVdf reads library folders and app manifests', () => {
   const lf = L.parseVdf('"libraryfolders"\n{\n\t"0"\n\t{\n\t\t"path"\t\t"C:\\\\Program Files (x86)\\\\Steam"\n\t\t"apps" { "730" "123" }\n\t}\n\t"1" { "path" "/mnt/games/SteamLibrary" }\n}');
   assert.equal(lf.libraryfolders['0'].path, 'C:\\Program Files (x86)\\Steam');

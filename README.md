@@ -27,6 +27,8 @@
 - **Emulators:** set up emulator profiles (RetroArch, Dolphin, PCSX2, DuckStation, RPCS3, Ryujinx, Cemu and more), then launch ROMs with them.
 - **Proton and Wine on Linux:** run Windows programs with Wine, Steam's Proton, or GE-Proton. Set a default, or choose per shortcut. lwnchr uses `umu-run` when it's installed.
 - **Search, filter and sort:** search with <kbd>/</kbd>, filter by platform in the sidebar, and sort by name, recently played or most played.
+- **Add anything by hand:** pick a program with **Add program**, or drop files on the window.
+- **List or grid, grouped your way:** switch views, tag games into collections (Favorites, Co-op…), and group by platform or collection.
 - **Store pages one click away:** open any game on Steam, Epic, GOG or the Microsoft Store.
 - **Launch countdown:** a 3-second countdown runs before each launch. Press <kbd>Esc</kbd> to cancel it.
 - **Make it yours:** set any accent color, and switch between English and Spanish.

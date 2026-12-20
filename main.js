@@ -93,7 +93,9 @@ ipcMain.handle('store:save', async (_, data) => {
 });
 
 ipcMain.handle('dialog:pick', async (e, kind) => {
-  const filters = kind === 'image' ? [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg', 'ico'] }] : [];
+  const filters = kind === 'image' ? [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg', 'ico'] }]
+    : kind === 'exe' && process.platform === 'win32' ? [{ name: 'Programs', extensions: ['exe', 'bat', 'cmd', 'lnk', 'url'] }, { name: 'All files', extensions: ['*'] }]
+    : [];
   const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), { properties: ['openFile'], filters });
   return r.canceled ? null : r.filePaths[0];
 });

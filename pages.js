@@ -41,6 +41,8 @@ const PAGE = {
         <dt><kbd>F11</kbd></dt><dd>Fullscreen</dd>
         <dt><kbd>Esc</kbd></dt><dd>Cancel a launch, close the panel or leave delete mode</dd>
       </dl>
+      <h3>Programs, views and collections</h3>
+      <p>Click <b>Add program</b> in the sidebar, or drop files on the window, to add executables yourself. Switch between list and grid with the buttons above the list. Type collection names in a shortcut's <b>Collections</b> field (comma-separated) to group games. Collections then appear in the sidebar and in <b>Group by</b>.</p>
       <h3>Platform libraries</h3>
       <p>Click <b>Scan libraries</b> in the sidebar to find installed games from Steam, the Epic Games Launcher, GOG Galaxy, the Xbox app (Windows only) and Heroic. Tick the ones you want and press <b>Import</b>. The sidebar then filters your list by platform.</p>
       <h3>Emulators</h3>
@@ -100,6 +102,8 @@ const PAGE = {
         <dt><kbd>F11</kbd></dt><dd>Pantalla completa</dd>
         <dt><kbd>Esc</kbd></dt><dd>Cancelar un inicio, cerrar el panel o salir del modo borrar</dd>
       </dl>
+      <h3>Programas, vistas y colecciones</h3>
+      <p>Pulsa <b>Añadir programa</b> en la barra lateral, o suelta archivos en la ventana, para añadir ejecutables tú mismo. Cambia entre lista y cuadrícula con los botones sobre la lista. Escribe nombres de colección en el campo <b>Colecciones</b> de un acceso (separados por comas) para agrupar juegos. Las colecciones aparecen en la barra lateral y en <b>Agrupar por</b>.</p>
       <h3>Bibliotecas de plataformas</h3>
       <p>Pulsa <b>Buscar bibliotecas</b> en la barra lateral para encontrar juegos instalados con Steam, Epic Games Launcher, GOG Galaxy, la app de Xbox (solo Windows) y Heroic. Marca los que quieras y pulsa <b>Importar</b>. La barra lateral filtra tu lista por plataforma.</p>
       <h3>Emuladores</h3>

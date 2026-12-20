@@ -59,6 +59,25 @@ const SORTS = {
 };
 const sortGames = (list, key) => SORTS[key] ? list.slice().sort(SORTS[key]) : list;
 
+// "Co-op, favorites ,co-op" -> ['Co-op', 'favorites']: trimmed, no blanks, no case-insensitive repeats.
+function parseTags(text) {
+  const seen = new Set();
+  return String(text ?? '').split(',').map(s => s.trim()).filter(s => s && !seen.has(fold(s)) && seen.add(fold(s)));
+}
+
+// Split a list into labelled groups. by: 'platform' | 'tag' | anything else (one group).
+// A game with several tags appears under each; untagged games go under ''.
+function groupGames(list, by) {
+  if (by !== 'platform' && by !== 'tag') return [{ key: null, games: list }];
+  const groups = new Map();
+  for (const g of list) {
+    const keys = by === 'platform' ? [platformOf(g) || 'local'] : (g.tags?.length ? g.tags : ['']);
+    for (const k of keys) (groups.get(k) || groups.set(k, []).get(k)).push(g);
+  }
+  return [...groups].map(([key, games]) => ({ key, games }))
+    .sort((a, b) => (a.key === '') - (b.key === '') || fold(a.key).localeCompare(fold(b.key)));
+}
+
 // Valve KeyValues text (libraryfolders.vdf, appmanifest_*.acf) to nested objects.
 function parseVdf(text) {
   const root = {}, stack = [root];
@@ -134,5 +153,5 @@ function dailyTotals(sessions, days, now = Date.now()) {
   return out;
 }
 
-const LW = { norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
+const LW = { norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
 if (typeof module === 'object') module.exports = LW;

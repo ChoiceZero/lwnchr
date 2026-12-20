@@ -9,7 +9,7 @@ const STR = {
     name: 'Name', path: 'Path or URI', browse: 'Browse', artwork: 'Artwork', artPath: 'Image', fetch: 'Fetch',
     fetching: 'Fetching artwork…', fetched: 'Filled from {0}', notFound: 'Nothing found online for this name',
     icon: 'Platform icon', iconPath: 'Icon', description: 'Description', save: 'Save', cancel: 'Cancel', newShortcut: 'New shortcut',
-    empty: 'No shortcuts yet. Press {0} to add one.', playtime: 'Playtime', launches: 'Launches', lastPlayed: 'Last played', never: 'Never',
+    empty: 'No shortcuts yet. Press {0} to add one, or drop a program here.', playtime: 'Playtime', launches: 'Launches', lastPlayed: 'Last played', never: 'Never',
     playersNow: 'Players now', metacritic: 'Metacritic', reviews: 'Steam reviews', last14: 'Playtime · last 14 days',
     developer: 'Developer', publisher: 'Publisher', release: 'Release', genres: 'Genres', source: 'Source',
     current: 'Current price', lowest: 'Lowest ever', history: 'Price history', stores: 'Prices by store', free: 'Free',
@@ -25,6 +25,9 @@ const STR = {
     compat: 'Compatibility', compatDefault: 'Default for Windows programs', native: 'Native', useDefault: 'Default ({0})',
     compatNote: 'Runs Windows programs with Wine or Proton. Uses umu-run when installed.',
     searchPh: 'Search games', sortBy: 'Sort by', sortDefault: 'Library order', sortName: 'Name', sortRecent: 'Recently played', sortPlayed: 'Most played',
+    addExe: 'Add program', addExeLong: 'Add a program manually', viewList: 'List', viewGrid: 'Grid', groupBy: 'Group by',
+    groupNone: 'No grouping', groupPlatform: 'By platform', groupTag: 'By collection', collections: 'Collections', tags: 'Collections',
+    tagsPh: 'Comma-separated, e.g. Favorites, Co-op', noTag: 'No collection',
     noMatch: 'No games match “{0}”.', openStore: 'Open in {0} store', minimize: 'Minimize', fullscreen: 'Fullscreen', exitFullscreen: 'Exit fullscreen',
     plat: { steam: 'Steam', epic: 'Epic', gog: 'GOG', xbox: 'Xbox', emulator: 'Emulator', link: 'Link', local: 'Local' },
   },
@@ -35,7 +38,7 @@ const STR = {
     name: 'Nombre', path: 'Ruta o URI', browse: 'Buscar', artwork: 'Imagen', artPath: 'Imagen', fetch: 'Obtener',
     fetching: 'Obteniendo imagen…', fetched: 'Datos de {0}', notFound: 'No se encontró nada con ese nombre',
     icon: 'Icono plataforma', iconPath: 'Icono', description: 'Descripción', save: 'Guardar', cancel: 'Cancelar', newShortcut: 'Nuevo acceso',
-    empty: 'Aún no hay accesos. Pulsa {0} para añadir uno.', playtime: 'Tiempo jugado', launches: 'Inicios', lastPlayed: 'Última vez', never: 'Nunca',
+    empty: 'Aún no hay accesos. Pulsa {0} para añadir uno o suelta un programa aquí.', playtime: 'Tiempo jugado', launches: 'Inicios', lastPlayed: 'Última vez', never: 'Nunca',
     playersNow: 'Jugadores ahora', metacritic: 'Metacritic', reviews: 'Reseñas Steam', last14: 'Tiempo jugado · 14 días',
     developer: 'Desarrollador', publisher: 'Editor', release: 'Lanzamiento', genres: 'Géneros', source: 'Fuente',
     current: 'Precio actual', lowest: 'Mínimo histórico', history: 'Historial de precio', stores: 'Precio por tienda', free: 'Gratis',
@@ -51,6 +54,9 @@ const STR = {
     compat: 'Compatibilidad', compatDefault: 'Por defecto para programas de Windows', native: 'Nativo', useDefault: 'Por defecto ({0})',
     compatNote: 'Ejecuta programas de Windows con Wine o Proton. Usa umu-run si está instalado.',
     searchPh: 'Buscar juegos', sortBy: 'Ordenar por', sortDefault: 'Orden de la biblioteca', sortName: 'Nombre', sortRecent: 'Jugados recientemente', sortPlayed: 'Más jugados',
+    addExe: 'Añadir programa', addExeLong: 'Añadir un programa manualmente', viewList: 'Lista', viewGrid: 'Cuadrícula', groupBy: 'Agrupar por',
+    groupNone: 'Sin agrupar', groupPlatform: 'Por plataforma', groupTag: 'Por colección', collections: 'Colecciones', tags: 'Colecciones',
+    tagsPh: 'Separadas por comas, p. ej. Favoritos, Cooperativo', noTag: 'Sin colección',
     noMatch: 'Ningún juego coincide con «{0}».', openStore: 'Abrir en la tienda de {0}', minimize: 'Minimizar', fullscreen: 'Pantalla completa', exitFullscreen: 'Salir de pantalla completa',
     plat: { steam: 'Steam', epic: 'Epic', gog: 'GOG', xbox: 'Xbox', emulator: 'Emulador', link: 'Enlace', local: 'Local' },
   },
@@ -67,6 +73,9 @@ const ICON = {
   fetch: '<path d="M12 4v10M8 10l4 4 4-4M5 20h14"/>',
   refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+  tag: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+  list: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  grid: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
   external: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
   minimize: '<path d="M6 12h12"/>',
   fullscreen: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
@@ -94,8 +103,11 @@ const EMU_PRESETS = [
 const PLATS = ['steam', 'epic', 'gog', 'xbox', 'emulator', 'link', 'local'];
 const platLabel = p => (STR[S.settings.lang] || STR.en).plat[p] || p;
 const emus = () => S.settings.emulators || [];
-const visible = () => LW.sortGames(S.games.filter(g =>
-  (S.filter === 'all' || (LW.platformOf(g) || 'local') === S.filter) && LW.matches(g, S.query)), S.settings.sort);
+// S.filter: 'all', a platform id, or 'tag:<collection>'.
+const inFilter = g => S.filter === 'all' || (S.filter.startsWith('tag:') ? (g.tags || []).includes(S.filter.slice(4)) : (LW.platformOf(g) || 'local') === S.filter);
+const visible = () => LW.sortGames(S.games.filter(g => inFilter(g) && LW.matches(g, S.query)), S.settings.sort);
+const allTags = () => [...new Set(S.games.flatMap(g => g.tags || []))].sort((a, b) => a.localeCompare(b));
+const filterLabel = f => f.startsWith('tag:') ? f.slice(4) : platLabel(f);
 // Brand logo where Simple Icons has one, a neutral glyph otherwise.
 const GLYPH = { xbox: 'store', emulator: 'gamepad', link: 'link', local: 'monitor' };
 const platIcon = p => LOGO[p] ? `<svg class="i logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${LOGO[p]}"/></svg>` : GLYPH[p] ? svg(GLYPH[p]) : '';
@@ -164,21 +176,41 @@ function rowHtml(g, draft) {
   const s = g.stats || {};
   const sub = draft ? '' : [s.playMs ? LW.fmtDuration(s.playMs) : '', s.last ? ago(s.last) : ''].filter(Boolean).join(' · ');
   const art = g.showImage !== false && g.image ? `<img class="art ${fit(g)}" src="${esc(src(g.image))}" alt="">` : '<div class="art ph"></div>';
-  const btn = S.deleting
-    ? `<button class="icon-btn danger" data-act="remove" title="${esc(t('del'))}" aria-label="${esc(t('del'))}">${svg('deleting')}</button>`
-    : `<button class="icon-btn" data-act="edit" title="${esc(t('edit'))}" aria-label="${esc(t('edit'))}">${svg('edit')}</button>`;
   return `<div class="row ${S.sel === g.id ? 'sel' : ''} ${S.countdown?.id === g.id ? 'launching' : ''}" data-id="${esc(g.id)}" role="option" aria-selected="${S.sel === g.id}">
     ${art}
     <button class="play" data-act="play" aria-label="Play ${esc(g.name)}">${svg('play')}</button>
     <div class="txt"><div class="name">${esc(g.name || t('newShortcut'))}</div>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}</div>
-    ${chip(g)}${draft ? '' : btn}
+    ${chip(g)}${draft ? '' : rowBtn()}
+  </div>`;
+}
+const rowBtn = () => S.deleting
+  ? `<button class="icon-btn danger" data-act="remove" title="${esc(t('del'))}" aria-label="${esc(t('del'))}">${svg('deleting')}</button>`
+  : `<button class="icon-btn" data-act="edit" title="${esc(t('edit'))}" aria-label="${esc(t('edit'))}">${svg('edit')}</button>`;
+function tileHtml(g) {
+  const art = g.showImage !== false && g.image ? `<img class="${fit(g)}" src="${esc(src(g.image))}" alt="">` : `<div class="ph">${esc((g.name || '?').slice(0, 1).toUpperCase())}</div>`;
+  return `<div class="tile-c ${S.sel === g.id ? 'sel' : ''} ${S.countdown?.id === g.id ? 'launching' : ''}" data-id="${esc(g.id)}" role="option" aria-selected="${S.sel === g.id}">
+    <div class="cover">${art}<button class="play" data-act="play" aria-label="Play ${esc(g.name)}">${svg('play')}</button>${rowBtn()}</div>
+    <div class="tc-meta"><div class="name">${esc(g.name)}</div>${chip(g)}</div>
   </div>`;
 }
 function renderList() {
   const d = S.mode === 'edit' && S.draft?.isNew ? rowHtml(S.draft, true) : '';
   renderSide();
-  $('#list').innerHTML = d + visible().map(g => rowHtml(g)).join('') ||
-    `<div class="empty">${S.games.length ? esc(t('noMatch', S.query.trim() || platLabel(S.filter))) : t('empty', '<kbd>N</kbd>')}</div>`;
+  const v = visible(), grid = S.settings.view === 'grid', by = S.settings.group;
+  const head = key => key === null ? '' : `<div class="group-h">${key === '' ? esc(t('noTag'))
+    : by === 'platform' ? platIcon(key) + esc(platLabel(key)) : svg('tag') + esc(key)}<span class="n">${LW.groupGames(v, by).find(x => x.key === key).games.length}</span></div>`;
+  const body = v.length ? LW.groupGames(v, by).map(gr =>
+    head(gr.key) + `<div class="items ${grid ? 'grid' : 'rows'}">${gr.games.map(g => grid ? tileHtml(g) : rowHtml(g)).join('')}</div>`).join('') : '';
+  $('#list').innerHTML = d + body ||
+    `<div class="empty">${S.games.length ? esc(t('noMatch', S.query.trim() || filterLabel(S.filter))) : t('empty', '<kbd>N</kbd>')}</div>`;
+  $('#group').ariaLabel = t('groupBy');
+  $('#group').innerHTML = [['none', 'groupNone'], ['platform', 'groupPlatform'], ['tag', 'groupTag']].map(([k, l]) =>
+    `<option value="${k}" ${(by || 'none') === k ? 'selected' : ''}>${t(l)}</option>`).join('');
+  document.querySelectorAll('[data-act=view]').forEach(b => {
+    const on = (b.dataset.view === 'grid') === grid;
+    b.innerHTML = svg(b.dataset.view); b.classList.toggle('on', on); b.ariaPressed = on;
+    b.title = b.ariaLabel = t(b.dataset.view === 'grid' ? 'viewGrid' : 'viewList');
+  });
   $('#q').placeholder = t('searchPh');
   $('#q').ariaLabel = t('searchPh');
   $('#sort').ariaLabel = t('sortBy');
@@ -238,6 +270,7 @@ function tabAbout(g) {
   const desc = g.showDesc !== false && g.description ? `<p class="desc">${esc(g.description)}</p>` : `<p class="desc muted">${t('noDesc')}</p>`;
   // Wikipedia text is CC BY-SA: keep the source linked.
   const val = (k, v) => k === 'source' && m.url ? `<a href="${esc(m.url)}">${esc(v)}</a>${v === 'Wikipedia' ? ' · CC BY-SA 4.0' : ''}` : esc(v);
+  if (g.tags?.length) rows.push(['tags', g.tags.join(', ')]);
   return desc + (rows.length ? `<dl class="kv">${rows.map(([k, v]) => `<dt>${t(k)}</dt><dd>${val(k, v)}</dd>`).join('')}</dl>` : '');
 }
 function tabStats(g) {
@@ -307,6 +340,9 @@ function editHtml(d) {
       <label for="f-path">${t('path')}</label>
       <div class="field"><input class="input" id="f-path" name="path" value="${esc(d.path)}" placeholder="steam://rungameid/730">
         <button type="button" class="btn" data-act="browse" data-for="path">${svg('folder')}</button></div>
+      <label for="f-tags">${t('tags')}</label>
+      <input class="input" id="f-tags" name="tags" value="${esc((d.tags || []).join(', '))}" placeholder="${esc(t('tagsPh'))}" list="tag-list">
+      <datalist id="tag-list">${allTags().map(x => `<option value="${esc(x)}">`).join('')}</datalist>
       <label for="f-emu">${t('runWith')}</label>
       <select class="input" id="f-emu" name="emulator"><option value="">${t('direct')}</option>${emus().map(m =>
         `<option value="${esc(m.id)}" ${d.emulator === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>
@@ -388,11 +424,14 @@ function render() { renderBar(); renderList(); renderPanel(); }
 function renderSide() {
   const counts = {};
   for (const g of S.games) { const p = LW.platformOf(g) || 'local'; counts[p] = (counts[p] || 0) + 1; }
-  if (S.filter !== 'all' && !counts[S.filter]) S.filter = 'all';
-  const item = (id, label, n) => `<button class="side-item ${S.filter === id ? 'on' : ''}" data-act="filter" data-filter="${id}">${id === 'all' ? svg('gamepad') : platIcon(id)}<span>${esc(label)}</span><span class="n">${n}</span></button>`;
+  const tags = allTags();
+  if (S.filter !== 'all' && !counts[S.filter] && !tags.includes(S.filter.slice(4))) S.filter = 'all';
+  const item = (id, label, n) => `<button class="side-item ${S.filter === id ? 'on' : ''}" data-act="filter" data-filter="${esc(id)}">${id === 'all' ? svg('gamepad') : id.startsWith('tag:') ? svg('tag') : platIcon(id)}<span>${esc(label)}</span><span class="n">${n}</span></button>`;
   $('#side').innerHTML = `<div class="side-h">${t('libraries')}</div>
     ${item('all', t('all'), S.games.length)}
     ${PLATS.filter(p => counts[p]).map(p => item(p, platLabel(p), counts[p])).join('')}
+    ${tags.length ? `<div class="side-h">${t('collections')}</div>` + tags.map(x => item('tag:' + x, x, S.games.filter(g => g.tags?.includes(x)).length)).join('') : ''}
+    <button class="side-item add" data-act="add-exe">${svg('new')}<span>${t('addExe')}</span></button>
     <button class="side-item scan ${S.mode === 'libraries' ? 'on' : ''}" data-act="libraries">${svg('refresh')}<span>${t('scanLibs')}</span></button>`;
 }
 
@@ -422,7 +461,7 @@ function librariesPage() {
       <button class="icon-btn" data-act="lib-scan" title="${esc(t('rescan'))}" aria-label="${esc(t('rescan'))}">${svg('refresh')}</button></div>
     <p class="note" style="margin:0 0 8px">${t('libNote')}</p>
     ${libs}
-    <div class="actions"><button class="btn primary" data-act="lib-import" disabled>${t('importN', 0)}</button></div>
+    <div class="actions"><button class="btn" data-act="add-exe" style="margin-right:auto">${svg('folder')}${t('addExeLong')}</button><button class="btn primary" data-act="lib-import" disabled>${t('importN', 0)}</button></div>
   </div>`;
 }
 
@@ -434,6 +473,19 @@ function updateImportBtn() {
 
 async function importSelected() {
   const picks = [...document.querySelectorAll('input[name=imp]:checked')].map(c => S.scan.find(l => l.id === c.dataset.lib).games[+c.value]);
+  return addGames(picks);
+}
+
+const nameFromPath = p => p.split(/[\\/]/).pop().replace(/\.[^.]+$/, '');
+
+// Pick a program and open the editor with it filled in; saving fetches artwork.
+async function addProgram(p) {
+  p ??= await api.pick('exe');
+  if (!p) return;
+  startEdit(null, { path: p, name: nameFromPath(p) });
+}
+
+async function addGames(picks) {
   const added = picks.map(p => ({ id: crypto.randomUUID(), name: p.name, path: p.path, platform: p.platform, steamAppId: p.steamAppId,
     image: '', icon: '', description: '', showImage: true, showIcon: true, showDesc: true }));
   if (!added.length) return;
@@ -488,6 +540,16 @@ async function launch(g) {
 
 api.onFullscreen(on => { S.full = on; renderBar(); });
 
+// Drop programs or files on the window: one opens the editor, several are added at once.
+document.addEventListener('dragover', e => { if (e.dataTransfer.types.includes('Files')) e.preventDefault(); });
+document.addEventListener('drop', e => {
+  const paths = [...e.dataTransfer.files].map(f => api.pathFor(f)).filter(Boolean);
+  if (!paths.length) return;
+  e.preventDefault();
+  if (paths.length === 1) return addProgram(paths[0]);
+  addGames(paths.map(p => ({ name: nameFromPath(p), path: p })));
+});
+
 api.onExit(({ id, ms }) => {
   const g = game(id);
   if (!g) return;
@@ -497,9 +559,9 @@ api.onExit(({ id, ms }) => {
   if (S.sel === id && S.mode === 'view') renderPanel();
 });
 
-function startEdit(g) {
+function startEdit(g, prefill) {
   S.mode = 'edit';
-  S.draft = g ? { ...g } : { id: crypto.randomUUID(), isNew: true, name: '', path: '', image: '', icon: '', description: '', showImage: true, showIcon: true, showDesc: true };
+  S.draft = g ? { ...g } : { id: crypto.randomUUID(), isNew: true, name: '', path: '', image: '', icon: '', description: '', showImage: true, showIcon: true, showDesc: true, ...prefill };
   render();
   $('#f-name').focus();
 }
@@ -519,6 +581,8 @@ function readForm() {
   for (const k of ['name', 'path', 'image', 'icon', 'description']) d[k] = f.elements[k].value.trim();
   d.emulator = f.elements.emulator.value;
   d.compat = f.elements.compat?.value || '';
+  // Reuse an existing collection's spelling so "co-op" joins "Co-op".
+  d.tags = LW.parseTags(f.elements.tags.value).map(x => allTags().find(y => y.toLowerCase() === x.toLowerCase()) || x);
   for (const k of ['showImage', 'showIcon', 'showDesc']) d[k] = f.elements[k].checked;
   if (d.image !== prevImage) d.hero = '';
   return d;
@@ -568,7 +632,7 @@ document.addEventListener('click', async e => {
     return api.open(link.href);
   }
   const b = e.target.closest('[data-act]');
-  const row = e.target.closest('.row');
+  const row = e.target.closest('#list [data-id]');
   const act = b?.dataset.act;
   if (row && row.dataset.id === S.draft?.id && S.draft?.isNew) return;
   if (row && !b) return select(row.dataset.id);
@@ -603,6 +667,8 @@ document.addEventListener('click', async e => {
     }
     case 'close': return api.close();
     case 'minimize': return api.minimize();
+    case 'view': S.settings.view = b.dataset.view; save(); return renderList();
+    case 'add-exe': return addProgram();
     case 'fullscreen': return api.fullscreen();
     case 'play': if (id !== S.sel) select(id); return startLaunch(id);
     case 'remove': return removeGame(id);
@@ -665,6 +731,7 @@ document.addEventListener('input', e => {
 });
 
 document.addEventListener('change', e => {
+  if (e.target.id === 'group') { S.settings.group = e.target.value; save(); renderList(); }
   if (e.target.id === 'sort') { S.settings.sort = e.target.value; save(); renderList(); }
   if (e.target.id === 's-compat') { S.settings.compatDefault = e.target.value; save(); }
   if (e.target.name === 'imp') updateImportBtn();
@@ -672,7 +739,7 @@ document.addEventListener('change', e => {
 });
 
 document.addEventListener('keydown', e => {
-  const typing = e.target.closest('input, textarea, select');
+  const typing = e.target.closest?.('input, textarea, select');
   if (e.key === 'F11') { e.preventDefault(); return api.fullscreen(); }
   if (e.target.id === 'q') {
     if (e.key === 'Escape') { e.target.value = S.query = ''; e.target.blur(); return renderList(); }
@@ -688,13 +755,17 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Enter' && e.target.tagName === 'INPUT' && S.mode === 'edit') { e.preventDefault(); saveDraft($('[data-act=save]')); }
     return;
   }
-  const list = visible();
-  const i = list.findIndex(g => g.id === S.sel);
-  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+  // Move through what is on screen, so grouping and grid layout are respected.
+  const ids = [...new Set([...document.querySelectorAll('#list [data-id]')].map(el => el.dataset.id))].filter(game);
+  const i = ids.indexOf(S.sel);
+  const gridEl = S.settings.view === 'grid' && $('#list .items.grid');
+  const cols = gridEl ? getComputedStyle(gridEl).gridTemplateColumns.split(' ').length : 1;
+  const step = { ArrowDown: cols, ArrowUp: -cols, ArrowRight: gridEl ? 1 : 0, ArrowLeft: gridEl ? -1 : 0 }[e.key];
+  if (step) {
     e.preventDefault();
-    const n = list[Math.max(0, Math.min(list.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))];
-    if (n) { select(n.id); document.querySelector('.row.sel')?.scrollIntoView({ block: 'nearest' }); }
-  } else if (e.key === 'Enter' && !e.target.closest('button') && S.sel && S.mode === 'view') startLaunch(S.sel);
+    const n = ids[Math.max(0, Math.min(ids.length - 1, i < 0 ? 0 : i + step))];
+    if (n) { select(n); $('#list .sel')?.scrollIntoView({ block: 'nearest' }); }
+  } else if (e.key === 'Enter' && !e.target.closest?.('button') && S.sel && S.mode === 'view') startLaunch(S.sel);
   else if (e.key.toLowerCase() === 'n' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); startEdit(); }
 });
 
