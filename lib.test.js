@@ -431,6 +431,8 @@ test('backups leave secrets out, read back safely and merge or replace', () => {
   assert.deepEqual([L.readBackup('{').error, L.readBackup('{}').error, L.readBackup(JSON.stringify({ ...b, version: 2 })).error], ['notJson', 'notBackup', 'newer']);
   const cur = { games: [{ id: '9', name: 'B', path: '/b' }, { id: '8', name: 'A2', path: '/a' }], settings: { lang: 'en', galleries: ['g2'], plugins: { igdb: { config: { secret: 'mine' } } } } };
   const merged = L.applyBackup(cur, r.backup, 'merge', keys);
+  const twice = L.applyBackup({ games: [], settings: {} }, { ...r.backup, games: [{ id: 'x', name: 'One', path: '/g' }, { id: 'x', name: 'Two', path: '/o' }, { id: 'y', name: 'Three', path: '/g' }] }, 'merge', keys);
+  assert.deepEqual(twice.games.map(g => g.name), ['One']);
   assert.deepEqual([merged.added, merged.games.length, merged.settings.lang, merged.settings.galleries], [0, 2, 'en', ['g2', 'g1']]);
   const replaced = L.applyBackup(cur, r.backup, 'replace', keys);
   assert.deepEqual([replaced.games.length, replaced.settings.lang, replaced.settings.plugins.igdb.config], [1, 'fr', { clientId: 'id', secret: 'mine' }]);

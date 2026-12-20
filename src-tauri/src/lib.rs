@@ -49,6 +49,9 @@ fn store_load(app: AppHandle) -> Result<Option<String>, String> {
 #[tauri::command]
 fn store_save(app: AppHandle, data: String) -> Result<(), String> {
     serde_json::from_str::<serde_json::Value>(&data).map_err(|e| e.to_string())?;
+    // One save at a time: they share library.json.tmp.
+    static SAVING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _one = SAVING.lock().unwrap_or_else(|e| e.into_inner());
     let dir = data_dir(&app)?;
     let tmp = dir.join("library.json.tmp");
     fs::write(&tmp, data).map_err(|e| e.to_string())?;
