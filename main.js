@@ -26,6 +26,7 @@ async function steamDetails(id) {
     hero: `https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/library_hero.jpg`,
     meta: {
       source: 'Steam',
+      url: `https://store.steampowered.com/app/${id}/`,
       developer: d.developers?.join(', '),
       publisher: d.publishers?.join(', '),
       release: d.release_date?.date,
@@ -54,7 +55,7 @@ async function wikiDetails(name) {
     const ii = await getJSON(`${W}action=query&prop=imageinfo&iiprop=url&iiurlwidth=920&titles=${encodeURIComponent('File:' + file)}`);
     img = Object.values(ii.query?.pages || {})[0]?.imageinfo?.[0]?.thumburl || img;
   }
-  return { description: sum.extract || '', image: img, hero: img, meta: { source: 'Wikipedia' } };
+  return { description: sum.extract || '', image: img, hero: img, meta: { source: 'Wikipedia', url: `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}` } };
 }
 
 let stores;
@@ -144,13 +145,19 @@ ipcMain.handle('game:launch', (e, { id, path: p }) => {
   });
 });
 
-ipcMain.handle('app:info', () => ({ version: app.getVersion(), arch: process.arch }));
+ipcMain.handle('app:info', () => ({
+  version: app.getVersion(), arch: process.arch, platform: process.platform,
+  electron: process.versions.electron, chrome: process.versions.chrome, node: process.versions.node,
+  library: storeFile(),
+}));
+// Only web links leave the app; everything else stays blocked.
+ipcMain.on('open:url', (_, url) => { if (/^https:\/\//.test(url)) shell.openExternal(url); });
 ipcMain.on('win:close', e => BrowserWindow.fromWebContents(e.sender)?.close());
 
 app.whenReady().then(() => {
   const win = new BrowserWindow({
     width: 1200, height: 760, minWidth: 900, minHeight: 560,
-    frame: false, backgroundColor: '#0e0f11', show: false,
+    frame: false, backgroundColor: '#0e0f11', show: false, icon: path.join(__dirname, 'assets/icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true },
   });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));

@@ -1,19 +1,129 @@
-<img src="assets/icon.svg" width="64" height="64" alt="">
+<div align="center">
+
+<img src="assets/icon.svg" width="72" height="72" alt="lwnchr icon">
 
 # lwnchr
 
-A game and app launcher with a quiet, Linear-style dark UI.
+**A quiet, Linear-style launcher for your games and apps.**
+
+[![CI](https://github.com/ChoiceZero/lwnchr/actions/workflows/ci.yml/badge.svg)](https://github.com/ChoiceZero/lwnchr/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/ChoiceZero/lwnchr?include_prereleases&sort=semver)](https://github.com/ChoiceZero/lwnchr/releases)
+[![License: GPL v3+](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
+[![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-ffdd00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/choicezero)
+
+<img src="docs/screenshot.png" width="820" alt="lwnchr showing a game library with a stats panel">
+
+</div>
+
+## Features
+
+- **One list for everything:** Steam and Epic games, standalone programs, scripts, files and links.
+- **Artwork found for you.** Add a shortcut and lwnchr fetches header art, a hero image and a description. It tries the Steam Store first, then falls back to Wikipedia.
+- **A detail panel with tabs:**
+  - **About:** description, developer, publisher, release date, genres.
+  - **Stats:** playtime, launch count, last played, live Steam player count, Metacritic score, and a 14-day playtime chart.
+  - **Price:** current price, lowest price ever, price history and prices by store, for Steam titles.
+- **Launch countdown:** a 3-second countdown runs before each launch. Press <kbd>Esc</kbd> to cancel it.
+- **Make it yours:** set any accent color, and switch between English and Spanish.
+- **Private by design:** no account, no telemetry, and your library stays on your computer.
+
+## Download
+
+Get the latest build from [**Releases**](https://github.com/ChoiceZero/lwnchr/releases).
+
+| Platform | File | Notes |
+| --- | --- | --- |
+| Windows | `lwnchr-<version>-windows-setup.exe` | Installer |
+| Windows | `lwnchr-<version>-windows-portable.exe` | Runs without installing |
+| Linux | `lwnchr-<version>-linux-x86_64.AppImage` | Run `chmod +x` on it, then run it |
+| Linux | `lwnchr-<version>-linux-x64.tar.gz` | Extract it, then run `./lwnchr` |
+
+Builds are not code-signed yet. Windows SmartScreen may warn you the first time: choose **More info → Run anyway**.
+
+Releases whose version has a suffix, such as `v1.1.0-beta.1`, are **prereleases**. They are for testing and may be unstable.
+
+## Using lwnchr
+
+Press <kbd>N</kbd> or **+** to add a shortcut. Give it a name and a path. If you leave **Image** empty, lwnchr fetches the artwork when you save.
+
+| To launch | Use this path |
+| --- | --- |
+| A Steam game | `steam://rungameid/<appid>`. The app id is the number in the game's store URL. |
+| An Epic game | `com.epicgames.launcher://apps/<id>?action=launch`. Copy it from a desktop shortcut made by the Epic launcher. |
+| A program | `/path/to/game` or `C:\Games\game.exe` |
+| Anything else | Any file or URL. It opens with your system's default app. |
+
+**Keyboard**
+
+| Key | Action |
+| --- | --- |
+| <kbd>↑</kbd> <kbd>↓</kbd> | Select a shortcut |
+| <kbd>Enter</kbd> | Launch it |
+| <kbd>N</kbd> | New shortcut |
+| <kbd>Esc</kbd> | Cancel a launch, close the panel, or leave delete mode |
+
+The in-app **Help** page (the **?** button) covers troubleshooting.
+
+**Good to know**
+
+- Playtime is tracked only for programs lwnchr starts itself. Steam and Epic links count as launches but get no playtime.
+- Price history starts empty. lwnchr records the price each time you open the **Price** tab.
+- Your library is saved in `library.json`:
+  - Linux: `~/.config/lwnchr/`
+  - Windows: `%APPDATA%\lwnchr\`
+
+## Privacy and data sources
+
+lwnchr has no account, analytics or telemetry. To fetch artwork and stats, it sends a shortcut's name or Steam app id to these services:
+
+- [Steam Store and Steam Web API](https://store.steampowered.com/) (Valve): artwork, descriptions, prices, player counts.
+- [CheapShark](https://www.cheapshark.com/): prices by store and the lowest recorded price.
+- [Wikipedia](https://www.wikipedia.org/): descriptions (CC BY-SA 4.0) and images. Each image keeps its own license.
+
+## Build from source
+
+Requires Node.js 22 or newer.
 
 ```sh
+git clone https://github.com/ChoiceZero/lwnchr.git
+cd lwnchr
 npm install
-npm start      # run the launcher
-npm test       # helper tests
+npm start            # run in development
+npm test             # run the tests
+npm run dist:linux   # package AppImage + tar.gz into dist/
+npm run dist:win     # package the installer + portable .exe (best run on Windows)
 ```
 
-- **Shortcuts** run any executable, file, or URI (`steam://rungameid/730`, `com.epicgames.launcher://apps/Fortnite?action=launch`). A 3-second countdown runs first; press Esc to cancel it.
-- **Artwork and descriptions are fetched** when you add a shortcut, or when you click **Fetch**. Lookup order: Steam Store (exact name match, or the app id in a `steam://` path), then Wikipedia (infobox image).
-- **Side panel tabs:** About (description, developer, genres), Stats (playtime, launches, live Steam player count, a 14-day playtime chart), and Price (current price, lowest ever, recorded price history, prices by store from CheapShark).
-- **Settings:** accent color (picker, HEX, or RGB) and language (English or Spanish).
-- **Keys:** ↑/↓ select, Enter launch, N new shortcut, Esc cancel or close the panel.
+## Releasing
 
-The library is saved to `library.json` in Electron's `userData` folder. Playtime is tracked only for executables the launcher starts itself; URI launches only add to the launch count.
+Releases are built by [GitHub Actions](.github/workflows/release.yml) on Windows and Linux. To publish one, push a version tag:
+
+```sh
+git tag v1.1.0 && git push origin v1.1.0               # release
+git tag v1.2.0-beta.1 && git push origin v1.2.0-beta.1 # prerelease
+```
+
+The workflow then does four things in order:
+
+1. Sets the app version from the tag.
+2. Runs the tests.
+3. Packages the app for both platforms.
+4. Publishes a GitHub release with generated notes. Tags with a `-` suffix are marked as prereleases.
+
+## Contributing
+
+Bug reports, translations and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Support
+
+lwnchr is free and always will be. If it's useful to you, you can support its development:
+
+<a href="https://buymeacoffee.com/choicezero"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-ffdd00?style=for-the-badge&logo=buymeacoffee&logoColor=black" alt="Buy me a coffee"></a>
+
+## License
+
+Copyright © 2026 Unax Martinez Llorente ([ChoiceZero](https://github.com/ChoiceZero)).
+
+lwnchr is free software. You can redistribute it and/or modify it under the terms of the [GNU General Public License](LICENSE), version 3 or (at your option) any later version. It comes with **no warranty**.
+
+Steam is a trademark of Valve Corporation. Epic Games and Fortnite are trademarks of Epic Games, Inc. Game names and artwork belong to their respective owners. lwnchr is not affiliated with or endorsed by any of them.

@@ -1,14 +1,73 @@
 {
   "name": "lwnchr",
+  "productName": "lwnchr",
+  "desktopName": "lwnchr.desktop",
   "version": "1.0.0",
-  "description": "A game and app launcher",
+  "description": "A quiet, Linear-style launcher for games and apps",
+  "author": {
+    "name": "Unax Martinez Llorente (ChoiceZero)",
+    "url": "https://github.com/ChoiceZero"
+  },
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/ChoiceZero/lwnchr",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ChoiceZero/lwnchr.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ChoiceZero/lwnchr/issues"
+  },
   "main": "main.js",
   "private": true,
   "scripts": {
     "start": "electron .",
-    "test": "node --test"
+    "test": "node --test",
+    "dist": "electron-builder --publish never",
+    "dist:linux": "electron-builder --linux --publish never",
+    "dist:win": "electron-builder --win --publish never"
   },
   "devDependencies": {
-    "electron": "^45.8.2"
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "io.github.choicezero.lwnchr",
+    "productName": "lwnchr",
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "app.js",
+      "lib.js",
+      "pages.js",
+      "style.css",
+      "assets/**"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "icon": "assets/icon.png",
+    "linux": {
+      "target": [
+        "AppImage",
+        "tar.gz"
+      ],
+      "category": "Game",
+      "artifactName": "${productName}-${version}-linux-${arch}.${ext}"
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "${productName}-${version}-windows-setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-windows-portable.${ext}"
+    }
   }
 }

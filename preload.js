@@ -9,5 +9,6 @@ contextBridge.exposeInMainWorld('api', {
   live: steamAppId => ipcRenderer.invoke('meta:live', steamAppId),
   info: () => ipcRenderer.invoke('app:info'),
   close: () => ipcRenderer.send('win:close'),
+  open: url => ipcRenderer.send('open:url', url),
   onExit: cb => ipcRenderer.on('game:exited', (_, d) => cb(d)),
 });

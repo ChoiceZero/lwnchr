@@ -3,7 +3,7 @@
 
 const STR = {
   en: {
-    add: 'New shortcut', del: 'Delete mode', settings: 'Settings', close: 'Close',
+    add: 'New shortcut', del: 'Delete mode', settings: 'Settings', close: 'Close', help: 'Help', aboutApp: 'About lwnchr',
     launching: 'Launching {0} in {1}', escCancel: 'Esc to cancel', launched: 'Launched {0}', launchFail: "Couldn't launch: {0}",
     about: 'About', stats: 'Stats', price: 'Price', edit: 'Edit', noDesc: 'No description yet.',
     name: 'Name', path: 'Path or URI', browse: 'Browse', artwork: 'Artwork', artPath: 'Image', fetch: 'Fetch',
@@ -20,7 +20,7 @@ const STR = {
     plat: { steam: 'Steam', epic: 'Epic', link: 'Link', local: 'Local' },
   },
   es: {
-    add: 'Nuevo acceso', del: 'Modo borrar', settings: 'Ajustes', close: 'Cerrar',
+    add: 'Nuevo acceso', del: 'Modo borrar', settings: 'Ajustes', close: 'Cerrar', help: 'Ayuda', aboutApp: 'Acerca de lwnchr',
     launching: 'Iniciando {0} en {1}', escCancel: 'Esc para cancelar', launched: '{0} iniciado', launchFail: 'No se pudo iniciar: {0}',
     about: 'Info', stats: 'Estadísticas', price: 'Precio', edit: 'Editar', noDesc: 'Sin descripción.',
     name: 'Nombre', path: 'Ruta o URI', browse: 'Buscar', artwork: 'Imagen', artPath: 'Imagen', fetch: 'Obtener',
@@ -47,6 +47,11 @@ const ICON = {
   edit: '<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>',
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   fetch: '<path d="M12 4v10M8 10l4 4 4-4M5 20h14"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17h.01"/>',
+  about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>',
+  legal: '<path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/>',
+  github: '<path d="M9 19c-4 1.5-4-2-6-2.5M15 21v-3.5a3 3 0 0 0-.9-2.4c3-.3 6-1.4 6-6.6a5 5 0 0 0-1.4-3.6 4.7 4.7 0 0 0-.1-3.5s-1.1-.3-3.6 1.4a12.4 12.4 0 0 0-6.5 0C6 1.1 4.9 1.4 4.9 1.4a4.7 4.7 0 0 0-.1 3.5A5 5 0 0 0 3.4 8.5c0 5.2 3 6.3 6 6.6a3 3 0 0 0-.9 2.4V21"/>',
+  coffee: '<path d="M5 8h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2M11 3v2M14 3v2"/>',
 };
 const svg = k => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
 
@@ -94,7 +99,7 @@ function renderBar() {
     const a = b.dataset.act;
     b.innerHTML = svg(a);
     b.title = b.ariaLabel = t(b.dataset.i18nTitle);
-    b.classList.toggle('on', (a === 'settings' && S.mode === 'settings') || (a === 'new' && S.mode === 'edit' && S.draft?.isNew));
+    b.classList.toggle('on', ['settings', 'help', 'about'].includes(a) ? S.mode === a : a === 'new' && S.mode === 'edit' && S.draft?.isNew);
     b.classList.toggle('danger', a === 'deleting' && S.deleting);
   });
   const c = S.countdown;
@@ -176,7 +181,9 @@ function tabAbout(g) {
   const m = g.meta || {};
   const rows = [['developer', m.developer], ['publisher', m.publisher], ['release', m.release], ['genres', m.genres], ['source', m.source]].filter(r => r[1]);
   const desc = g.showDesc !== false && g.description ? `<p class="desc">${esc(g.description)}</p>` : `<p class="desc muted">${t('noDesc')}</p>`;
-  return desc + (rows.length ? `<dl class="kv">${rows.map(([k, v]) => `<dt>${t(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : '');
+  // Wikipedia text is CC BY-SA: keep the source linked.
+  const val = (k, v) => k === 'source' && m.url ? `<a href="${esc(m.url)}">${esc(v)}</a>${v === 'Wikipedia' ? ' · CC BY-SA 4.0' : ''}` : esc(v);
+  return desc + (rows.length ? `<dl class="kv">${rows.map(([k, v]) => `<dt>${t(k)}</dt><dd>${val(k, v)}</dd>`).join('')}</dl>` : '');
 }
 function tabStats(g) {
   const s = g.stats || {}, m = g.meta || {}, live = S.live[g.id];
@@ -281,14 +288,18 @@ function settingsHtml() {
       <label for="s-lang">${t('language')}</label>
       <select class="input" id="s-lang">${Object.keys(STR).map(l =>
         `<option value="${l}" ${l === S.settings.lang ? 'selected' : ''}>${new Intl.DisplayNames([l], { type: 'language' }).of(l)}</option>`).join('')}</select>
+      <hr>
+      <span></span><div class="field"><button class="btn" data-act="page" data-page="setup">${esc(pt('runSetup'))}</button></div>
     </div>
-    <div class="foot"><span>${t('version')} <b>v${esc(S.info.version)}</b></span><span>${t('build')} <b>${esc(S.info.arch)}</b></span></div>
+    <div class="foot"><a href="#" data-page="about">${esc(pt('about'))}</a><a href="#" data-page="help">${esc(pt('help'))}</a><a href="#" data-page="legal">${esc(pt('legal'))}</a><a href="${DEV.coffee}">${esc(pt('coffee'))}</a></div>
+    <div class="foot tight"><span>${t('version')} <b>v${esc(S.info.version)}</b></span><span>${t('build')} <b>${esc(S.info.arch)}</b></span></div>
   </div>`;
 }
 
 function renderPanel() {
   const g = cur();
-  $('#panel').innerHTML = S.mode === 'settings' ? settingsHtml()
+  const page = { settings: settingsHtml, about: aboutPage, help: helpPage, legal: legalPage, setup: setupPage }[S.mode];
+  $('#panel').innerHTML = page ? page()
     : S.mode === 'edit' ? editHtml(S.draft)
     : g ? viewHtml(g) : '';
   if (S.mode === 'view' && g?.steamAppId && S.tab !== 'about') loadLive(g);
@@ -402,6 +413,12 @@ function applyAccent(hex) {
 
 /* ---------- events ---------- */
 document.addEventListener('click', async e => {
+  const link = e.target.closest('a[href]');
+  if (link) {
+    e.preventDefault();
+    if (link.dataset.page) { S.mode = link.dataset.page; S.draft = null; return render(); }
+    return api.open(link.href);
+  }
   const b = e.target.closest('[data-act]');
   const row = e.target.closest('.row');
   const act = b?.dataset.act;
@@ -412,7 +429,11 @@ document.addEventListener('click', async e => {
   switch (act) {
     case 'new': return S.mode === 'edit' && S.draft?.isNew ? select(S.sel) : startEdit();
     case 'deleting': S.deleting = !S.deleting && S.games.length > 0; return render();
-    case 'settings': S.mode = S.mode === 'settings' ? 'view' : 'settings'; S.draft = null; return render();
+    case 'settings': case 'help': case 'about': S.mode = S.mode === act ? 'view' : act; S.draft = null; return render();
+    case 'page': S.mode = b.dataset.page; return render();
+    case 'swatch': S.settings.accent = b.dataset.color; applyAccent(b.dataset.color); save(); return renderPanel();
+    case 'setup-done': return select(S.sel);
+    case 'setup-add': return startEdit();
     case 'close': return api.close();
     case 'play': if (id !== S.sel) select(id); return startLaunch(id);
     case 'remove': return removeGame(id);
@@ -529,5 +550,7 @@ document.addEventListener('mousemove', e => {
   Object.assign(S, { games: data.games, settings: data.settings, info, sel: data.games[0]?.id ?? null });
   document.documentElement.lang = S.settings.lang;
   applyAccent(S.settings.accent);
+  // First run: show setup once; Settings can bring it back.
+  if (!S.settings.setupDone && !S.games.length) { S.mode = 'setup'; S.settings.setupDone = true; save(); }
   render();
 })();

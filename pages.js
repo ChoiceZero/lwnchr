@@ -1,0 +1,171 @@
+'use strict';
+/* global S, t, esc, svg */
+// Static pages for the side panel: About, Help, Legal and first-run Setup.
+
+const DEV = {
+  name: 'Unax Martinez Llorente',
+  handle: 'ChoiceZero',
+  github: 'https://github.com/ChoiceZero',
+  repo: 'https://github.com/ChoiceZero/lwnchr',
+  coffee: 'https://buymeacoffee.com/choicezero',
+  year: 2026,
+};
+const ACCENTS = ['#5e6ad2', '#4ea7fc', '#4cb782', '#f2994a', '#e5679a'];
+
+const PAGE = {
+  en: {
+    about: 'About', help: 'Help', legal: 'Legal', setup: 'Setup',
+    tagline: 'A quiet launcher for games and apps.',
+    developer: 'Developer', devBy: 'Designed and built by',
+    support: 'Support lwnchr', supportText: 'lwnchr is free and open source. If it saves you a few clicks, you can buy me a coffee.',
+    coffee: 'Buy me a coffee', links: 'Links', source: 'Source code', issues: 'Report a bug', releases: 'Releases',
+    license: 'Licensed under GPL-3.0-or-later.', runSetup: 'Run setup again',
+    welcome: 'Welcome to lwnchr', welcomeText: 'Pick a language and an accent color. Then add your first game or app. You can change both later in Settings.',
+    skip: 'Skip', addFirst: 'Add first shortcut',
+    helpBody: `
+      <h3>Getting started</h3>
+      <p>Press <kbd>N</kbd> or <b>+</b> to add a shortcut. Give it a name and a path. Leave <b>Image</b> empty, and lwnchr fetches artwork and a description when you save.</p>
+      <h3>Paths that work</h3>
+      <dl class="kv">
+        <dt>Steam</dt><dd><code>steam://rungameid/730</code>: the number is the app id from the game's store URL.</dd>
+        <dt>Epic</dt><dd><code>com.epicgames.launcher://apps/…?action=launch</code>: copy it from a desktop shortcut made by the Epic launcher.</dd>
+        <dt>Program</dt><dd><code>/path/to/game</code> or <code>C:\\Games\\game.exe</code></dd>
+        <dt>Other</dt><dd>Any other file or link opens with your system's default app.</dd>
+      </dl>
+      <h3>Keyboard</h3>
+      <dl class="kv">
+        <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Select a shortcut</dd>
+        <dt><kbd>Enter</kbd></dt><dd>Launch it after a 3-second countdown</dd>
+        <dt><kbd>N</kbd></dt><dd>New shortcut</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Cancel a launch, close the panel or leave delete mode</dd>
+      </dl>
+      <h3>Stats and prices</h3>
+      <p>Playtime is measured only for programs lwnchr starts itself. Steam and Epic links add to the launch count only. For Steam titles, player counts and store prices come from Steam and CheapShark. Price history is recorded on this computer each time you open the Price tab.</p>
+      <h3>Troubleshooting</h3>
+      <p><b>Wrong artwork?</b> Edit the shortcut and press <b>Fetch</b>, or paste your own image path or URL. A <code>steam://</code> path always gives an exact match.</p>
+      <p><b>Won't start?</b> Check the path. On Linux the file must be executable (<code>chmod +x</code>).</p>
+      <p><b>Your library</b> is saved in <code>{lib}</code>.</p>`,
+    legalBody: `
+      <h3>License</h3>
+      <p>Copyright © {year} {dev}.</p>
+      <p>lwnchr is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.</p>
+      <p>It is distributed in the hope that it will be useful, but <b>without any warranty</b>; without even the implied warranty of merchantability or fitness for a particular purpose. See the {gpl} for details.</p>
+      <h3>Trademarks</h3>
+      <p>Steam is a trademark of Valve Corporation. Epic Games and Fortnite are trademarks of Epic Games, Inc. Game names, artwork and descriptions belong to their respective owners. lwnchr is not affiliated with or endorsed by any of them.</p>
+      <h3>Data sources</h3>
+      <dl class="kv">
+        <dt>Steam</dt><dd>Artwork, descriptions, prices and player counts from the Steam Store and Steam Web API (Valve).</dd>
+        <dt>CheapShark</dt><dd>Store prices and lowest recorded price.</dd>
+        <dt>Wikipedia</dt><dd>Descriptions under CC BY-SA 4.0. Images keep their own licenses; see each article.</dd>
+      </dl>
+      <h3>Privacy</h3>
+      <p>lwnchr has no account, analytics or telemetry. Your library stays on this computer. To fetch data, lwnchr sends a shortcut's name or Steam app id to the services above. Their privacy policies apply.</p>
+      <h3>Open-source components</h3>
+      <p>Built with Electron (MIT), which bundles Chromium and Node.js under their own open-source licenses. Their notices ship next to the app as <code>LICENSE.electron.txt</code> and <code>LICENSES.chromium.html</code>.</p>`,
+  },
+  es: {
+    about: 'Acerca de', help: 'Ayuda', legal: 'Legal', setup: 'Configuración inicial',
+    tagline: 'Un lanzador tranquilo para juegos y apps.',
+    developer: 'Desarrollador', devBy: 'Diseñado y creado por',
+    support: 'Apoya lwnchr', supportText: 'lwnchr es libre y de código abierto. Si te ahorra unos clics, puedes invitarme a un café.',
+    coffee: 'Invítame a un café', links: 'Enlaces', source: 'Código fuente', issues: 'Informar de un error', releases: 'Versiones',
+    license: 'Con licencia GPL-3.0-or-later.', runSetup: 'Repetir configuración inicial',
+    welcome: 'Bienvenido a lwnchr', welcomeText: 'Elige un idioma y un color de acento. Luego añade tu primer juego o app. Puedes cambiar ambos más tarde en Ajustes.',
+    skip: 'Omitir', addFirst: 'Añadir primer acceso',
+    helpBody: `
+      <h3>Primeros pasos</h3>
+      <p>Pulsa <kbd>N</kbd> o <b>+</b> para añadir un acceso. Dale un nombre y una ruta. Deja <b>Imagen</b> vacía y lwnchr obtiene la imagen y la descripción al guardar.</p>
+      <h3>Rutas válidas</h3>
+      <dl class="kv">
+        <dt>Steam</dt><dd><code>steam://rungameid/730</code>: el número es el id de la URL de la tienda.</dd>
+        <dt>Epic</dt><dd><code>com.epicgames.launcher://apps/…?action=launch</code>: cópialo de un acceso directo creado por el launcher de Epic.</dd>
+        <dt>Programa</dt><dd><code>/ruta/al/juego</code> o <code>C:\\Juegos\\juego.exe</code></dd>
+        <dt>Otro</dt><dd>Cualquier otro archivo o enlace se abre con la app predeterminada del sistema.</dd>
+      </dl>
+      <h3>Teclado</h3>
+      <dl class="kv">
+        <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Seleccionar un acceso</dd>
+        <dt><kbd>Enter</kbd></dt><dd>Iniciarlo tras una cuenta atrás de 3 segundos</dd>
+        <dt><kbd>N</kbd></dt><dd>Nuevo acceso</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Cancelar un inicio, cerrar el panel o salir del modo borrar</dd>
+      </dl>
+      <h3>Estadísticas y precios</h3>
+      <p>El tiempo jugado solo se mide en programas que lwnchr inicia por sí mismo. Los enlaces de Steam y Epic solo suman inicios. En juegos de Steam, los jugadores y precios vienen de Steam y CheapShark. El historial de precio se guarda en este equipo cada vez que abres la pestaña Precio.</p>
+      <h3>Solución de problemas</h3>
+      <p><b>¿Imagen incorrecta?</b> Edita el acceso y pulsa <b>Obtener</b>, o pega tu propia ruta o URL. Una ruta <code>steam://</code> siempre da una coincidencia exacta.</p>
+      <p><b>¿No arranca?</b> Revisa la ruta. En Linux el archivo debe ser ejecutable (<code>chmod +x</code>).</p>
+      <p><b>Tu biblioteca</b> se guarda en <code>{lib}</code>.</p>`,
+    legalBody: `
+      <h3>Licencia</h3>
+      <p>Copyright © {year} {dev}.</p>
+      <p>lwnchr es software libre: puedes redistribuirlo y/o modificarlo según los términos de la Licencia Pública General GNU publicada por la Free Software Foundation, ya sea la versión 3 de la Licencia o (a tu elección) cualquier versión posterior.</p>
+      <p>Se distribuye con la esperanza de que sea útil, pero <b>sin ninguna garantía</b>; ni siquiera la garantía implícita de comerciabilidad o idoneidad para un propósito particular. Consulta la {gpl} para más detalles.</p>
+      <h3>Marcas</h3>
+      <p>Steam es una marca de Valve Corporation. Epic Games y Fortnite son marcas de Epic Games, Inc. Los nombres, imágenes y descripciones de los juegos pertenecen a sus respectivos dueños. lwnchr no está afiliado ni respaldado por ninguno de ellos.</p>
+      <h3>Fuentes de datos</h3>
+      <dl class="kv">
+        <dt>Steam</dt><dd>Imágenes, descripciones, precios y jugadores de la Steam Store y la Steam Web API (Valve).</dd>
+        <dt>CheapShark</dt><dd>Precios por tienda y mínimo histórico.</dd>
+        <dt>Wikipedia</dt><dd>Descripciones bajo CC BY-SA 4.0. Las imágenes mantienen su propia licencia; consulta cada artículo.</dd>
+      </dl>
+      <h3>Privacidad</h3>
+      <p>lwnchr no tiene cuentas, analíticas ni telemetría. Tu biblioteca se queda en este equipo. Para obtener datos, lwnchr envía el nombre del acceso o el id de Steam a los servicios anteriores. Se aplican sus políticas de privacidad.</p>
+      <h3>Componentes de código abierto</h3>
+      <p>Hecho con Electron (MIT), que incluye Chromium y Node.js bajo sus propias licencias de código abierto. Sus avisos se distribuyen junto a la app como <code>LICENSE.electron.txt</code> y <code>LICENSES.chromium.html</code>.</p>`,
+  },
+};
+const pt = k => (PAGE[S.settings.lang] || PAGE.en)[k] ?? PAGE.en[k];
+const link = (href, label) => `<a href="${esc(href)}">${esc(label)}</a>`;
+const coffeeBtn = () => `<a class="bmc" href="${DEV.coffee}">${svg('coffee')}<span>${esc(pt('coffee'))}</span></a>`;
+const pageHead = title => `<div class="card-head"><h2>${esc(title)}</h2></div>`;
+
+function aboutPage() {
+  const i = S.info;
+  return `<div class="card page">
+    <div class="about-head"><img src="assets/icon.svg" alt="" width="48" height="48">
+      <div><h2>lwnchr</h2><div class="muted">v${esc(i.version)} · ${esc(i.platform)} ${esc(i.arch)}</div></div></div>
+    <p class="desc">${esc(pt('tagline'))}</p>
+    <h3>${esc(pt('developer'))}</h3>
+    <p>${esc(pt('devBy'))} <b>${esc(DEV.name)}</b> (${link(DEV.github, DEV.handle)}).</p>
+    <h3>${esc(pt('support'))}</h3>
+    <p>${esc(pt('supportText'))}</p>
+    ${coffeeBtn()}
+    <h3>${esc(pt('links'))}</h3>
+    <ul class="links">
+      <li>${svg('github')}${link(DEV.repo, pt('source'))}</li>
+      <li>${svg('help')}${link(DEV.repo + '/issues', pt('issues'))}</li>
+      <li>${svg('fetch')}${link(DEV.repo + '/releases', pt('releases'))}</li>
+      <li>${svg('legal')}<a href="#" data-page="legal">${esc(pt('legal'))}</a></li>
+    </ul>
+    <div class="foot"><span>© ${DEV.year} ${esc(DEV.name)} · ${esc(pt('license'))}</span></div>
+    <div class="foot tight"><span>Electron <b>${esc(i.electron)}</b></span><span>Chromium <b>${esc(i.chrome)}</b></span><span>Node <b>${esc(i.node)}</b></span></div>
+  </div>`;
+}
+
+function helpPage() {
+  return `<div class="card page">${pageHead(pt('help'))}${pt('helpBody').replace('{lib}', esc(S.info.library))}</div>`;
+}
+
+function legalPage() {
+  return `<div class="card page">${pageHead(pt('legal'))}${pt('legalBody')
+    .replace('{year}', DEV.year)
+    .replace('{dev}', esc(`${DEV.name} (${DEV.handle})`))
+    .replace('{gpl}', link('https://www.gnu.org/licenses/gpl-3.0.html', 'GNU GPL v3'))}</div>`;
+}
+
+function setupPage() {
+  return `<div class="card page">
+    <div class="about-head"><img src="assets/icon.svg" alt="" width="40" height="40"><h2>${esc(pt('welcome'))}</h2></div>
+    <p class="desc">${esc(pt('welcomeText'))}</p>
+    <div class="form" style="margin-top:16px">
+      <label for="s-lang">${t('language')}</label>
+      <select class="input" id="s-lang">${Object.keys(PAGE).map(l =>
+        `<option value="${l}" ${l === S.settings.lang ? 'selected' : ''}>${new Intl.DisplayNames([l], { type: 'language' }).of(l)}</option>`).join('')}</select>
+      <label>${t('accent')}</label>
+      <div class="field swatches">${ACCENTS.map(c =>
+        `<button class="swatch ${c === S.settings.accent ? 'on' : ''}" data-act="swatch" data-color="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div>
+    </div>
+    <div class="actions"><button class="btn" data-act="setup-done">${esc(pt('skip'))}</button>
+      <button class="btn primary" data-act="setup-add">${esc(pt('addFirst'))}</button></div>
+  </div>`;
+}
