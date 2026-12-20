@@ -1,5 +1,5 @@
 'use strict';
-/* global S, t, esc, svg, LW, renderPanel, languages */
+/* global S, t, esc, svg, LW, renderPanel, languages, Ext */
 // Static pages for the side panel: About, Help, Legal and first-run Setup.
 
 const DEV = {
@@ -25,8 +25,12 @@ const PAGE = {
     bugCopy: 'Copy report', bugCopied: 'Copied to the clipboard', bugOpen: 'Open on GitHub',
     bugPrivacy: 'Nothing is sent automatically. You review the issue on GitHub, and you need a GitHub account to submit it.',
     license: 'Licensed under GPL-3.0-or-later.', runSetup: 'Run setup again',
-    welcome: 'Welcome to lwnchr', welcomeText: 'Pick a language and an accent color. Then add your first game or app. You can change both later in Settings.',
-    skip: 'Skip', addFirst: 'Add first shortcut',
+    welcome: 'Welcome to lwnchr', welcomeText: 'Pick a language and an accent color. You can change both later in Settings.',
+    skip: 'Skip', addFirst: 'Add first shortcut', next: 'Next', back: 'Back', finish: 'Done', stepOf: 'Step {0} of {1}',
+    servicesTitle: 'Game services', servicesText: 'Game services find the games you installed and the ones you own. Turn on the ones you use. They read files on this computer and send nothing.',
+    metaTitle: 'Metadata providers', metaText: 'Metadata providers fetch artwork, descriptions, prices and the store charts. Without one, new shortcuts get no artwork and Explore stays empty.',
+    metaPrivacy: 'Each provider gets the names of your shortcuts and your store searches. Turn them all off to keep lwnchr offline.',
+    readyTitle: 'All set', readyText: 'Scan your game services to import what you have, or add a game or app by hand. Everything here is also under Plugins, themes and languages.',
     helpBody: `
       <h3>Getting started</h3>
       <p>Press <kbd>N</kbd> or <b>+</b> to add a shortcut. Give it a name and a path. Leave <b>Image</b> empty, and lwnchr fetches artwork and a description when you save.</p>
@@ -51,7 +55,7 @@ const PAGE = {
       <h3>Platform libraries</h3>
       <p>Click <b>Scan libraries</b> in the sidebar to find installed games from Steam, the Epic Games Launcher, GOG Galaxy, the Xbox app (Windows only) and Heroic. Tick the ones you want and press <b>Import</b>. The sidebar then filters your list by platform.</p>
       <h3>Themes and plugins</h3>
-      <p>Open <b>Plugins, themes and languages</b> from the puzzle-piece button. Each platform scan is a plugin you can turn off, configure or edit. Themes change colors and the layout. Install more from the <b>Gallery</b> tab. If a theme breaks the window, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> to go back to Dark.</p>
+      <p>Open <b>Plugins, themes and languages</b> from the puzzle-piece button. Each platform scan is a plugin you can turn off, configure or edit. So is each metadata provider: Steam Store, Wikipedia, the GOG catalog, the Epic Games Store and CheapShark fetch artwork, descriptions, prices and the store charts. With all of them off, lwnchr stays offline, and the Not installed and Explore tabs say what is missing. Themes change colors and the layout. Install more from the <b>Gallery</b> tab. If a theme breaks the window, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> to go back to Dark.</p>
       <h3>Achievements and trophies</h3>
       <p>The <b>Achievements</b> tab of a game syncs them from the first plugin that knows the game: Steam (from this computer, or with a Web API key), RetroAchievements, RPCS3 trophies or the Xbox network. Turn the ones that need an account on and fill in <b>Configure</b> in <b>Plugins, themes and languages</b>. You can also tick achievements yourself or add your own. Those are labelled <b>Manually set</b>, because no platform has verified them.</p>
       <h3>Languages</h3>
@@ -100,8 +104,12 @@ const PAGE = {
     bugCopy: 'Copiar informe', bugCopied: 'Copiado al portapapeles', bugOpen: 'Abrir en GitHub',
     bugPrivacy: 'No se envía nada automáticamente. Revisas la incidencia en GitHub y necesitas una cuenta de GitHub para enviarla.',
     license: 'Con licencia GPL-3.0-or-later.', runSetup: 'Repetir configuración inicial',
-    welcome: 'Bienvenido a lwnchr', welcomeText: 'Elige un idioma y un color de acento. Luego añade tu primer juego o app. Puedes cambiar ambos más tarde en Ajustes.',
-    skip: 'Omitir', addFirst: 'Añadir primer acceso',
+    welcome: 'Bienvenido a lwnchr', welcomeText: 'Elige un idioma y un color de acento. Puedes cambiar ambos más tarde en Ajustes.',
+    skip: 'Omitir', addFirst: 'Añadir primer acceso', next: 'Siguiente', back: 'Atrás', finish: 'Listo', stepOf: 'Paso {0} de {1}',
+    servicesTitle: 'Servicios de juegos', servicesText: 'Los servicios de juegos encuentran los juegos que tienes instalados y los que posees. Activa los que uses. Leen archivos de este equipo y no envían nada.',
+    metaTitle: 'Proveedores de metadatos', metaText: 'Los proveedores de metadatos obtienen imágenes, descripciones, precios y las listas de las tiendas. Sin ninguno, los accesos nuevos no tienen imagen y Explorar queda vacío.',
+    metaPrivacy: 'Cada proveedor recibe los nombres de tus accesos y tus búsquedas en tiendas. Desactívalos todos para usar lwnchr sin conexión.',
+    readyTitle: 'Todo listo', readyText: 'Escanea tus servicios de juegos para importar lo que tienes, o añade un juego o app a mano. Todo esto también está en Plugins, temas e idiomas.',
     helpBody: `
       <h3>Primeros pasos</h3>
       <p>Pulsa <kbd>N</kbd> o <b>+</b> para añadir un acceso. Dale un nombre y una ruta. Deja <b>Imagen</b> vacía y lwnchr obtiene la imagen y la descripción al guardar.</p>
@@ -126,7 +134,7 @@ const PAGE = {
       <h3>Bibliotecas de plataformas</h3>
       <p>Pulsa <b>Buscar bibliotecas</b> en la barra lateral para encontrar juegos instalados con Steam, Epic Games Launcher, GOG Galaxy, la app de Xbox (solo Windows) y Heroic. Marca los que quieras y pulsa <b>Importar</b>. La barra lateral filtra tu lista por plataforma.</p>
       <h3>Temas y plugins</h3>
-      <p>Abre <b>Plugins, temas e idiomas</b> con el botón de la pieza de puzle. Cada búsqueda de plataforma es un plugin que puedes desactivar, configurar o editar. Los temas cambian los colores y la disposición. Instala más desde la pestaña <b>Galería</b>. Si un tema rompe la ventana, pulsa <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>D</kbd> para volver al tema Dark.</p>
+      <p>Abre <b>Plugins, temas e idiomas</b> con el botón de la pieza de puzle. Cada búsqueda de plataforma es un plugin que puedes desactivar, configurar o editar. También lo es cada proveedor de metadatos: Steam Store, Wikipedia, el catálogo de GOG, la Epic Games Store y CheapShark obtienen imágenes, descripciones, precios y las listas de las tiendas. Con todos desactivados, lwnchr no se conecta, y las pestañas No instalados y Explorar indican qué falta. Los temas cambian los colores y la disposición. Instala más desde la pestaña <b>Galería</b>. Si un tema rompe la ventana, pulsa <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>D</kbd> para volver al tema Dark.</p>
       <h3>Logros y trofeos</h3>
       <p>La pestaña <b>Logros</b> de un juego los sincroniza desde el primer plugin que lo reconoce: Steam (desde este equipo o con una clave de la Web API), RetroAchievements, trofeos de RPCS3 o la red de Xbox. Activa los que necesitan cuenta y rellena <b>Configurar</b> en <b>Plugins, temas e idiomas</b>. También puedes marcar logros tú o añadir los tuyos. Esos llevan la etiqueta <b>Puesto a mano</b>, porque ninguna plataforma los ha verificado.</p>
       <h3>Idiomas</h3>
@@ -204,20 +212,38 @@ function legalPage() {
     .replace('{gpl}', link('https://www.gnu.org/licenses/gpl-3.0.html', 'GNU GPL v3'))}</div>`;
 }
 
+// First-run setup, in steps: look, game services, metadata providers, then a first shortcut.
+const SETUP_STEPS = ['welcome', 'servicesTitle', 'metaTitle', 'readyTitle'];
 function setupPage() {
+  const step = Math.min(S.setupStep || 0, SETUP_STEPS.length - 1), last = step === SETUP_STEPS.length - 1;
+  const warn = key => `<p class="note warn">${svg('warn')}<span>${esc(t(key))}</span></p>`;
+  const body = [
+    () => `<p class="desc">${esc(pt('welcomeText'))}</p>
+      <div class="form" style="margin-top:16px">
+        <label for="s-lang">${t('language')}</label>
+        <select class="input" id="s-lang">${languages().map(l =>
+          `<option value="${esc(l.id)}" ${l.id === S.settings.lang ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select>
+        <label>${t('accent')}</label>
+        <div class="field swatches">${ACCENTS.map(c =>
+          `<button class="swatch ${c === S.settings.accent ? 'on' : ''}" data-act="swatch" data-color="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div>
+      </div>`,
+    () => `<p class="desc">${esc(pt('servicesText'))}</p>${Ext.hasServices() ? '' : warn('noServices')}<div class="setup-list">${Ext.setupList('library')}</div>`,
+    () => `<p class="desc">${esc(pt('metaText'))}</p>${Ext.hasProvider('details') || Ext.hasProvider('trending') ? '' : warn('noMeta')}<div class="setup-list">${Ext.setupList('metadata')}</div>
+      <p class="note">${esc(pt('metaPrivacy'))}</p>`,
+    () => `<p class="desc">${esc(pt('readyText'))}</p>
+      <div class="field" style="margin-top:12px"><button class="btn" data-act="libraries">${svg('refresh')}${esc(t('scanLibs'))}</button>
+        <button class="btn" data-act="setup-add">${svg('new')}${esc(pt('addFirst'))}</button></div>`,
+  ][step]();
   return `<div class="card page">
-    <div class="about-head"><img src="assets/icon.svg" alt="" width="40" height="40"><h2>${esc(pt('welcome'))}</h2></div>
-    <p class="desc">${esc(pt('welcomeText'))}</p>
-    <div class="form" style="margin-top:16px">
-      <label for="s-lang">${t('language')}</label>
-      <select class="input" id="s-lang">${languages().map(l =>
-        `<option value="${esc(l.id)}" ${l.id === S.settings.lang ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select>
-      <label>${t('accent')}</label>
-      <div class="field swatches">${ACCENTS.map(c =>
-        `<button class="swatch ${c === S.settings.accent ? 'on' : ''}" data-act="swatch" data-color="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div>
+    <div class="about-head"><img src="assets/icon.svg" alt="" width="40" height="40"><div><h2>${esc(pt(SETUP_STEPS[step]))}</h2>
+      <span class="note">${esc(pt('stepOf').replace('{0}', step + 1).replace('{1}', SETUP_STEPS.length))}</span></div></div>
+    ${body}
+    <div class="actions setup-acts">
+      ${last ? '' : `<button class="btn" data-act="setup-done" style="margin-right:auto">${esc(pt('skip'))}</button>`}
+      ${step ? `<button class="btn" data-act="setup-step" data-step="${step - 1}">${esc(pt('back'))}</button>` : ''}
+      ${last ? `<button class="btn primary" data-act="setup-done">${esc(pt('finish'))}</button>`
+      : `<button class="btn primary" data-act="setup-step" data-step="${step + 1}">${esc(pt('next'))}</button>`}
     </div>
-    <div class="actions"><button class="btn" data-act="setup-done">${esc(pt('skip'))}</button>
-      <button class="btn primary" data-act="setup-add">${esc(pt('addFirst'))}</button></div>
   </div>`;
 }
 

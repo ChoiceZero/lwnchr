@@ -25,10 +25,10 @@ XDG_DATA_HOME=/tmp/lwnchr-dev npm run dev
 | `src-tauri/src/lib.rs` | Rust side: saving the library, file and registry reads, launching programs and tracking when they exit |
 | `src-tauri/tauri.conf.json` | Window, security policy and installer settings |
 | `src-tauri/capabilities/default.json` | What the page may call, including the only hosts it may fetch from |
-| `src/api.js` | The `window.api` bridge: network fetches, file and registry reads for plugins, user plugin and theme files, Wine/Proton detection |
+| `src/api.js` | The `window.api` bridge: the HTTP client, file and registry reads for plugins, user plugin and theme files, Wine/Proton detection |
 | `src/extensions.js` | Plugins, themes and languages: loading, the plugin sandbox and its permission checks, achievements sync, galleries, and the Plugins, themes and languages page |
 | `src/plugin-host.html`, `src/plugin-host.js` | The sandboxed frame each plugin hook runs in |
-| `src/plugins/` | Built-in library plugins (Steam, Epic, GOG, Xbox) and achievements plugins (Steam Web API, RetroAchievements, RPCS3, OpenXBL), listed in `index.json`. Keep them in sync with [lwnchr-plugins](https://github.com/ChoiceZero/lwnchr-plugins). |
+| `src/plugins/` | Built-in library plugins (Steam, Epic, GOG, Xbox), metadata plugins (Steam Store, Epic Games Store, GOG catalog, CheapShark, Wikipedia) and achievements plugins (Steam Web API, RetroAchievements, RPCS3, OpenXBL), listed in `index.json`. Keep them in sync with [lwnchr-plugins](https://github.com/ChoiceZero/lwnchr-plugins). |
 | `src/themes/` | Built-in themes (Dark, Light, Studio), listed in `index.json` |
 | `src/langs/` | Built-in language packs (French, German, Portuguese, Italian), listed in `index.json`. English and Spanish live in the string tables of `app.js`, `pages.js` and `extensions.js`. |
 | `src/index.html`, `src/style.css` | Page shell and styles |

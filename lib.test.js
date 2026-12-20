@@ -280,3 +280,24 @@ test('steamAchievements reads a real Steam cache when one is present', { skip: !
   assert.ok(list.some(a => a.unlocked && a.unlockedAt > 1.6e12));
   assert.equal(list[0].name, 'Hell Dive');
 });
+
+test('cleanStoreItem keeps known fields and drops unsafe values', () => {
+  const g = L.cleanStoreItem({
+    id: 42, name: 'Game', image: 'javascript:alert(1)', hero: 'https://x.test/h.jpg', url: 'http://x.test', steamAppId: '42x',
+    description: 7, meta: { developer: 'Dev', metacritic: 88, url: 'https://x.test/g', evil: '<b>' }, price: { cents: 1999, currency: 'usd' },
+    players: NaN, badge: 'hot',
+  }, 'gog');
+  assert.equal(g.key, 'gog:42');
+  assert.equal(g.image, '');
+  assert.equal(g.hero, 'https://x.test/h.jpg');
+  assert.equal(g.url, L.storeUrl({ name: 'Game', platform: 'gog' }) || '');
+  assert.equal(g.steamAppId, undefined);
+  assert.equal(g.description, '');
+  assert.deepEqual(g.meta, { developer: 'Dev', metacritic: 88, url: 'https://x.test/g' });
+  assert.deepEqual(g.price, { cents: 1999, base: undefined, discount: undefined, currency: 'USD' });
+  assert.equal(g.players, undefined);
+  assert.equal(g.badge, undefined);
+  assert.equal(L.cleanStoreItem({ name: '' }, 'steam'), null);
+  assert.equal(L.cleanStoreItem({ name: 'Portal', steamAppId: 400, service: 'steam' }, 'x').key, 'steam:400');
+  assert.equal(L.cleanPrice({ cents: -5 }), null);
+});

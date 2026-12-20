@@ -4,6 +4,7 @@
 // the host page sends { t: 'run', hook, code, ctx } and gets { t: 'done', value | error } back.
 // ctx.fs, ctx.reg, ctx.windows and ctx.fetchJSON are requests to the host, which checks the plugin's permissions.
 // The achievements hook also gets ctx.game (the shortcut) and ctx.lang (the language to show names in).
+// Metadata hooks get ctx.game (details, live), ctx.kind (trending), ctx.query (search) or ctx.steamAppIds (items).
 
 let plugin = null, lastError = '', seq = 0;
 const pending = new Map();
@@ -20,7 +21,8 @@ addEventListener('error', e => { lastError = e.message; });
 function load(code) {
   return new Promise((resolve, reject) => {
     const s = document.createElement('script');
-    s.src = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+    // Its own function scope, so the plugin's top-level names can't clash with this file's or lib.js's.
+    s.src = URL.createObjectURL(new Blob([`(function () {\n${code}\n})();`], { type: 'text/javascript' }));
     s.onload = resolve;
     s.onerror = () => reject(new Error('The plugin code could not be loaded'));
     document.head.appendChild(s);

@@ -13,6 +13,9 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - Plugins: Steam, Epic, GOG and Xbox scanning are now sandboxed library plugins. The new **Plugins and themes** page lets you turn them on or off, configure, edit and write plugins and themes, and install them from galleries such as [lwnchr-plugins](https://github.com/ChoiceZero/lwnchr-plugins).
 - **Achievements and trophies** tab: synced from Steam (the cache on this computer, or the Steam Web API with your key), RetroAchievements, RPCS3 trophies or the Xbox network through OpenXBL. Each source is an achievements plugin. You can also tick achievements or add your own; those carry a **Manually set** label and a warning, and a sync keeps them until the platform agrees.
 - Language packs: French, German, Portuguese and Italian are included, and the new **Languages** tab installs, edits and creates packs. Missing strings fall back to English.
+- Metadata providers: artwork, details, the Explore charts and search, Steam store data for Not installed, player counts and prices now come from plugins (Steam Store, Epic Games Store, GOG catalog, CheapShark, Wikipedia). Turn any of them off to stop lwnchr contacting that service.
+- **Not installed** and **Explore** warn when no metadata provider is on, and **Not installed** also warns when no game service is on.
+- Setup now has steps for game services and metadata providers.
 - A per-game **Language** that lwnchr passes to the programs it starts (including Wine, Proton and emulators) and uses for achievement names.
 
 ### Fixed
@@ -22,6 +25,7 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - Long bug reports no longer make the GitHub link too long.
 - The Xbox library scan no longer freezes the window while it runs.
 - Long sidebar labels in other languages no longer overlap.
+- A plugin's top-level names can no longer clash with lwnchr's own and stop it from loading.
 
 ## 1.0.0
 

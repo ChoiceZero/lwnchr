@@ -372,5 +372,32 @@ function dailyTotals(sessions, days, now = Date.now()) {
   return out;
 }
 
-const LW = { parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, isNewer, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
+/* ---------- metadata from plugins ---------- */
+// Plugins are untrusted: everything they return is cut to known fields, plain strings and https:// links.
+const text = (v, n = 500) => typeof v === 'string' ? v.slice(0, n) : '';
+const https = v => /^https:\/\//.test(text(v, 2000)) ? text(v, 2000) : '';
+const num0 = v => Number.isFinite(v) ? v : undefined;
+const appId = v => /^\d+$/.test(String(v ?? '')) ? String(v) : undefined;
+const META_KEYS = ['source', 'developer', 'publisher', 'release', 'genres', 'reviews', 'metacritic'];
+function cleanMeta(m) {
+  const o = {};
+  for (const k of META_KEYS) { const v = m?.[k]; if (Number.isFinite(v)) o[k] = v; else if (text(v)) o[k] = text(v, 300); }
+  const url = https(m?.url);
+  return url ? { ...o, url } : o;
+}
+const cleanPrice = p => p && Number.isFinite(p.cents) && p.cents >= 0
+  ? { cents: Math.round(p.cents), base: num0(p.base), discount: num0(p.discount), currency: /^[A-Z]{3}$/.test(p.currency) ? p.currency : 'USD' } : null;
+// A store item: { key, service, name, image, hero, url, steamAppId?, description, meta, price, players?, badge? }, or null without a name.
+function cleanStoreItem(x, fallbackService) {
+  const name = text(x?.name, 200);
+  if (!name) return null;
+  const service = text(x.service, 30) || fallbackService, image = https(x.image), steamAppId = appId(x.steamAppId);
+  return {
+    key: `${service}:${text(String(x.id ?? ''), 200) || steamAppId || norm(name)}`, service, name, image, hero: https(x.hero) || image, steamAppId,
+    url: https(x.url) || storeUrl({ name, platform: service }) || '', description: text(x.description, 4000), meta: cleanMeta(x.meta),
+    price: cleanPrice(x.price), players: num0(x.players), badge: x.badge === 'freeNow' ? 'freeNow' : undefined,
+  };
+}
+
+const LW = { num0, appId, cleanMeta, cleanPrice, cleanStoreItem, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, isNewer, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
 if (typeof module === 'object') module.exports = LW;

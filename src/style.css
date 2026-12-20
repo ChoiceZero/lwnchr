@@ -433,6 +433,12 @@ textarea.code { width: 100%; min-height: 220px; font: 12px/1.5 ui-monospace, "Je
 .ach-bar span { display: block; height: 100%; background: var(--accent); border-radius: 0 2px 2px 0; }
 .note.warn { display: flex; gap: 6px; align-items: flex-start; color: var(--warning); margin: 0 0 10px; }
 .note.warn .i { flex: none; width: 14px; height: 14px; margin-top: 2px; }
+.store-warn { align-items: center; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent); border-radius: var(--radius); background: color-mix(in srgb, var(--warning) 8%, transparent); }
+.store-warn span { flex: 1; }
+.store-warn .btn { color: var(--text); }
+.store-warn .i { margin-top: 0; }
+.setup-list { margin-top: 12px; }
+.setup-acts { position: sticky; bottom: 0; margin-bottom: -16px; padding: 12px 0 16px; background: var(--panel); }
 .ach-list { display: flex; flex-direction: column; gap: 2px; }
 .ach { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 8px; border-radius: var(--radius-sm); }
 .ach:hover { background: var(--hover); }

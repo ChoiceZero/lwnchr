@@ -18,7 +18,7 @@
 ## Features
 
 - **One list for everything:** Steam and Epic games, standalone programs, scripts, files and links.
-- **Artwork found for you.** Add a shortcut and lwnchr fetches header art, a hero image and a description. It tries the Steam Store first, then falls back to Wikipedia.
+- **Artwork found for you.** Add a shortcut and lwnchr fetches header art, a hero image and a description from its metadata providers: the Steam Store first, then Wikipedia.
 - **A detail panel with tabs:**
   - **About:** description, developer, publisher, release date, genres.
   - **Stats:** playtime, launch count, last played, live Steam player count, Metacritic score, and a 14-day playtime chart.
@@ -35,7 +35,7 @@
 - **Store pages one click away:** open any game on Steam, Epic, GOG or the Microsoft Store.
 - **Launch countdown:** a 3-second countdown runs before each launch. Press <kbd>Esc</kbd> to cancel it.
 - **Themes:** JSON files set colors, fonts, corners and the whole layout: sidebar, details panel and toolbar placement, and list density. Three themes are included: Dark, Light and Studio.
-- **Plugins:** library scanners and achievement sources are sandboxed JavaScript plugins. See, configure, edit, turn on and off, or write your own on the **Plugins, themes and languages** page, and install more from plugin galleries.
+- **Plugins:** library scanners, metadata providers (artwork, store charts, prices) and achievement sources are sandboxed JavaScript plugins. See, configure, edit, turn on and off, or write your own on the **Plugins, themes and languages** page, and install more from plugin galleries.
 - **Languages:** English, Spanish, French, German, Portuguese and Italian, plus language packs you install or write. Each game can also run in its own language.
 - **Make it yours:** set any accent color.
 - **Private by design:** no account, no telemetry, and your library stays on your computer.
@@ -59,6 +59,8 @@ Builds are not code-signed yet. Windows SmartScreen may warn you the first time:
 Releases whose version has a suffix, such as `v1.1.0-beta.1`, are **prereleases**. They are for testing and may be unstable.
 
 ## Using lwnchr
+
+On first start, setup walks you through four steps: language and accent color, the game services to scan, the metadata providers to use, and your first shortcut. Run it again from **Settings**.
 
 Press <kbd>N</kbd> or **+** to add a shortcut. Give it a name and a path. If you leave **Image** empty, lwnchr fetches the artwork when you save.
 
@@ -145,6 +147,7 @@ Open **Plugins, themes and languages** from the puzzle-piece button in the toolb
 - **Plugins:** turn plugins on or off, change their settings with **Configure**, or open their code with **Edit**. Editing a built-in plugin saves your own copy, and **Reset to built-in** removes it. **New plugin** starts from a template.
 - **Themes:** pick a theme, or **Duplicate** one and edit its JSON. A theme can move the sidebar to the right or hide it, put the details panel on the left or along the bottom, move the toolbar to the bottom, and make lists compact. If a theme breaks the window, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> to go back to Dark.
 - **Languages:** see above.
+- **Metadata providers:** Steam Store, Epic Games Store, GOG catalog, CheapShark and Wikipedia are plugins too. They fetch artwork, descriptions, the Explore charts and search, the Steam games in **Not installed**, player counts and prices. Turn one off and lwnchr stops contacting that service. When none is on, **Explore** and **Not installed** show a warning, and **Not installed** also warns when no game service is on.
 - **Gallery:** browse and install plugins, themes and languages from galleries. The [default gallery](https://github.com/ChoiceZero/lwnchr-plugins) is listed out of the box. Paste a GitHub repository link to add another one.
 
 Every plugin and theme states its version, author, description, license and repository. Plugins run in a sandboxed frame that can't reach lwnchr's window, storage or the network. They can only make the requests their card lists: read files, read the Windows registry, or fetch JSON from named hosts. The theme and plugin formats and the plugin API are documented in the [default gallery's README](https://github.com/ChoiceZero/lwnchr-plugins#readme). Your plugins, themes and languages are saved next to `library.json`, in `plugins/`, `themes/` and `langs/`.
@@ -164,7 +167,7 @@ The in-app **Help** page (the **?** button) covers troubleshooting.
 
 ## Privacy and data sources
 
-lwnchr has no account, analytics or telemetry. To fetch artwork and stats, it sends a shortcut's name or Steam app id to these services:
+lwnchr has no account, analytics or telemetry. To fetch artwork and stats, its metadata provider plugins send a shortcut's name or Steam app id to these services. Each one is contacted only while its plugin is on:
 
 - [Steam Store and Steam Web API](https://store.steampowered.com/) (Valve): artwork, descriptions, prices, player counts.
 - [CheapShark](https://www.cheapshark.com/): prices by store and the lowest recorded price.

@@ -1,8 +1,9 @@
 'use strict';
-/* global S, t, esc, svg, $, save, saveSoon, render, renderPanel, renderStore, platIcon, platLabel, flash, applyAccent, LW, api, STR, PAGE, DEV */
+/* global S, t, esc, svg, $, save, saveSoon, render, renderPanel, renderStore, refreshStore, platIcon, platLabel, flash, applyAccent, LW, api, STR, PAGE, DEV */
 // Plugins, themes, language packs and galleries.
 //
 // Plugin: a folder with plugin.json (manifest) and a JS entry file. Plugins call lwnchr.register({ scan, owned, achievements })
+// or, for metadata providers, lwnchr.register({ details, trending, search, items, live }),
 // and run in a sandboxed iframe (plugin-host.html) with no IPC or network; file, registry and network requests come back
 // here and are checked against the manifest's "permissions" and "hosts".
 // Theme: one JSON file with colors, font, radius, layout and extra CSS (see LW.themeStyle).
@@ -17,7 +18,7 @@ const Ext = { plugins: [], themes: [], langs: [], galleries: {}, ui: { tab: 'plu
 const XS = {
   en: {
     title: 'Plugins, themes and languages', plugins: 'Plugins', themes: 'Themes', langs: 'Languages', gallery: 'Gallery', plugin: 'Plugin', theme: 'Theme', lang: 'Language',
-    newLang: 'New language', coverage: '{0}% translated', achievementsTag: 'Achievements',
+    newLang: 'New language', coverage: '{0}% translated', achievementsTag: 'Achievements', metadataTag: 'Metadata',
     langNote: 'Language packs translate lwnchr. Strings a pack leaves out show in English, and its text may only use simple formatting. Each game can also have its own language, in its editor.',
     builtin: 'Built-in', userItem: 'Installed', overrides: 'Replaces built-in', off: 'Off',
     configure: 'Configure', edit: 'Edit', remove: 'Remove', reset: 'Reset to built-in', update: 'Update to {0}', install: 'Install', installed: 'Installed',
@@ -33,7 +34,7 @@ const XS = {
   },
   es: {
     title: 'Plugins, temas e idiomas', plugins: 'Plugins', themes: 'Temas', langs: 'Idiomas', gallery: 'Galería', plugin: 'Plugin', theme: 'Tema', lang: 'Idioma',
-    newLang: 'Nuevo idioma', coverage: '{0}% traducido', achievementsTag: 'Logros',
+    newLang: 'Nuevo idioma', coverage: '{0}% traducido', achievementsTag: 'Logros', metadataTag: 'Metadatos',
     langNote: 'Los paquetes de idioma traducen lwnchr. Los textos que falten se muestran en inglés, y solo pueden usar formato sencillo. Cada juego también puede tener su propio idioma, en su editor.',
     builtin: 'Incluido', userItem: 'Instalado', overrides: 'Sustituye al incluido', off: 'Desactivado',
     configure: 'Configurar', edit: 'Editar', remove: 'Quitar', reset: 'Volver al incluido', update: 'Actualizar a {0}', install: 'Instalar', installed: 'Instalado',
@@ -53,7 +54,8 @@ const xt = (k, ...a) => (XS[S.settings.lang]?.[k] ?? XS.en[k]).replace(/\{(\d)\}
 /* ---------- validation ---------- */
 const ID_RE = /^[a-z0-9][a-z0-9-]{0,40}$/;
 const LANG_ID = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/;
-const TYPES = ['library', 'achievements'];
+const TYPES = ['library', 'achievements', 'metadata'];
+const META_HOOKS = ['details', 'trending', 'search', 'items', 'live'];
 const LANG_TABLES = ['app', 'pages', 'plugins'];
 const str = (v, n = 500) => typeof v === 'string' ? v.slice(0, n) : '';
 const httpsOnly = v => /^https:\/\//.test(str(v, 2000)) ? str(v, 2000) : '';
@@ -66,6 +68,8 @@ function manifestError(m) {
   if (!/^[\w.-]+\.js$/.test(m.entry || '')) return 'entry must be a .js file name';
   if (!Array.isArray(m.permissions) || m.permissions.some(p => !PERMS.includes(p))) return `permissions must be a list of: ${PERMS.join(', ')}`;
   if (m.hosts && (!Array.isArray(m.hosts) || m.hosts.some(h => !/^[a-z0-9.-]+$/i.test(h)))) return 'hosts must be a list of host names';
+  if (m.type === 'metadata' && (!Array.isArray(m.provides) || !m.provides.length || m.provides.some(h => !META_HOOKS.includes(h)))) return `provides must be a list of: ${META_HOOKS.join(', ')}`;
+  if (m.priority != null && !Number.isFinite(m.priority)) return 'priority must be a number';
   return '';
 }
 function themeError(th) {
@@ -219,27 +223,82 @@ Ext.scan = () => Promise.all(Ext.plugins.filter(p => p.manifest?.type === 'libra
   }
 }));
 
-// Owned games for the Not installed tab, as store items. Steam entries carry only an app id; Steam's store fills in the rest.
+/* ---------- metadata providers ---------- */
+// Store items share one shape: { key, service, name, image, hero, url, steamAppId?, description, meta, price?, owned?, installed?, players?, badge? }
+// Every store item a plugin returns goes through LW.cleanStoreItem; the service defaults to the plugin's platform.
+const storeItem = (x, p) => LW.cleanStoreItem(x, p.manifest.platform || p.id);
+
+// Active metadata plugins that implement a hook, lowest priority number first.
+const providers = hook => activePlugins().filter(p => p.manifest.type === 'metadata' && p.manifest.provides.includes(hook))
+  .sort((a, b) => (a.manifest.priority ?? 50) - (b.manifest.priority ?? 50));
+Ext.hasProvider = hook => providers(hook).length > 0;
+Ext.hasServices = () => activePlugins().some(p => p.manifest.type === 'library');
+Ext.providerNames = hook => providers(hook).map(p => p.manifest.name);
+
+// Every provider's list for a hook, joined in priority order. Fails only when all of them fail.
+async function storeList(hook, extra) {
+  const ps = providers(hook);
+  if (!ps.length) throw new Error(t('noMeta'));
+  const rs = await Promise.allSettled(ps.map(p => runPlugin(p, hook, extra)));
+  if (rs.every(r => r.status === 'rejected')) throw rs[0].reason;
+  const seen = new Set();
+  return rs.flatMap((r, i) => (Array.isArray(r.value) ? r.value : []).slice(0, 2000).map(x => storeItem(x, ps[i])))
+    .filter(g => g && !seen.has(g.key) && seen.add(g.key));
+}
+Ext.trending = kind => storeList('trending', { kind: kind === 'popular' ? 'popular' : 'trending' });
+Ext.search = query => storeList('search', { query: str(query, 200) });
+
+// Artwork and details for a shortcut: the first provider, in priority order, that knows the game.
+Ext.details = async (name, path) => {
+  const ps = providers('details');
+  if (!ps.length) return { error: t('noMeta') };
+  const game = { name: str(name, 200), path: str(path, 2000), steamAppId: LW.steamIdFromPath(path) || undefined };
+  let error;
+  for (const p of ps) {
+    try {
+      const r = await runPlugin(p, 'details', { game });
+      const image = httpsOnly(r?.image), description = str(r?.description, 4000);
+      if (image || description) {
+        return { steamAppId: LW.appId(r.steamAppId), image, description, hero: httpsOnly(r.hero) || image, meta: { source: p.manifest.name, ...LW.cleanMeta(r.meta) }, price: LW.cleanPrice(r.price) };
+      }
+    } catch (e) { error = String(e?.message || e); }
+  }
+  return error ? { error } : null;
+};
+
+// Live stats for a Steam game, merged from every provider: the first value for each field wins, store deals are joined.
+Ext.live = async steamAppId => {
+  const ps = providers('live'), game = { steamAppId: LW.appId(steamAppId) };
+  const rs = await Promise.all(ps.map(p => runPlugin(p, 'live', { game }).catch(() => null)));
+  const out = { players: null, lowest: null, deals: [], price: null, at: Date.now() };
+  for (const r of rs) {
+    if (!r || typeof r !== 'object') continue;
+    if (out.players == null && Number.isFinite(r.players)) out.players = r.players;
+    out.price ??= LW.cleanPrice(r.price);
+    if (!out.lowest && Number.isFinite(r.lowest?.cents)) out.lowest = { cents: Math.round(r.lowest.cents), t: LW.num0(r.lowest.t) };
+    if (Array.isArray(r.deals)) {
+      out.deals.push(...r.deals.slice(0, 50).map(d => ({ store: str(d?.store, 100), cents: Math.round(+d?.cents || 0), retail: Math.round(+d?.retail || 0), savings: Math.round(+d?.savings || 0) })).filter(d => d.store));
+    }
+  }
+  return out;
+};
+
+// Owned games for the Not installed tab, as store items. Steam entries may carry only an app id; an "items" provider fills in the rest.
 Ext.owned = async () => {
   const results = await Promise.all(activePlugins().filter(p => p.manifest.type === 'library').map(p => runPlugin(p, 'owned').then(r => ({ p, r }), () => ({ p, r: [] }))));
   const steamIds = new Map(), items = [];
   for (const { p, r } of results) {
     for (const g of (Array.isArray(r) ? r : []).slice(0, 10000)) {
-      const service = str(g?.platform, 30) || p.manifest.platform || p.id;
-      const appId = /^\d+$/.test(String(g?.steamAppId ?? '')) ? String(g.steamAppId) : null;
-      if (appId && !str(g.name)) { steamIds.set(appId, steamIds.get(appId) || !!g.installed); continue; }
-      const name = str(g?.name, 200);
-      if (!name) continue;
-      const image = httpsOnly(g.image);
-      items.push({
-        key: `${service}:${str(g.id, 200) || LW.norm(name)}`, service, name, image, hero: image, steamAppId: appId || undefined,
-        url: httpsOnly(g.url) || LW.storeUrl({ name, platform: service }) || '', description: str(g.description, 4000), meta: { developer: str(g.developer, 200) || undefined },
-        owned: true, installed: !!g.installed,
-      });
+      const id = LW.appId(g?.steamAppId);
+      if (id && !str(g.name)) { steamIds.set(id, steamIds.get(id) || !!g.installed); continue; }
+      const item = storeItem({ ...g, service: g?.platform, meta: { developer: g?.developer } }, p);
+      if (item) items.push({ ...item, owned: true, installed: !!g.installed });
     }
   }
-  const steam = (await api.steamItems([...steamIds.keys()])).filter(g => !LW.isSteamTool(g.name))
-    .map(g => ({ ...g, owned: true, installed: steamIds.get(g.steamAppId) }));
+  const steam = steamIds.size && Ext.hasProvider('items')
+    ? (await storeList('items', { steamAppIds: [...steamIds.keys()] }).catch(() => [])).filter(g => g.steamAppId && steamIds.has(g.steamAppId) && !LW.isSteamTool(g.name))
+      .map(g => ({ ...g, owned: true, installed: steamIds.get(g.steamAppId) }))
+    : [];
   const seen = new Set();
   return [...steam, ...items].filter(g => !seen.has(g.key) && seen.add(g.key));
 };
@@ -337,7 +396,7 @@ Ext.achievements = async g => {
   const game = { name: g.name, path: g.path, platform: LW.platformOf(g) || 'local', steamAppId: g.steamAppId || LW.steamIdFromPath(g.path) || undefined };
   // Order: the source that answered last time, then plugins for the game's own platform, then the rest.
   const prefer = g.achievements?.source, rank = p => (p.id === prefer) * 2 + (p.manifest.platform === game.platform);
-  const plugins = activePlugins().sort((a, b) => rank(b) - rank(a));
+  const plugins = activePlugins().filter(p => p.manifest.type !== 'metadata').sort((a, b) => rank(b) - rank(a));
   const results = await Promise.all(plugins.map(p => runPlugin(p, 'achievements', { game, lang: g.lang || S.settings.lang || 'en' })
     .then(r => ({ p, r }), e => ({ p, error: String(e?.message || e) }))));
   const errors = results.filter(x => x.error).map(x => `${x.p.manifest.name}: ${x.error}`);
@@ -405,7 +464,7 @@ async function saveFile(kind, data) {
 }
 
 // Results from plugins are cached per session; a plugin change means scanning again.
-function invalidateScans() { S.scan = null; S.store.owned = null; }
+function invalidateScans() { S.scan = null; Object.assign(S.store, { owned: null, trending: null, popular: null, search: null }); if (S.main !== 'library') refreshStore(); }
 
 /* ---------- editor ---------- */
 const NEW_PLUGIN_CODE = `// A library plugin for lwnchr. See the default gallery's README for the full API.
@@ -517,7 +576,7 @@ function pluginCard(p) {
   const tag = p.source === 'builtin' ? xt('builtin') : p.overrides ? xt('overrides') : xt('userItem');
   const newer = galleryVersion('plugin', p.id);
   return `<div class="ext ${on && !blocked ? '' : 'off'}" data-ext-id="${esc(p.id)}">
-    <div class="ext-h">${platIcon(m.platform) || svg(m.type === 'achievements' ? 'trophy' : 'plugins')}<b>${esc(m.name)}</b><span class="tag">${esc(tag)}</span>${m.type === 'achievements' ? `<span class="tag">${esc(xt('achievementsTag'))}</span>` : ''}
+    <div class="ext-h">${platIcon(m.platform) || svg(m.type === 'achievements' ? 'trophy' : 'plugins')}<b>${esc(m.name)}</b><span class="tag">${esc(tag)}</span>${m.type !== 'library' && TYPES.includes(m.type) ? `<span class="tag">${esc(xt(m.type + 'Tag'))}</span>` : ''}
       <input type="checkbox" class="switch" data-ext-toggle="${esc(p.id)}" ${on ? 'checked' : ''} aria-label="${esc(m.name)}"></div>
     ${m.description ? `<p class="ext-d">${esc(m.description)}</p>` : ''}
     ${metaLine(m)}
@@ -533,6 +592,19 @@ function pluginCard(p) {
     ${open && p.manifest ? configForm(p) : ''}
   </div>`;
 }
+
+// Compact plugin rows for the setup page: a switch, what it does, its access and Configure.
+Ext.setupList = type => Ext.plugins.filter(p => p.manifest?.type === type).map(p => {
+  const m = p.manifest, on = pluginEnabled(p), blocked = pluginBlocked(p), open = Ext.ui.open === p.id;
+  return `<div class="ext ${on && !blocked ? '' : 'off'}" data-ext-id="${esc(p.id)}">
+    <div class="ext-h">${platIcon(m.platform) || svg('plugins')}<b>${esc(m.name)}</b>
+      <input type="checkbox" class="switch" data-ext-toggle="${esc(p.id)}" ${on ? 'checked' : ''} aria-label="${esc(m.name)}"></div>
+    ${m.description ? `<p class="ext-d">${esc(m.description)}</p>` : ''}
+    ${permsLine(m)}
+    ${blocked ? `<p class="note ext-warn">${esc(blocked)}</p>` : ''}
+    ${m.settings?.length ? `<div class="ext-actions"><button class="btn" data-act="ext-config" data-id="${esc(p.id)}" aria-expanded="${open}">${svg('settings')}${esc(xt('configure'))}</button></div>${open ? configForm(p) : ''}` : ''}
+  </div>`;
+}).join('');
 
 function themeCard(x) {
   const th = x.theme, active = currentTheme().id === x.id;

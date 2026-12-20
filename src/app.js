@@ -33,7 +33,11 @@ const STR = {
     owned: 'Owned', installed: 'Installed', notOwned: 'Not owned', freeNow: 'Free now', peak: 'peak', status: 'Status',
     storeError: 'Store data unavailable', storeNone: 'No games match.', storeSearching: 'Searching the stores…',
     ownedEmpty: 'No uninstalled games found. lwnchr reads the Steam library on this computer and Heroic\'s Epic and GOG libraries.',
-    storeSource: 'Charts come from Steam (weekly top sellers and most played), the GOG catalog and Epic\'s free games. Prices in USD.',
+    storeSource: 'Charts and search come from your metadata providers: {0}. Prices in USD.',
+    noMeta: 'No metadata provider is on, so lwnchr can\'t fetch artwork, store charts or prices.',
+    noServices: 'No game service is on, so lwnchr can\'t find the games you own.',
+    fixHint: 'Turn one on in Plugins, or run setup again.',
+    openPlugins: 'Open plugins',
     profiles: 'Proton profiles', addProfile: 'New profile', newProfile: 'Proton profile', duplicate: 'Duplicate', profilesGroup: 'Profiles',
     ppName: 'Profile name', ppTool: 'Runs with', ppOptions: 'Options', ppWrapper: 'Wrapper', ppArgs: 'Game arguments', ppPrefix: 'Prefix', ppEnv: 'Variables',
     ppPrefixPh: 'Empty: one per game. A name or full path: shared', noTools: 'No Wine or Proton found. Install one, then restart lwnchr.',
@@ -88,7 +92,11 @@ const STR = {
     owned: 'Comprado', installed: 'Instalado', notOwned: 'No comprado', freeNow: 'Gratis ahora', peak: 'pico', status: 'Estado',
     storeError: 'Datos de la tienda no disponibles', storeNone: 'Ningún juego coincide.', storeSearching: 'Buscando en las tiendas…',
     ownedEmpty: 'No hay juegos sin instalar. lwnchr lee la biblioteca de Steam de este equipo y las bibliotecas de Epic y GOG de Heroic.',
-    storeSource: 'Las listas vienen de Steam (más vendidos de la semana y más jugados), el catálogo de GOG y los juegos gratis de Epic. Precios en USD.',
+    storeSource: 'Las listas y la búsqueda vienen de tus proveedores de metadatos: {0}. Precios en USD.',
+    noMeta: 'No hay ningún proveedor de metadatos activo, así que lwnchr no puede obtener imágenes, listas de tiendas ni precios.',
+    noServices: 'No hay ningún servicio de juegos activo, así que lwnchr no puede encontrar los juegos que posees.',
+    fixHint: 'Activa uno en Plugins o repite la configuración inicial.',
+    openPlugins: 'Abrir plugins',
     profiles: 'Perfiles de Proton', addProfile: 'Nuevo perfil', newProfile: 'Perfil de Proton', duplicate: 'Duplicar', profilesGroup: 'Perfiles',
     ppName: 'Nombre del perfil', ppTool: 'Se ejecuta con', ppOptions: 'Opciones', ppWrapper: 'Envoltorio', ppArgs: 'Argumentos del juego', ppPrefix: 'Prefijo', ppEnv: 'Variables',
     ppPrefixPh: 'Vacío: uno por juego. Un nombre o ruta: compartido', noTools: 'No se encontró Wine ni Proton. Instala uno y reinicia lwnchr.',
@@ -605,7 +613,7 @@ function renderTabs() {
 async function loadStore(which) {
   if (S.store[which] !== null) return;
   S.store[which] = 'loading';
-  try { S.store[which] = which === 'owned' ? await Ext.owned() : await api.trending(which); }
+  try { S.store[which] = which === 'owned' ? await Ext.owned() : await Ext.trending(which); }
   catch (e) { S.store[which] = { error: String(e?.message || e) }; }
   if (S.main !== 'library') renderStore();
 }
@@ -662,8 +670,17 @@ function storeCard(g) {
   </div>`;
 }
 
+// What the open store tab is missing: no game service (Not installed) or no metadata provider (both tabs).
+function storeWarnings() {
+  const missing = [S.main === 'owned' && !Ext.hasServices() && 'noServices', !Ext.hasProvider(S.main === 'owned' ? 'items' : 'trending') && 'noMeta'].filter(Boolean);
+  return missing.map(k => `<div class="note warn store-warn" role="alert">${svg('warn')}<span>${esc(`${t(k)} ${t('fixHint')}`)}</span>
+    <button class="btn sm" data-act="plugins" data-ext-tab="plugins">${svg('plugins')}${esc(t('openPlugins'))}</button>
+    <button class="btn sm" data-act="page" data-page="setup">${esc(pt('runSetup'))}</button></div>`).join('');
+}
+
 const bannerItems = () => listOf(S.store.trending).filter(g => g.service === 'steam').slice(0, 5);
 function bannerHtml() {
+  if (!Ext.hasProvider('trending')) return '';
   const items = bannerItems();
   if (!items.length) return `<div class="banner ph">${esc(S.store.trending?.error ? t('storeError') : t('loading'))}</div>`;
   bannerI %= items.length;
@@ -696,14 +713,14 @@ function renderStore() {
   const services = PLATS.filter(p => (src.items || []).some(g => g.service === p));
   if (st.svc !== 'all' && !services.includes(st.svc)) st.svc = 'all';
   const chipBtn = (act, key, val, label, icon = '') => `<button class="chip-btn ${val === key ? 'on' : ''}" data-act="${act}" data-v="${key}" aria-pressed="${val === key}">${icon}${esc(label)}</button>`;
-  $('#store').innerHTML = `${bannerHtml()}
+  $('#store').innerHTML = `${storeWarnings()}${bannerHtml()}
     <div class="store-tools">
       <label class="search">${svg('search')}<input id="sq" type="search" autocomplete="off" spellcheck="false" value="${esc(st.q)}" placeholder="${esc(t(explore ? 'searchStore' : 'searchOwned'))}" aria-label="${esc(t(explore ? 'searchStore' : 'searchOwned'))}"></label>
       <div class="chips" role="group">${chipBtn('store-svc', 'all', st.svc, t('svcAll'))}${services.map(s => chipBtn('store-svc', s, st.svc, platLabel(s), platIcon(s))).join('')}</div>
       ${explore ? `<div class="chips" role="group">${chipBtn('store-sort', 'trending', st.sort, t('sortTrending'), svg('trend'))}${chipBtn('store-sort', 'popular', st.sort, t('sortPopular'))}</div>` : ''}
     </div>
     <div id="store-grid"></div>
-    ${explore ? `<p class="note">${esc(t('storeSource'))}</p>` : ''}`;
+    ${explore && Ext.hasProvider('trending') ? `<p class="note">${esc(t('storeSource', Ext.providerNames('trending').join(', ')))}</p>` : ''}`;
   renderStoreGrid();
   if (typing) { const q = $('#sq'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
 }
@@ -712,6 +729,8 @@ function renderStoreGrid() {
   const grid = $('#store-grid');
   if (!grid) return;
   const src = storeSource();
+  // No chart provider: the warning above says why the grid is empty.
+  if (S.main === 'explore' && !Ext.hasProvider('trending') && !S.store.search) { grid.className = ''; grid.textContent = ''; return; }
   if (src.state) { grid.className = 'store-empty'; grid.textContent = t(src.state === 'error' ? 'storeError' : src.state === 'searching' ? 'storeSearching' : 'loading'); return; }
   const q = S.store.q.trim();
   const items = src.items.filter(g => (S.store.svc === 'all' || g.service === S.store.svc) && LW.matches(g, q));
@@ -729,7 +748,7 @@ function searchStoreSoon() {
     S.store.search = { q, pending: true, items: [] };
     renderStoreGrid();
     let items;
-    try { items = await api.storeSearch(q); } catch { items = []; }
+    try { items = await Ext.search(q); } catch { items = []; }
     if (S.store.search?.q !== q) return;
     S.store.search = { q, items };
     renderStore();
@@ -742,8 +761,13 @@ function openMain(tab) {
   if (S.mode === 'store') S.mode = 'view';
   renderTabs(); renderPanel();
   if (tab === 'library') return renderList();
+  refreshStore();
+}
+
+// Load what the open store tab needs (each list once) and draw it.
+function refreshStore() {
   loadStore('owned'); loadStore('trending');
-  if (tab === 'explore') loadStore(S.store.sort);
+  if (S.main === 'explore') loadStore(S.store.sort);
   renderStore();
 }
 
@@ -771,7 +795,7 @@ async function loadStoreLive(g) {
   const k = 'store:' + g.steamAppId;
   if (!g.steamAppId || S.live[k]) return;
   S.live[k] = { pending: true };
-  try { S.live[k] = await api.live(g.steamAppId); } catch { S.live[k] = { players: null }; }
+  try { S.live[k] = await Ext.live(g.steamAppId); } catch { S.live[k] = { players: null }; }
   if (S.mode === 'store' && S.store.sel === g.key) renderPanel();
 }
 
@@ -869,7 +893,7 @@ async function addGames(picks) {
   save(); flash(esc(t('importing', added.length))); renderList(); renderPanel();
   // Fetch art one by one so the list fills in as results arrive.
   for (const g of added) {
-    const m = await api.fetchMeta(g.name, g.path).catch(() => null);
+    const m = await Ext.details(g.name, g.path).catch(() => null);
     if (!m || m.error) continue;
     merge(g, m); save(); renderList();
     if (S.sel === g.id && S.mode === 'view') renderPanel();
@@ -881,7 +905,7 @@ async function loadLive(g) {
   if (l && (l.pending || Date.now() - l.at < 5 * 6e4)) return;
   S.live[g.id] = { ...l, pending: true };
   let r;
-  try { r = await api.live(g.steamAppId); } catch { r = { error: true, deals: [], at: Date.now() }; }
+  try { r = await Ext.live(g.steamAppId); } catch { r = { error: true, deals: [], at: Date.now() }; }
   S.live[g.id] = r;
   if (r.price) { g.prices = LW.appendPrice(g.prices, { t: r.at, ...r.price }); save(); }
   if (S.sel === g.id && S.mode === 'view') renderPanel();
@@ -966,7 +990,7 @@ function readForm() {
 async function fetchMeta(d, note) {
   if (!d.name) return false;
   if (note) note.textContent = t('fetching');
-  const m = await api.fetchMeta(d.name, d.path);
+  const m = await Ext.details(d.name, d.path).catch(e => ({ error: String(e?.message || e) }));
   if (!m || m.error) { if (note) note.textContent = m?.error ? `${t('offline')} (${m.error})` : t('notFound'); return false; }
   merge(d, m);
   if (note) note.textContent = t('fetched', m.meta?.source);
@@ -1019,7 +1043,7 @@ document.addEventListener('click', async e => {
     case 'settings': case 'help': case 'about': case 'plugins': S.mode = S.mode === act ? 'view' : act; S.draft = null; Ext.ui.edit = null;
       if (b.dataset.extTab) { Ext.ui.tab = b.dataset.extTab; S.mode = 'plugins'; }
       return render();
-    case 'page': S.mode = b.dataset.page; return render();
+    case 'page': S.mode = b.dataset.page; S.setupStep = 0; return render();
     case 'bug-copy': {
       const r = bugReport();
       try { await navigator.clipboard.writeText(`# ${r.title}\n\n${r.body}`); $('#bug-note').textContent = pt('bugCopied'); } catch { $('#bug-note').textContent = '—'; }
@@ -1033,6 +1057,7 @@ document.addEventListener('click', async e => {
     }
     case 'swatch': S.settings.accent = b.dataset.color; applyAccent(b.dataset.color); save(); return renderPanel();
     case 'setup-done': return select(S.sel);
+    case 'setup-step': S.setupStep = +b.dataset.step; return renderPanel();
     case 'setup-add': return startEdit();
     case 'filter': S.filter = b.dataset.filter; return S.main === 'library' ? renderList() : openMain('library');
     case 'main-tab': return openMain(b.dataset.main);
