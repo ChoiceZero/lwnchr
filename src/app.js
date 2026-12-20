@@ -3,7 +3,7 @@
 
 const STR = {
   en: {
-    add: 'New shortcut', del: 'Delete mode', settings: 'Settings', close: 'Close', help: 'Help', aboutApp: 'About lwnchr', plugins: 'Plugins, themes and languages', theme: 'Theme', manage: 'Manage', setGeneral: 'General', setLook: 'Appearance', setData: 'Data', backToLib: 'Back to library',
+    add: 'New shortcut', del: 'Delete mode', settings: 'Settings', close: 'Close', help: 'Help', aboutApp: 'About lwnchr', plugins: 'Plugins, themes and languages', theme: 'Theme', manage: 'Manage', setGeneral: 'General', setLook: 'Appearance', setData: 'Data', backToLib: 'Back to library', hide: 'Hide', unhide: 'Show again', hiddenSec: 'Hidden', showAdult: 'Adult content', adultNote: 'Show games Steam marks as having adult-only or frequent sexual content or nudity',
     launching: 'Launching {0} in {1}', escCancel: 'Esc to cancel', launched: 'Launched {0}', launchFail: "Couldn't launch: {0}",
     about: 'About', stats: 'Stats', price: 'Price', edit: 'Edit', noDesc: 'No description yet.',
     name: 'Name', path: 'Path or URI', browse: 'Browse', artwork: 'Artwork', artPath: 'Image', fetch: 'Fetch',
@@ -64,7 +64,7 @@ const STR = {
     plat: { steam: 'Steam', epic: 'Epic', gog: 'GOG', xbox: 'Xbox', amazon: 'Amazon', heroic: 'Heroic', emulator: 'Emulator', link: 'Link', local: 'Local' },
   },
   es: {
-    add: 'Nuevo acceso', del: 'Modo borrar', settings: 'Ajustes', close: 'Cerrar', help: 'Ayuda', aboutApp: 'Acerca de lwnchr', plugins: 'Plugins, temas e idiomas', theme: 'Tema', manage: 'Gestionar', setGeneral: 'General', setLook: 'Apariencia', setData: 'Datos', backToLib: 'Volver a la biblioteca',
+    add: 'Nuevo acceso', del: 'Modo borrar', settings: 'Ajustes', close: 'Cerrar', help: 'Ayuda', aboutApp: 'Acerca de lwnchr', plugins: 'Plugins, temas e idiomas', theme: 'Tema', manage: 'Gestionar', setGeneral: 'General', setLook: 'Apariencia', setData: 'Datos', backToLib: 'Volver a la biblioteca', hide: 'Ocultar', unhide: 'Volver a mostrar', hiddenSec: 'Ocultos', showAdult: 'Contenido adulto', adultNote: 'Mostrar juegos que Steam marca con contenido sexual solo para adultos o desnudos frecuentes',
     launching: 'Iniciando {0} en {1}', escCancel: 'Esc para cancelar', launched: '{0} iniciado', launchFail: 'No se pudo iniciar: {0}',
     about: 'Info', stats: 'Estadísticas', price: 'Precio', edit: 'Editar', noDesc: 'Sin descripción.',
     name: 'Nombre', path: 'Ruta o URI', browse: 'Buscar', artwork: 'Imagen', artPath: 'Imagen', fetch: 'Obtener',
@@ -137,6 +137,7 @@ const ICON = {
   fetch: '<path d="M12 4v10M8 10l4 4 4-4M5 20h14"/>',
   refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+  hide: '<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a14 14 0 0 1-3.3 4.4M6.3 6.3C4.2 7.7 2.7 9.8 2 12c1 2.5 5 7 10 7 1.7 0 3.3-.5 4.7-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
   tag: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
   list: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   grid: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
@@ -195,10 +196,11 @@ function compatFor(sel) {
   return { tool: p.tool, env: { ...flags, ...LW.parseEnv(p.env) }, wrapper: LW.splitArgs(p.wrapper), args: LW.splitArgs(p.args), prefix: (p.prefix || '').trim() };
 }
 // S.filter: 'all', a platform id, or 'tag:<collection>'.
-const inFilter = g => S.filter === 'all' || (S.filter.startsWith('tag:') ? (g.tags || []).includes(S.filter.slice(4)) : (LW.platformOf(g) || 'local') === S.filter);
+// Hidden games show only in the Hidden section.
+const inFilter = g => S.filter === 'hidden' ? !!g.hidden : !g.hidden && (S.filter === 'all' || (S.filter.startsWith('tag:') ? (g.tags || []).includes(S.filter.slice(4)) : (LW.platformOf(g) || 'local') === S.filter));
 const visible = () => LW.sortGames(S.games.filter(g => inFilter(g) && LW.matches(g, S.query)), S.settings.sort);
-const allTags = () => [...new Set(S.games.flatMap(g => g.tags || []))].sort((a, b) => a.localeCompare(b));
-const filterLabel = f => f.startsWith('tag:') ? f.slice(4) : platLabel(f);
+const allTags = () => [...new Set(S.games.filter(g => !g.hidden).flatMap(g => g.tags || []))].sort((a, b) => a.localeCompare(b));
+const filterLabel = f => f === 'hidden' ? t('hiddenSec') : f.startsWith('tag:') ? f.slice(4) : platLabel(f);
 // Brand logo where Simple Icons has one, a neutral glyph otherwise.
 const GLYPH = { xbox: 'store', emulator: 'gamepad', link: 'link', local: 'monitor' };
 const platIcon = p => LOGO[p] ? `<svg class="i logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${LOGO[p]}"/></svg>` : GLYPH[p] ? svg(GLYPH[p]) : '';
@@ -497,6 +499,7 @@ function viewHtml(g) {
     <div class="card">
       <div class="card-head"><h2>${esc(g.name)}</h2>
         ${LW.storeUrl(g) ? `<a class="icon-btn" href="${esc(LW.storeUrl(g))}" title="${esc(t('openStore', platLabel(LW.storeUrl(g).includes('steampowered') ? 'steam' : LW.platformOf(g))))}" aria-label="${esc(t('openStore', platLabel(LW.platformOf(g))))}">${svg('external')}</a>` : ''}
+        <button class="icon-btn" data-act="hide-game" aria-pressed="${!!g.hidden}" title="${esc(t(g.hidden ? 'unhide' : 'hide'))}" aria-label="${esc(t(g.hidden ? 'unhide' : 'hide'))}">${svg('hide')}</button>
         <button class="icon-btn" data-act="edit" title="${esc(t('edit'))}" aria-label="${esc(t('edit'))}">${svg('edit')}</button></div>
       <div class="tabs" role="tablist">${['about', 'stats', 'price', 'achievements'].map(k =>
         `<button class="tab ${S.tab === k ? 'on' : ''}" role="tab" aria-selected="${S.tab === k}" data-act="tab" data-tab="${k}">${t(k === 'achievements' && g.achievements?.kind === 'trophies' ? 'trophies' : k)}</button>`).join('')}</div>
@@ -724,7 +727,10 @@ function storeWarnings() {
     <button class="btn sm" data-act="page" data-page="setup">${esc(pt('runSetup'))}</button></div>`).join('');
 }
 
-const bannerItems = () => listOf(S.store.trending).filter(g => g.service === 'steam').slice(0, 5);
+// Recommendations the user can see: adult games only with the toggle on, and never ones they hid.
+const storeHidden = g => (S.settings.hiddenStore || []).includes(g.key);
+const storeShown = g => (S.settings.showAdult || !g.adult) && !storeHidden(g);
+const bannerItems = () => listOf(S.store.trending).filter(g => g.service === 'steam' && storeShown(g)).slice(0, 5);
 function bannerHtml() {
   if (!Ext.hasProvider('trending')) return '';
   const items = bannerItems();
@@ -757,12 +763,14 @@ function renderStore() {
   const typing = document.activeElement?.id === 'sq';
   const src = storeSource();
   const services = PLATS.filter(p => (src.items || []).some(g => g.service === p));
-  if (st.svc !== 'all' && !services.includes(st.svc)) st.svc = 'all';
+  const hiddenN = (src.items || []).filter(storeHidden).length;
+  if (st.svc === 'hidden' ? !hiddenN : st.svc !== 'all' && !services.includes(st.svc)) st.svc = 'all';
   const chipBtn = (act, key, val, label, icon = '') => `<button class="chip-btn ${val === key ? 'on' : ''}" data-act="${act}" data-v="${key}" aria-pressed="${val === key}">${icon}${esc(label)}</button>`;
   $('#store').innerHTML = `${storeWarnings()}${bannerHtml()}
     <div class="store-tools">
       <label class="search">${svg('search')}<input id="sq" type="search" autocomplete="off" spellcheck="false" value="${esc(st.q)}" placeholder="${esc(t(explore ? 'searchStore' : 'searchOwned'))}" aria-label="${esc(t(explore ? 'searchStore' : 'searchOwned'))}"></label>
-      <div class="chips" role="group">${chipBtn('store-svc', 'all', st.svc, t('svcAll'))}${services.map(s => chipBtn('store-svc', s, st.svc, platLabel(s), platIcon(s))).join('')}</div>
+      <div class="chips" role="group">${chipBtn('store-svc', 'all', st.svc, t('svcAll'))}${services.map(s => chipBtn('store-svc', s, st.svc, platLabel(s), platIcon(s))).join('')}${hiddenN ? chipBtn('store-svc', 'hidden', st.svc, `${t('hiddenSec')} · ${hiddenN}`, svg('hide')) : ''}</div>
+      <button class="chip-btn ${S.settings.showAdult ? 'on' : ''}" data-act="store-adult" aria-pressed="${!!S.settings.showAdult}" title="${esc(t('adultNote'))}">${esc(t('showAdult'))}</button>
       ${explore ? `<div class="chips" role="group">${chipBtn('store-sort', 'trending', st.sort, t('sortTrending'), svg('trend'))}${chipBtn('store-sort', 'popular', st.sort, t('sortPopular'))}</div>` : ''}
     </div>
     <div id="store-grid"></div>
@@ -779,7 +787,8 @@ function renderStoreGrid() {
   if (S.main === 'explore' && !Ext.hasProvider('trending') && !S.store.search) { grid.className = ''; grid.textContent = ''; return; }
   if (src.state) { grid.className = 'store-empty'; grid.textContent = t(src.state === 'error' ? 'storeError' : src.state === 'searching' ? 'storeSearching' : 'loading'); return; }
   const q = S.store.q.trim();
-  const items = src.items.filter(g => (S.store.svc === 'all' || g.service === S.store.svc) && LW.matches(g, q));
+  const svc = S.store.svc;
+  const items = src.items.filter(g => (svc === 'hidden' ? storeHidden(g) : storeShown(g) && (svc === 'all' || g.service === svc)) && (S.settings.showAdult || !g.adult) && LW.matches(g, q));
   grid.className = items.length ? 'store-grid' : 'store-empty';
   if (!items.length) { grid.textContent = t(!q && src.empty ? src.empty : 'storeNone'); return; }
   grid.innerHTML = items.map(storeCard).join('');
@@ -824,7 +833,8 @@ function storeInfoHtml(g) {
   const rows = [['developer', m.developer], ['publisher', m.publisher], ['release', m.release], ['genres', m.genres], ['reviews', m.reviews]].filter(r => r[1]);
   return `<div class="hero"><img src="${esc(g.hero || g.image)}" data-fallback="${esc(g.image)}" alt=""><span class="chip">${platIcon(g.service)}${esc(platLabel(g.service))}</span></div>
     <div class="card">
-      <div class="card-head"><h2>${esc(g.name)}</h2></div>
+      <div class="card-head"><h2>${esc(g.name)}</h2>
+        <button class="icon-btn" data-act="store-hide" data-key="${esc(g.key)}" aria-pressed="${storeHidden(g)}" title="${esc(t(storeHidden(g) ? 'unhide' : 'hide'))}" aria-label="${esc(t(storeHidden(g) ? 'unhide' : 'hide'))}">${svg('hide')}</button></div>
       <div class="tiles">
         ${tile(t('price'), g.price ? `<span class="price">${priceHtml(g)}</span>` : '—')}
         ${tile(t('status'), esc(t(g.installed ? 'installed' : g.owned ? 'owned' : 'notOwned')))}
@@ -847,15 +857,16 @@ async function loadStoreLive(g) {
 
 /* ---------- sidebar + platform libraries ---------- */
 function renderSide() {
-  const counts = {};
-  for (const g of S.games) { const p = LW.platformOf(g) || 'local'; counts[p] = (counts[p] || 0) + 1; }
+  const counts = {}, shown = S.games.filter(g => !g.hidden), hidden = S.games.length - shown.length;
+  for (const g of shown) { const p = LW.platformOf(g) || 'local'; counts[p] = (counts[p] || 0) + 1; }
   const tags = allTags();
-  if (S.filter.startsWith('tag:') ? !tags.includes(S.filter.slice(4)) : S.filter !== 'all' && !counts[S.filter]) S.filter = 'all';
-  const item = (id, label, n) => `<button class="side-item ${S.filter === id ? 'on' : ''}" data-act="filter" data-filter="${esc(id)}">${id === 'all' ? svg('gamepad') : id.startsWith('tag:') ? svg('tag') : platIcon(id)}<span>${esc(label)}</span><span class="n">${n}</span></button>`;
+  if (S.filter === 'hidden' ? !hidden : S.filter.startsWith('tag:') ? !tags.includes(S.filter.slice(4)) : S.filter !== 'all' && !counts[S.filter]) S.filter = 'all';
+  const item = (id, label, n) => `<button class="side-item ${S.filter === id ? 'on' : ''}" data-act="filter" data-filter="${esc(id)}">${id === 'all' ? svg('gamepad') : id === 'hidden' ? svg('hide') : id.startsWith('tag:') ? svg('tag') : platIcon(id)}<span>${esc(label)}</span><span class="n">${n}</span></button>`;
   $('#side').innerHTML = `<div class="side-h">${t('libraries')}</div>
-    ${item('all', t('all'), S.games.length)}
+    ${item('all', t('all'), shown.length)}
     ${[...PLATS, ...Object.keys(counts).filter(p => !PLATS.includes(p))].filter(p => counts[p]).map(p => item(p, platLabel(p), counts[p])).join('')}
-    ${tags.length ? `<div class="side-h">${t('collections')}</div>` + tags.map(x => item('tag:' + x, x, S.games.filter(g => g.tags?.includes(x)).length)).join('') : ''}
+    ${tags.length ? `<div class="side-h">${t('collections')}</div>` + tags.map(x => item('tag:' + x, x, shown.filter(g => g.tags?.includes(x)).length)).join('') : ''}
+    ${hidden ? `<div class="side-h">${t('hiddenSec')}</div>${item('hidden', t('hiddenSec'), hidden)}` : ''}
     <button class="side-item add" data-act="add-exe" title="${esc(t('addExe'))}">${svg('new')}<span>${t('addExe')}</span></button>
     <button class="side-item scan ${S.mode === 'libraries' ? 'on' : ''}" data-act="libraries" title="${esc(t('scanLibs'))}">${svg('refresh')}<span>${t('scanLibs')}</span></button>`;
 }
@@ -1131,6 +1142,13 @@ document.addEventListener('click', async e => {
       renderBar(); renderPanel(); return loadStoreLive(g);
     }
     case 'store-svc': S.store.svc = b.dataset.v; return renderStore();
+    case 'store-adult': S.settings.showAdult = !S.settings.showAdult; save(); return renderStore();
+    case 'store-hide': {
+      const k = b.dataset.key, list = S.settings.hiddenStore ||= [];
+      if (list.includes(k)) list.splice(list.indexOf(k), 1); else list.push(k);
+      save(); renderStore(); return renderPanel();
+    }
+    case 'hide-game': { const g = cur(); if (!g) return; g.hidden = !g.hidden; save(); return render(); }
     case 'store-sort': S.store.sort = b.dataset.v; loadStore(S.store.sort); return renderStore();
     case 'banner-go': bannerI = +b.dataset.i; return showSlide();
     case 'libraries': S.mode = 'libraries'; S.draft = null; render(); if (!S.scan) scanLibraries(); return;

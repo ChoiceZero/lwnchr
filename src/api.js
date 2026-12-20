@@ -33,8 +33,17 @@ async function getJSON(url, headers = {}) {
 // redirects itself, so it can check every hop against the plugin's hosts.
 async function request(url, { headers = {}, method = 'GET', body } = {}) {
   const r = await T.http.fetch(url, { method, body, headers: { ...headers, 'User-Agent': agent() }, connectTimeout: 10000, maxRedirections: 0 });
-  const text = await r.text();
-  if (text.length > 16 << 20) throw new Error('The response is larger than 16 MiB');
+  // Read in chunks and stop at 16 MiB, so a huge response is never held in memory whole.
+  const chunks = [], reader = r.body?.getReader();
+  let size = 0;
+  for (let c; reader && !(c = await reader.read()).done;) {
+    size += c.value.byteLength;
+    if (size > 16 << 20) { reader.cancel().catch(() => {}); throw new Error('The response is larger than 16 MiB'); }
+    chunks.push(c.value);
+  }
+  const bytes = new Uint8Array(size);
+  chunks.reduce((at, c) => (bytes.set(c, at), at + c.byteLength), 0);
+  const text = new TextDecoder().decode(bytes);
   return { status: r.status, headers: Object.fromEntries([...r.headers].map(([k, v]) => [k.toLowerCase(), v])), text };
 }
 
