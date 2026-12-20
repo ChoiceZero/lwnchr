@@ -1,0 +1,557 @@
+'use strict';
+/* global S, t, esc, svg, $, save, saveSoon, render, renderPanel, platIcon, platLabel, flash, applyAccent, LW, api */
+// Plugins, themes and galleries.
+//
+// Plugin: a folder with plugin.json (manifest) and a JS entry file. Library plugins call
+// lwnchr.register({ scan(ctx), owned(ctx) }) and run in a sandboxed iframe (plugin-host.html) with no IPC or network;
+// file, registry and network requests come back here and are checked against the manifest's "permissions" and "hosts".
+// Theme: one JSON file with colors, font, radius, layout and extra CSS (see LW.themeStyle).
+// Built-ins ship in src/plugins and src/themes. User copies live in the app data folder and replace a built-in with the
+// same id. Galleries are GitHub repos with a gallery.json that lists plugins and themes to install.
+
+const DEFAULT_GALLERY = 'https://github.com/ChoiceZero/lwnchr-plugins';
+const PERMS = ['fs', 'registry', 'network'];
+const Ext = { plugins: [], themes: [], galleries: {}, ui: { tab: 'plugins', open: null, edit: null } };
+
+const XS = {
+  en: {
+    title: 'Plugins and themes', plugins: 'Plugins', themes: 'Themes', gallery: 'Gallery', plugin: 'Plugin', theme: 'Theme',
+    builtin: 'Built-in', userItem: 'Installed', overrides: 'Replaces built-in', off: 'Off',
+    configure: 'Configure', edit: 'Edit', remove: 'Remove', reset: 'Reset to built-in', update: 'Update to {0}', install: 'Install', installed: 'Installed',
+    newPlugin: 'New plugin', newTheme: 'New theme', duplicate: 'Duplicate', use: 'Use', inUse: 'In use', repository: 'Repository', by: 'by {0}',
+    permFs: 'Reads files', permRegistry: 'Reads the Windows registry', permNetwork: 'Network: {0}', noPerms: 'No special access',
+    sandboxNote: 'Plugins run in a sandbox and can only use the access listed on their card. Install plugins only from galleries you trust.',
+    themeNote: 'Themes set colors, fonts, corners and the layout: where the sidebar, details panel and toolbar go, and how dense lists are. If a theme breaks the window, press Ctrl+Shift+D to go back to Dark.',
+    galleries: 'Gallery links', addGallery: 'Add', galleryPh: 'https://github.com/owner/repo', badGallery: 'Use a GitHub repository link, like https://github.com/owner/repo.',
+    galleryEmpty: 'This gallery lists nothing yet.', galleryError: "Couldn't load this gallery: {0}", galleryNote: 'A gallery is a GitHub repository with a gallery.json file. The format is described in the default gallery\'s README.',
+    editTitle: 'Edit {0}', newTitle: 'New {0}', save: 'Save', cancel: 'Cancel', saved: 'Saved {0}', installedMsg: 'Installed {0}', removed: 'Removed {0}',
+    notOnSystem: 'Not available on this system', needsApp: 'Needs lwnchr {0} or newer', broken: 'Broken: {0}', idTaken: 'Another plugin or theme already uses the id "{0}".',
+    idChanged: 'The id can\'t change while editing. Duplicate it to make a copy with a new id.', loading: 'Loading…', reloadNote: 'Changes apply to the next library scan.',
+  },
+  es: {
+    title: 'Plugins y temas', plugins: 'Plugins', themes: 'Temas', gallery: 'Galería', plugin: 'Plugin', theme: 'Tema',
+    builtin: 'Incluido', userItem: 'Instalado', overrides: 'Sustituye al incluido', off: 'Desactivado',
+    configure: 'Configurar', edit: 'Editar', remove: 'Quitar', reset: 'Volver al incluido', update: 'Actualizar a {0}', install: 'Instalar', installed: 'Instalado',
+    newPlugin: 'Nuevo plugin', newTheme: 'Nuevo tema', duplicate: 'Duplicar', use: 'Usar', inUse: 'En uso', repository: 'Repositorio', by: 'de {0}',
+    permFs: 'Lee archivos', permRegistry: 'Lee el registro de Windows', permNetwork: 'Red: {0}', noPerms: 'Sin accesos especiales',
+    sandboxNote: 'Los plugins se ejecutan aislados y solo pueden usar los accesos que muestra su tarjeta. Instala plugins solo de galerías de confianza.',
+    themeNote: 'Los temas definen colores, fuentes, esquinas y la disposición: dónde van la barra lateral, el panel de detalles y la barra de herramientas, y la densidad de las listas. Si un tema rompe la ventana, pulsa Ctrl+Mayús+D para volver al tema Dark.',
+    galleries: 'Enlaces de galerías', addGallery: 'Añadir', galleryPh: 'https://github.com/usuario/repo', badGallery: 'Usa un enlace a un repositorio de GitHub, como https://github.com/usuario/repo.',
+    galleryEmpty: 'Esta galería aún no tiene nada.', galleryError: 'No se pudo cargar esta galería: {0}', galleryNote: 'Una galería es un repositorio de GitHub con un archivo gallery.json. El formato está descrito en el README de la galería predeterminada.',
+    editTitle: 'Editar {0}', newTitle: 'Nuevo: {0}', save: 'Guardar', cancel: 'Cancelar', saved: 'Guardado: {0}', installedMsg: 'Instalado: {0}', removed: 'Quitado: {0}',
+    notOnSystem: 'No disponible en este sistema', needsApp: 'Requiere lwnchr {0} o posterior', broken: 'Roto: {0}', idTaken: 'Otro plugin o tema ya usa el id "{0}".',
+    idChanged: 'El id no puede cambiar al editar. Duplícalo para hacer una copia con otro id.', loading: 'Cargando…', reloadNote: 'Los cambios se aplican en el próximo escaneo de la biblioteca.',
+  },
+};
+const xt = (k, ...a) => (XS[S.settings.lang]?.[k] ?? XS.en[k]).replace(/\{(\d)\}/g, (_, i) => a[i]);
+
+/* ---------- validation ---------- */
+const ID_RE = /^[a-z0-9][a-z0-9-]{0,40}$/;
+const str = (v, n = 500) => typeof v === 'string' ? v.slice(0, n) : '';
+const httpsOnly = v => /^https:\/\//.test(str(v, 2000)) ? str(v, 2000) : '';
+
+function manifestError(m) {
+  if (!m || typeof m !== 'object') return 'plugin.json is not an object';
+  if (!ID_RE.test(m.id || '')) return 'id must be lowercase letters, digits and dashes';
+  if (!str(m.name)) return 'name is missing';
+  if (m.type !== 'library') return 'type must be "library"';
+  if (!/^[\w.-]+\.js$/.test(m.entry || '')) return 'entry must be a .js file name';
+  if (!Array.isArray(m.permissions) || m.permissions.some(p => !PERMS.includes(p))) return `permissions must be a list of: ${PERMS.join(', ')}`;
+  if (m.hosts && (!Array.isArray(m.hosts) || m.hosts.some(h => !/^[a-z0-9.-]+$/i.test(h)))) return 'hosts must be a list of host names';
+  return '';
+}
+function themeError(th) {
+  if (!th || typeof th !== 'object') return 'the theme is not an object';
+  if (!ID_RE.test(th.id || '')) return 'id must be lowercase letters, digits and dashes';
+  if (!str(th.name)) return 'name is missing';
+  return '';
+}
+
+/* ---------- loading ---------- */
+const fetchLocal = async (path, json) => { const r = await fetch(path); if (!r.ok) throw new Error(`${path}: ${r.status}`); return json ? r.json() : r.text(); };
+
+async function loadPlugins() {
+  const list = new Map();
+  for (const id of await fetchLocal('plugins/index.json', true)) {
+    try { list.set(id, { id, manifest: await fetchLocal(`plugins/${id}/plugin.json`, true), source: 'builtin' }); } catch (e) { list.set(id, { id, source: 'builtin', error: String(e.message || e) }); }
+  }
+  for (const id of await api.user.list('plugins')) {
+    if (!ID_RE.test(id)) continue;
+    const rec = { id, source: 'user', overrides: list.has(id) && list.get(id).source === 'builtin' };
+    try {
+      rec.manifest = JSON.parse(await api.user.read('plugins', `${id}/plugin.json`));
+      rec.error = manifestError(rec.manifest) || (rec.manifest.id !== id ? `folder "${id}" holds plugin "${rec.manifest.id}"` : '');
+    } catch (e) { rec.error = String(e.message || e); }
+    list.set(id, rec);
+  }
+  Ext.plugins = [...list.values()].sort((a, b) => (a.manifest?.name || a.id).localeCompare(b.manifest?.name || b.id));
+}
+
+async function loadThemes() {
+  const list = new Map();
+  for (const id of await fetchLocal('themes/index.json', true)) {
+    try { list.set(id, { id, theme: await fetchLocal(`themes/${id}.json`, true), source: 'builtin' }); } catch { /* a missing built-in theme is skipped */ }
+  }
+  for (const f of await api.user.list('themes')) {
+    const id = f.replace(/\.json$/, '');
+    if (!f.endsWith('.json') || !ID_RE.test(id)) continue;
+    try {
+      const theme = JSON.parse(await api.user.read('themes', f));
+      if (themeError(theme) || theme.id !== id) continue;
+      list.set(id, { id, theme, source: 'user', overrides: list.get(id)?.source === 'builtin' });
+    } catch { /* unreadable user theme: skipped */ }
+  }
+  Ext.themes = [...list.values()];
+}
+
+/* ---------- plugin state ---------- */
+const pluginState = id => (S.settings.plugins ??= {})[id] ??= {};
+const pluginEnabled = p => pluginState(p.id).enabled ?? true;
+const pluginConfig = p => {
+  const cfg = {};
+  for (const f of p.manifest?.settings || []) cfg[f.key] = f.default ?? (f.type === 'bool' ? false : '');
+  return { ...cfg, ...pluginState(p.id).config };
+};
+// Why a plugin can't run here, or '' if it can.
+function pluginBlocked(p) {
+  if (p.error) return xt('broken', p.error);
+  const m = p.manifest;
+  if (m.platforms && !m.platforms.includes(S.info.platform)) return xt('notOnSystem');
+  if (m.minAppVersion && LW.isNewer(m.minAppVersion, S.info.version)) return xt('needsApp', m.minAppVersion);
+  return '';
+}
+const pluginCode = p => p.source === 'builtin' ? fetchLocal(`plugins/${p.id}/${p.manifest.entry}`) : api.user.read('plugins', `${p.id}/${p.manifest.entry}`);
+
+/* ---------- sandbox ---------- */
+// One request from a plugin. Only what its manifest asked for is allowed.
+async function hostCall(p, fn, args) {
+  const m = p.manifest, has = perm => m.permissions.includes(perm);
+  const arg = args?.[0];
+  switch (fn) {
+    case 'fs.read': case 'fs.list': case 'fs.exists':
+      if (!has('fs')) throw new Error('This plugin has no "fs" permission');
+      if (typeof arg !== 'string') throw new Error('Path must be a string');
+      return api.fs[fn.slice(3)](arg);
+    case 'reg':
+      if (!has('registry')) throw new Error('This plugin has no "registry" permission');
+      return api.winQuery('reg', (args || []).map(String).slice(0, 3));
+    case 'win':
+      if (!has('registry') || arg !== 'xbox') throw new Error('Unknown Windows query');
+      return api.winQuery('xbox', []);
+    case 'fetch': {
+      if (!has('network')) throw new Error('This plugin has no "network" permission');
+      const host = /^https:\/\/([^/:?#]+)/.exec(String(arg))?.[1];
+      if (!host || !(m.hosts || []).includes(host)) throw new Error(`${host || arg} is not in this plugin's hosts`);
+      return api.getJSON(arg);
+    }
+    default: throw new Error(`Unknown request: ${fn}`);
+  }
+}
+
+// Runs one hook of a plugin in a fresh sandboxed frame. Resolves with the hook's return value.
+async function runPlugin(p, hook) {
+  const code = await pluginCode(p);
+  const ctx = { platform: S.info.platform, arch: S.info.arch, home: S.info.home, appdata: S.info.appdata, programdata: S.info.programdata, appVersion: S.info.version, config: pluginConfig(p) };
+  return new Promise((resolve, reject) => {
+    const frame = document.createElement('iframe');
+    frame.sandbox = 'allow-scripts';
+    frame.hidden = true;
+    frame.src = 'plugin-host.html';
+    const finish = (err, value) => { clearTimeout(timer); removeEventListener('message', onMessage); frame.remove(); err ? reject(new Error(err)) : resolve(value); };
+    const timer = setTimeout(() => finish(`${p.manifest.name} took longer than 60 seconds`), 60000);
+    const reply = m => frame.contentWindow?.postMessage(m, '*');
+    const onMessage = async e => {
+      if (e.source !== frame.contentWindow) return;
+      const m = e.data || {};
+      if (m.t === 'ready') reply({ t: 'run', hook, code, ctx });
+      else if (m.t === 'call') {
+        try { reply({ t: 'reply', id: m.id, value: await hostCall(p, m.fn, m.args) }); } catch (x) { reply({ t: 'reply', id: m.id, error: String(x?.message || x) }); }
+      } else if (m.t === 'done') finish(m.error, m.value);
+    };
+    addEventListener('message', onMessage);
+    document.body.appendChild(frame);
+  });
+}
+
+const activePlugins = () => Ext.plugins.filter(p => p.manifest && pluginEnabled(p) && !pluginBlocked(p));
+
+// Library scan for the Libraries page: one entry per enabled library plugin.
+Ext.scan = () => Promise.all(Ext.plugins.filter(p => p.manifest && pluginEnabled(p)).map(async p => {
+  const base = { id: p.id, name: p.manifest.name, platform: p.manifest.platform || p.id, games: [] };
+  const blocked = pluginBlocked(p);
+  if (blocked) return { ...base, unsupported: blocked };
+  try {
+    const raw = await runPlugin(p, 'scan');
+    const games = (Array.isArray(raw) ? raw : []).filter(g => str(g?.name) && str(g?.path)).slice(0, 5000).map(g => ({
+      name: str(g.name, 200), path: str(g.path, 2000), platform: str(g.platform, 30) || base.platform,
+      steamAppId: /^\d+$/.test(String(g.steamAppId ?? '')) ? String(g.steamAppId) : undefined,
+    }));
+    return { ...base, games: games.sort((a, b) => a.name.localeCompare(b.name)) };
+  } catch (e) {
+    return { ...base, error: String(e?.message || e) };
+  }
+}));
+
+// Owned games for the Not installed tab, as store items. Steam entries carry only an app id; Steam's store fills in the rest.
+Ext.owned = async () => {
+  const results = await Promise.all(activePlugins().map(p => runPlugin(p, 'owned').then(r => ({ p, r }), () => ({ p, r: [] }))));
+  const steamIds = new Map(), items = [];
+  for (const { p, r } of results) {
+    for (const g of (Array.isArray(r) ? r : []).slice(0, 10000)) {
+      const service = str(g?.platform, 30) || p.manifest.platform || p.id;
+      const appId = /^\d+$/.test(String(g?.steamAppId ?? '')) ? String(g.steamAppId) : null;
+      if (appId && !str(g.name)) { steamIds.set(appId, steamIds.get(appId) || !!g.installed); continue; }
+      const name = str(g?.name, 200);
+      if (!name) continue;
+      const image = httpsOnly(g.image);
+      items.push({
+        key: `${service}:${str(g.id, 200) || LW.norm(name)}`, service, name, image, hero: image, steamAppId: appId || undefined,
+        url: httpsOnly(g.url) || LW.storeUrl({ name, platform: service }) || '', description: str(g.description, 4000), meta: { developer: str(g.developer, 200) || undefined },
+        owned: true, installed: !!g.installed,
+      });
+    }
+  }
+  const steam = (await api.steamItems([...steamIds.keys()])).filter(g => !LW.isSteamTool(g.name))
+    .map(g => ({ ...g, owned: true, installed: steamIds.get(g.steamAppId) }));
+  const seen = new Set();
+  return [...steam, ...items].filter(g => !seen.has(g.key) && seen.add(g.key));
+};
+
+/* ---------- themes ---------- */
+let themeVars = [];
+const currentTheme = () => Ext.themes.find(x => x.id === S.settings.theme) || Ext.themes.find(x => x.id === 'dark') || { theme: {} };
+
+function applyTheme() {
+  const root = document.documentElement, main = $('main');
+  const st = LW.themeStyle(currentTheme().theme);
+  for (const k of themeVars) root.style.removeProperty(k);
+  themeVars = Object.keys(st.vars);
+  for (const [k, v] of Object.entries(st.vars)) root.style.setProperty(k, v);
+  Object.assign(root.dataset, st.attrs);
+  root.style.colorScheme = st.scheme;
+  Object.assign(main.style, { gridTemplateAreas: st.grid.areas, gridTemplateColumns: st.grid.columns, gridTemplateRows: st.grid.rows });
+  ($('#theme-css') || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'theme-css' }))).textContent = st.css;
+  // A custom accent from Settings wins over the theme's.
+  if (S.settings.accent) applyAccent(S.settings.accent);
+}
+
+function setTheme(id) {
+  S.settings.theme = id;
+  delete S.settings.accent;
+  document.documentElement.style.removeProperty('--accent');
+  applyTheme(); save(); render();
+}
+
+/* ---------- galleries ---------- */
+const galleries = () => S.settings.galleries ??= [DEFAULT_GALLERY];
+
+async function loadGallery(url, force) {
+  if (Ext.galleries[url] && !force) return;
+  Ext.galleries[url] = { loading: true };
+  const base = LW.galleryBase(url);
+  try {
+    if (!base) throw new Error(xt('badGallery'));
+    const g = await api.getJSON(`${base}gallery.json`);
+    const entries = (list, kind) => (Array.isArray(list) ? list : []).filter(e => ID_RE.test(e?.id || '') && /^[\w./-]+$/.test(e.path || '') && !e.path.includes('..'))
+      .map(e => ({ ...e, kind, name: str(e.name) || e.id }));
+    Ext.galleries[url] = { base, name: str(g.name) || url, description: str(g.description, 1000), plugins: entries(g.plugins, 'plugin'), themes: entries(g.themes, 'theme') };
+  } catch (e) {
+    Ext.galleries[url] = { error: String(e?.message || e) };
+  }
+  if (S.mode === 'plugins') renderPanel();
+}
+
+async function install(url, kind, id) {
+  const g = Ext.galleries[url], e = g?.[kind + 's']?.find(x => x.id === id);
+  if (!e) return;
+  try {
+    if (kind === 'plugin') {
+      const manifest = JSON.parse(await api.getText(`${g.base}${e.path}/plugin.json`));
+      const err = manifestError(manifest) || (manifest.id !== id ? `the gallery lists "${id}" but plugin.json says "${manifest.id}"` : '');
+      if (err) throw new Error(err);
+      const code = await api.getText(`${g.base}${e.path}/${manifest.entry}`);
+      await api.user.write('plugins', `${id}/${manifest.entry}`, code);
+      await api.user.write('plugins', `${id}/plugin.json`, JSON.stringify(manifest, null, 2));
+      pluginState(id).enabled = true;
+      await loadPlugins();
+      invalidateScans();
+    } else {
+      const theme = JSON.parse(await api.getText(`${g.base}${e.path}`));
+      const err = themeError(theme) || (theme.id !== id ? `the gallery lists "${id}" but the file says "${theme.id}"` : '');
+      if (err) throw new Error(err);
+      await api.user.write('themes', `${id}.json`, JSON.stringify(theme, null, 2));
+      await loadThemes();
+      if (S.settings.theme === id) applyTheme();
+    }
+    save(); flash(esc(xt('installedMsg', e.name)));
+  } catch (x) {
+    flash(esc(xt('galleryError', x?.message || x)), true);
+  }
+  renderPanel();
+}
+
+// Results from plugins are cached per session; a plugin change means scanning again.
+function invalidateScans() { S.scan = null; S.store.owned = null; }
+
+/* ---------- editor ---------- */
+const NEW_PLUGIN_CODE = `// A library plugin for lwnchr. See the default gallery's README for the full API.
+/* global lwnchr */
+
+lwnchr.register({
+  // Installed games: [{ name, path, platform?, steamAppId? }]. path is a program, file or URI (steam://, heroic://…).
+  async scan(ctx) {
+    const dir = ctx.config.folder;
+    if (!dir) return [];
+    return (await ctx.fs.list(dir)).map(f => ({ name: f.replace(/\\.[^.]+$/, ''), path: ctx.join(dir, f), platform: 'local' }));
+  },
+});
+`;
+
+const uniqueId = base => { let id = base, n = 2; while (Ext.plugins.some(p => p.id === id) || Ext.themes.some(x => x.id === id)) id = `${base}-${n++}`; return id; };
+
+async function openEditor(kind, id, copy) {
+  let files;
+  if (kind === 'plugin') {
+    const p = Ext.plugins.find(x => x.id === id);
+    if (p?.manifest) {
+      const manifest = copy ? { ...p.manifest, id: uniqueId(`${p.id}-copy`), name: `${p.manifest.name} (copy)` } : p.manifest;
+      files = [['plugin.json', JSON.stringify(manifest, null, 2)], [manifest.entry, await pluginCode(p)]];
+    } else {
+      const manifest = {
+        id: uniqueId('my-plugin'), name: 'My plugin', version: '0.1.0', author: '', description: 'Lists the files in a folder as games.', license: 'MIT', repository: '',
+        type: 'library', platform: 'local', platforms: ['linux', 'windows', 'macos'], entry: 'main.js', permissions: ['fs'], hosts: [],
+        settings: [{ key: 'folder', label: 'Folder to scan', type: 'text', placeholder: '/path/to/games' }], minAppVersion: '1.0.0',
+      };
+      files = [['plugin.json', JSON.stringify(manifest, null, 2)], ['main.js', NEW_PLUGIN_CODE]];
+      copy = true;
+    }
+  } else {
+    const src = (Ext.themes.find(x => x.id === id) || currentTheme()).theme;
+    const theme = copy ? { ...src, id: uniqueId('my-theme'), name: `${src.name || 'Theme'} (copy)`, author: '', repository: '' } : src;
+    files = [[`${theme.id}.json`, JSON.stringify(theme, null, 2)]];
+  }
+  Ext.ui.edit = { kind, id: copy ? null : id, files: files.map(([name, text]) => ({ name, text })), error: '' };
+  renderPanel();
+}
+
+async function saveEditor() {
+  const ed = Ext.ui.edit;
+  try {
+    const data = JSON.parse(ed.files[0].text);
+    const err = ed.kind === 'plugin' ? manifestError(data) : themeError(data);
+    if (err) throw new Error(err);
+    if (ed.id && data.id !== ed.id) throw new Error(xt('idChanged'));
+    const builtin = (ed.kind === 'plugin' ? Ext.plugins : Ext.themes).find(x => x.id === data.id);
+    if (!ed.id && builtin) throw new Error(xt('idTaken', data.id));
+    if (ed.kind === 'plugin') {
+      // The code file follows the manifest's entry name.
+      await api.user.write('plugins', `${data.id}/${data.entry}`, ed.files[1].text);
+      await api.user.write('plugins', `${data.id}/plugin.json`, JSON.stringify(data, null, 2));
+      await loadPlugins();
+      invalidateScans();
+    } else {
+      await api.user.write('themes', `${data.id}.json`, JSON.stringify(data, null, 2));
+      await loadThemes();
+      if ((S.settings.theme || 'dark') === data.id) applyTheme();
+    }
+    Ext.ui.edit = null;
+    flash(esc(xt('saved', data.name)));
+  } catch (e) {
+    ed.error = String(e?.message || e);
+  }
+  renderPanel();
+}
+
+async function removeItem(kind, id) {
+  const list = kind === 'plugin' ? Ext.plugins : Ext.themes;
+  const rec = list.find(x => x.id === id);
+  if (!rec || rec.source !== 'user') return;
+  await api.user.remove(kind === 'plugin' ? 'plugins' : 'themes', kind === 'plugin' ? id : `${id}.json`);
+  if (kind === 'plugin') { await loadPlugins(); invalidateScans(); }
+  else { await loadThemes(); if (!Ext.themes.some(x => x.id === S.settings.theme)) S.settings.theme = 'dark'; applyTheme(); }
+  save(); flash(esc(xt('removed', rec.manifest?.name || rec.theme?.name || id))); renderPanel();
+}
+
+/* ---------- page ---------- */
+const metaLine = (m, extra = '') => `<div class="ext-meta">${[
+  m.version && `v${esc(m.version)}`, m.author && esc(xt('by', m.author)), m.license && esc(m.license),
+  httpsOnly(m.repository) && `<a href="${esc(m.repository)}">${esc(xt('repository'))}</a>`, extra,
+].filter(Boolean).join(' · ')}</div>`;
+const permsLine = m => {
+  const p = m.permissions || [];
+  const parts = [p.includes('fs') && xt('permFs'), p.includes('registry') && xt('permRegistry'), p.includes('network') && xt('permNetwork', (m.hosts || []).join(', ') || '—')].filter(Boolean);
+  return `<div class="ext-perms">${svg('legal')}${esc(parts.length ? parts.join(' · ') : xt('noPerms'))}</div>`;
+};
+const galleryVersion = (kind, id) => Object.values(Ext.galleries).flatMap(g => g?.[kind + 's'] || []).find(e => e.id === id);
+
+function configForm(p) {
+  const cfg = pluginConfig(p);
+  return `<div class="form ext-config">${(p.manifest.settings || []).map(f => {
+    const key = str(f.key, 60), label = esc(str(f.label) || key), v = cfg[key];
+    const field = f.type === 'bool' ? `<input type="checkbox" class="switch" data-ext-cfg="${esc(key)}" ${v ? 'checked' : ''}>`
+      : f.type === 'select' ? `<select class="input" data-ext-cfg="${esc(key)}">${(f.options || []).map(o => `<option ${String(o) === String(v) ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`
+      : f.multiline ? `<textarea class="input mono" rows="3" data-ext-cfg="${esc(key)}" placeholder="${esc(str(f.placeholder))}">${esc(v)}</textarea>`
+      : `<input class="input" data-ext-cfg="${esc(key)}" value="${esc(v)}" placeholder="${esc(str(f.placeholder))}">`;
+    return `<label>${label}</label>${field}`;
+  }).join('')}</div><p class="note">${esc(xt('reloadNote'))}</p>`;
+}
+
+function pluginCard(p) {
+  const m = p.manifest || { name: p.id };
+  const on = pluginEnabled(p), blocked = pluginBlocked(p), open = Ext.ui.open === p.id;
+  const tag = p.source === 'builtin' ? xt('builtin') : p.overrides ? xt('overrides') : xt('userItem');
+  const newer = galleryVersion('plugin', p.id);
+  return `<div class="ext ${on && !blocked ? '' : 'off'}" data-ext-id="${esc(p.id)}">
+    <div class="ext-h">${platIcon(m.platform)}<b>${esc(m.name)}</b><span class="tag">${esc(tag)}</span>
+      <input type="checkbox" class="switch" data-ext-toggle="${esc(p.id)}" ${on ? 'checked' : ''} aria-label="${esc(m.name)}"></div>
+    ${m.description ? `<p class="ext-d">${esc(m.description)}</p>` : ''}
+    ${metaLine(m)}
+    ${p.manifest ? permsLine(m) : ''}
+    ${blocked ? `<p class="note ext-warn">${esc(blocked)}</p>` : ''}
+    <div class="ext-actions">
+      ${m.settings?.length ? `<button class="btn" data-act="ext-config" data-id="${esc(p.id)}" aria-expanded="${open}">${svg('settings')}${esc(xt('configure'))}</button>` : ''}
+      ${p.manifest ? `<button class="btn" data-act="ext-edit" data-kind="plugin" data-id="${esc(p.id)}">${svg('edit')}${esc(xt('edit'))}</button>
+        <button class="btn" data-act="ext-dup" data-kind="plugin" data-id="${esc(p.id)}">${svg('copy')}${esc(xt('duplicate'))}</button>` : ''}
+      ${newer && p.manifest && LW.isNewer(newer.version, m.version) ? `<button class="btn primary" data-act="ext-update" data-kind="plugin" data-id="${esc(p.id)}">${esc(xt('update', newer.version))}</button>` : ''}
+      ${p.source === 'user' ? `<button class="btn" data-act="ext-remove" data-kind="plugin" data-id="${esc(p.id)}">${svg('deleting')}${esc(p.overrides ? xt('reset') : xt('remove'))}</button>` : ''}
+    </div>
+    ${open && p.manifest ? configForm(p) : ''}
+  </div>`;
+}
+
+function themeCard(x) {
+  const th = x.theme, active = currentTheme().id === x.id;
+  const tag = x.source === 'builtin' ? xt('builtin') : x.overrides ? xt('overrides') : xt('userItem');
+  const c = th.colors || {};
+  const swatch = ['bg', 'panel', 'text', 'accent'].map(k => `<span style="background:${LW.themeStyle({ colors: { x: c[k] } }).vars['--x'] || 'transparent'}"></span>`).join('');
+  const newer = galleryVersion('theme', x.id);
+  return `<div class="ext ${active ? 'active' : ''}">
+    <div class="ext-h"><span class="swatch">${swatch}</span><b>${esc(th.name)}</b><span class="tag">${esc(tag)}</span>
+      ${active ? `<span class="tag on">${esc(xt('inUse'))}</span>` : `<button class="btn primary sm" data-act="ext-use" data-id="${esc(x.id)}">${esc(xt('use'))}</button>`}</div>
+    ${th.description ? `<p class="ext-d">${esc(th.description)}</p>` : ''}
+    ${metaLine(th)}
+    <div class="ext-actions">
+      <button class="btn" data-act="ext-edit" data-kind="theme" data-id="${esc(x.id)}">${svg('edit')}${esc(xt('edit'))}</button>
+      <button class="btn" data-act="ext-dup" data-kind="theme" data-id="${esc(x.id)}">${svg('copy')}${esc(xt('duplicate'))}</button>
+      ${newer && LW.isNewer(newer.version, th.version) ? `<button class="btn primary" data-act="ext-update" data-kind="theme" data-id="${esc(x.id)}">${esc(xt('update', newer.version))}</button>` : ''}
+      ${x.source === 'user' ? `<button class="btn" data-act="ext-remove" data-kind="theme" data-id="${esc(x.id)}">${svg('deleting')}${esc(x.overrides ? xt('reset') : xt('remove'))}</button>` : ''}
+    </div>
+  </div>`;
+}
+
+function galleryHtml(url) {
+  const g = Ext.galleries[url];
+  const head = `<div class="gal-h">${svg('github')}<a href="${esc(url)}">${esc(g?.name || url)}</a>
+    ${url === DEFAULT_GALLERY ? '' : `<button class="icon-btn" data-act="ext-gal-remove" data-url="${esc(url)}" title="${esc(xt('remove'))}" aria-label="${esc(xt('remove'))}">${svg('deleting')}</button>`}</div>`;
+  if (!g || g.loading) return `<div class="gal">${head}<p class="note">${esc(xt('loading'))}</p></div>`;
+  if (g.error) return `<div class="gal">${head}<p class="note ext-warn">${esc(xt('galleryError', g.error))}</p></div>`;
+  const items = [...g.plugins, ...g.themes];
+  const row = e => {
+    const mine = (e.kind === 'plugin' ? Ext.plugins : Ext.themes).find(x => x.id === e.id);
+    const have = mine?.manifest?.version || mine?.theme?.version;
+    // A built-in at the same version needs no install; a newer gallery copy installs over it.
+    const btn = !mine ? `<button class="btn primary sm" data-act="ext-install" data-url="${esc(url)}" data-kind="${e.kind}" data-id="${esc(e.id)}">${esc(xt('install'))}</button>`
+      : LW.isNewer(e.version, have) ? `<button class="btn primary sm" data-act="ext-install" data-url="${esc(url)}" data-kind="${e.kind}" data-id="${esc(e.id)}">${esc(xt('update', e.version))}</button>`
+      : `<span class="tag">${esc(xt(mine.source === 'builtin' ? 'builtin' : 'installed'))}</span>`;
+    return `<div class="ext">
+      <div class="ext-h">${e.kind === 'plugin' ? platIcon(e.platform) || svg('plugins') : svg('palette')}<b>${esc(e.name)}</b><span class="tag">${esc(xt(e.kind))}</span>${btn}</div>
+      ${e.description ? `<p class="ext-d">${esc(str(e.description, 600))}</p>` : ''}
+      ${metaLine(e)}
+      ${e.kind === 'plugin' && Array.isArray(e.permissions) ? permsLine(e) : ''}
+    </div>`;
+  };
+  return `<div class="gal">${head}${g.description ? `<p class="note">${esc(g.description)}</p>` : ''}${items.length ? items.map(row).join('') : `<p class="note">${esc(xt('galleryEmpty'))}</p>`}</div>`;
+}
+
+function editorHtml(ed) {
+  const name = ed.id ? (ed.kind === 'plugin' ? Ext.plugins.find(p => p.id === ed.id)?.manifest?.name : Ext.themes.find(x => x.id === ed.id)?.theme?.name) || ed.id
+    : xt(ed.kind === 'plugin' ? 'newPlugin' : 'newTheme');
+  return `<div class="card page">${pageHead(ed.id ? xt('editTitle', name) : name)}
+    ${ed.files.map((f, i) => `<label class="code-l" for="ext-f${i}">${esc(f.name)}</label>
+      <textarea class="input mono code" id="ext-f${i}" data-ext-file="${i}" spellcheck="false" autocomplete="off">${esc(f.text)}</textarea>`).join('')}
+    ${ed.error ? `<p class="note ext-warn">${esc(ed.error)}</p>` : ''}
+    <div class="actions"><button class="btn" data-act="ext-edit-cancel">${esc(xt('cancel'))}</button><button class="btn primary" data-act="ext-edit-save">${esc(xt('save'))}</button></div>
+  </div>`;
+}
+
+function pluginsPage() {
+  if (Ext.ui.edit) return editorHtml(Ext.ui.edit);
+  const tab = Ext.ui.tab;
+  if (tab === 'gallery') galleries().forEach(u => loadGallery(u));
+  const tabs = ['plugins', 'themes', 'gallery'].map(k =>
+    `<button class="tab ${tab === k ? 'on' : ''}" role="tab" aria-selected="${tab === k}" data-act="ext-tab" data-tab="${k}">${esc(xt(k))}</button>`).join('');
+  const body = tab === 'plugins' ? `<p class="note">${esc(xt('sandboxNote'))}</p>${Ext.plugins.map(pluginCard).join('')}
+      <div class="field"><button class="btn" data-act="ext-new" data-kind="plugin">${svg('new')}${esc(xt('newPlugin'))}</button></div>`
+    : tab === 'themes' ? `<p class="note">${esc(xt('themeNote'))}</p>${Ext.themes.map(themeCard).join('')}
+      <div class="field"><button class="btn" data-act="ext-new" data-kind="theme">${svg('new')}${esc(xt('newTheme'))}</button></div>`
+    : `<h3>${esc(xt('galleries'))}</h3>
+      <div class="field"><input class="input" id="ext-gal-url" placeholder="${esc(xt('galleryPh'))}" aria-label="${esc(xt('galleries'))}">
+        <button class="btn" data-act="ext-gal-add">${svg('new')}${esc(xt('addGallery'))}</button></div>
+      <p class="note" id="ext-gal-note">${esc(xt('galleryNote'))}</p>
+      ${galleries().map(galleryHtml).join('')}`;
+  return `<div class="card page ext-page">${pageHead(xt('title'))}<div class="tabs" role="tablist">${tabs}</div>${body}</div>`;
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act^="ext-"]');
+  if (!b) return;
+  const { act, id, kind, url } = b.dataset;
+  switch (act) {
+    case 'ext-tab': Ext.ui.tab = b.dataset.tab; return renderPanel();
+    case 'ext-config': Ext.ui.open = Ext.ui.open === id ? null : id; return renderPanel();
+    case 'ext-edit': return openEditor(kind, id, false);
+    case 'ext-dup': return openEditor(kind, id, true);
+    case 'ext-new': return openEditor(kind, null, true);
+    case 'ext-edit-cancel': Ext.ui.edit = null; return renderPanel();
+    case 'ext-edit-save': return saveEditor();
+    case 'ext-remove': return removeItem(kind, id);
+    case 'ext-use': return setTheme(id);
+    case 'ext-install': return install(url, kind, id);
+    case 'ext-update': {
+      const src = Object.keys(Ext.galleries).find(u => Ext.galleries[u]?.[kind + 's']?.some(x => x.id === id));
+      return src && install(src, kind, id);
+    }
+    case 'ext-gal-add': {
+      const v = $('#ext-gal-url').value.trim();
+      if (!LW.galleryBase(v)) { $('#ext-gal-url').classList.add('bad'); $('#ext-gal-note').textContent = xt('badGallery'); return; }
+      if (!galleries().includes(v)) galleries().push(v);
+      save(); renderPanel(); return loadGallery(v, true);
+    }
+    case 'ext-gal-remove': S.settings.galleries = galleries().filter(u => u !== url); delete Ext.galleries[url]; save(); return renderPanel();
+  }
+});
+
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.dataset.extFile && Ext.ui.edit) Ext.ui.edit.files[+el.dataset.extFile].text = el.value;
+  if (el.id === 'ext-gal-url') el.classList.remove('bad');
+  if (el.dataset.extCfg) {
+    const id = el.closest('[data-ext-id]').dataset.extId, st = pluginState(id);
+    (st.config ??= {})[el.dataset.extCfg] = el.type === 'checkbox' ? el.checked : el.value;
+    invalidateScans(); saveSoon();
+  }
+});
+
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.dataset.extToggle) { pluginState(el.dataset.extToggle).enabled = el.checked; invalidateScans(); save(); renderPanel(); }
+  if (el.id === 's-theme') setTheme(el.value);
+});
+
+document.addEventListener('keydown', e => {
+  // Escape hatch for a theme that makes the window unusable.
+  if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'd') { e.preventDefault(); setTheme('dark'); }
+  // Tab inserts two spaces in the code editor instead of leaving it.
+  if (e.key === 'Tab' && e.target.dataset?.extFile && !e.shiftKey) {
+    e.preventDefault();
+    const el = e.target, at = el.selectionStart;
+    el.setRangeText('  ', at, el.selectionEnd, 'end');
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+});
+
+Ext.init = async () => {
+  await Promise.all([loadPlugins().catch(() => {}), loadThemes().catch(() => {})]);
+  applyTheme();
+};

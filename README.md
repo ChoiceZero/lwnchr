@@ -23,7 +23,7 @@
   - **About:** description, developer, publisher, release date, genres.
   - **Stats:** playtime, launch count, last played, live Steam player count, Metacritic score, and a 14-day playtime chart.
   - **Price:** current price, lowest price ever, price history and prices by store, for Steam titles.
-- **Platform libraries:** scan for installed games from Steam, Epic, GOG, Xbox (Windows) and Heroic, and import them in one go. A sidebar filters your list by platform.
+- **Platform libraries:** scan for installed games from Steam, Epic, GOG, Xbox (Windows) and Heroic, and import them in one go. A sidebar filters your list by platform. Each platform is a plugin, so you can add more.
 - **Not installed:** an app-store view of the games you own but haven't installed. It covers Steam on this computer, plus Epic and GOG through Heroic. It has a trending banner, search, a store filter and a grid. Click a game to open its store page, or the **ⓘ** button for details in the side panel.
 - **Explore:** the same store view for trending and most-played games, whether you own them or not. It uses Steam's weekly top sellers and most-played charts, GOG's catalog and Epic's free games. Search reaches the whole Steam and GOG stores, and games you own are marked.
 - **Emulators:** set up emulator profiles (RetroArch, Dolphin, PCSX2, DuckStation, RPCS3, Ryujinx, Cemu and more), then launch ROMs with them.
@@ -33,6 +33,8 @@
 - **List or grid, grouped your way:** switch views, tag games into collections (Favorites, Co-op…), and group by platform or collection.
 - **Store pages one click away:** open any game on Steam, Epic, GOG or the Microsoft Store.
 - **Launch countdown:** a 3-second countdown runs before each launch. Press <kbd>Esc</kbd> to cancel it.
+- **Themes:** JSON files set colors, fonts, corners and the whole layout: sidebar, details panel and toolbar placement, and list density. Three themes are included: Dark, Light and Studio.
+- **Plugins:** library scanners are sandboxed JavaScript plugins. See, configure, edit, turn on and off, or write your own on the **Plugins and themes** page, and install more from plugin galleries.
 - **Make it yours:** set any accent color, and switch between English and Spanish.
 - **Private by design:** no account, no telemetry, and your library stays on your computer.
 
@@ -78,7 +80,7 @@ Press <kbd>N</kbd> or **+** to add a shortcut. Give it a name and a path. If you
 
 ### Platform libraries
 
-Click **Scan libraries** in the sidebar. lwnchr looks in these places:
+Click **Scan libraries** in the sidebar. Each enabled library plugin looks in these places:
 
 | Platform | Where it looks |
 | --- | --- |
@@ -87,7 +89,7 @@ Click **Scan libraries** in the sidebar. lwnchr looks in these places:
 | GOG | GOG Galaxy registry entries (Windows), and Heroic's GOG install list. |
 | Xbox | PC Game Pass and Microsoft Store games that use the Xbox app (Windows only). |
 
-Tick the games you want and press **Import**. Artwork is fetched for each one.
+Tick the games you want and press **Import**. Artwork is fetched for each one. Use a plugin's **Configure** button to add folders it should also search.
 
 ### Emulators
 
@@ -116,6 +118,16 @@ Choose a default in **Settings → Compatibility**, or override it in a shortcut
 
 Pick a profile wherever you pick a compatibility tool. **Duplicate** makes a variant of an existing profile. If [`umu-run`](https://github.com/Open-Wine-Components/umu-launcher) is installed, it runs Proton with the Steam runtime. Otherwise lwnchr calls `proton run` directly.
 
+### Themes and plugins
+
+Open **Plugins and themes** from the puzzle-piece button in the toolbar.
+
+- **Plugins:** turn plugins on or off, change their settings with **Configure**, or open their code with **Edit**. Editing a built-in plugin saves your own copy, and **Reset to built-in** removes it. **New plugin** starts from a template.
+- **Themes:** pick a theme, or **Duplicate** one and edit its JSON. A theme can move the sidebar to the right or hide it, put the details panel on the left or along the bottom, move the toolbar to the bottom, and make lists compact. If a theme breaks the window, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> to go back to Dark.
+- **Gallery:** browse and install from plugin galleries. The [default gallery](https://github.com/ChoiceZero/lwnchr-plugins) is listed out of the box. Paste a GitHub repository link to add another one.
+
+Every plugin and theme states its version, author, description, license and repository. Plugins run in a sandboxed frame that can't reach lwnchr's window, storage or the network. They can only make the requests their card lists: read files, read the Windows registry, or fetch JSON from named hosts. The theme and plugin formats and the plugin API are documented in the [default gallery's README](https://github.com/ChoiceZero/lwnchr-plugins#readme). Your plugins and themes are saved next to `library.json`, in `plugins/` and `themes/`.
+
 The in-app **Help** page (the **?** button) covers troubleshooting.
 
 **Good to know**
@@ -137,9 +149,10 @@ lwnchr has no account, analytics or telemetry. To fetch artwork and stats, it se
 - [CheapShark](https://www.cheapshark.com/): prices by store and the lowest recorded price.
 - [GOG catalog](https://www.gog.com/): trending, bestselling and search results for **Explore**.
 - [Epic Games Store](https://store.epicgames.com/): the week's free games for **Explore**.
+- [Wikipedia](https://www.wikipedia.org/): descriptions (CC BY-SA 4.0) and images. Each image keeps its own license.
+- [GitHub](https://github.com/) (`raw.githubusercontent.com`): plugin galleries, when you open the **Gallery** tab or install from it.
 
 **Not installed** reads only local files: Steam's library cache and `localconfig.vdf`, and Heroic's Epic and GOG library caches. Steam has no offline list of owned games, so the Steam list can include free games you've played and miss games you never opened on this computer. **Explore** searches send your search text to Steam and GOG.
-- [Wikipedia](https://www.wikipedia.org/): descriptions (CC BY-SA 4.0) and images. Each image keeps its own license.
 
 ## Build from source
 

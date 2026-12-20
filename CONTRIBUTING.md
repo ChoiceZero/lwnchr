@@ -25,7 +25,11 @@ XDG_DATA_HOME=/tmp/lwnchr-dev npm run dev
 | `src-tauri/src/lib.rs` | Rust side: saving the library, file and registry reads, launching programs and tracking when they exit |
 | `src-tauri/tauri.conf.json` | Window, security policy and installer settings |
 | `src-tauri/capabilities/default.json` | What the page may call, including the only hosts it may fetch from |
-| `src/api.js` | The `window.api` bridge: network fetches, library scans (Steam, Epic, GOG, Xbox, Heroic), Wine/Proton detection |
+| `src/api.js` | The `window.api` bridge: network fetches, file and registry reads for plugins, user plugin and theme files, Wine/Proton detection |
+| `src/extensions.js` | Plugins and themes: loading, the plugin sandbox and its permission checks, galleries, and the Plugins and themes page |
+| `src/plugin-host.html`, `src/plugin-host.js` | The sandboxed frame each plugin hook runs in |
+| `src/plugins/` | Built-in library plugins (Steam, Epic, GOG, Xbox), listed in `index.json`. Keep them in sync with [lwnchr-plugins](https://github.com/ChoiceZero/lwnchr-plugins). |
+| `src/themes/` | Built-in themes (Dark, Light, Studio), listed in `index.json` |
 | `src/index.html`, `src/style.css` | Page shell and styles |
 | `src/app.js` | Library list, side panel, charts, editor, settings, translated UI strings |
 | `src/pages.js` | About, Help, Legal, Setup, Changelog and Report a bug pages, plus their text |

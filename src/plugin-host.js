@@ -1,0 +1,67 @@
+'use strict';
+/* global LW */
+// Runs inside the sandboxed plugin frame. The plugin's code calls lwnchr.register({ scan, owned, ... });
+// the host page sends { t: 'run', hook, code, ctx } and gets { t: 'done', value | error } back.
+// ctx.fs, ctx.reg, ctx.windows and ctx.fetchJSON are requests to the host, which checks the plugin's permissions.
+
+let plugin = null, lastError = '', seq = 0;
+const pending = new Map();
+const send = m => parent.postMessage(m, '*');
+const call = (fn, args) => new Promise((resolve, reject) => {
+  const id = ++seq;
+  pending.set(id, { resolve, reject });
+  send({ t: 'call', id, fn, args });
+});
+
+window.lwnchr = { register: p => { plugin = p; } };
+addEventListener('error', e => { lastError = e.message; });
+
+function load(code) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+    s.onload = resolve;
+    s.onerror = () => reject(new Error('The plugin code could not be loaded'));
+    document.head.appendChild(s);
+  });
+}
+
+function makeCtx(c) {
+  const sep = c.platform === 'windows' ? '\\' : '/';
+  return {
+    ...c,
+    join: (...parts) => parts.filter(Boolean).join(sep).replace(/([^:])[\\/]{2,}/g, '$1' + sep),
+    lines: text => String(text ?? '').split(/\r?\n/).map(s => s.trim()).filter(Boolean),
+    fs: {
+      read: path => call('fs.read', [path]),
+      list: path => call('fs.list', [path]),
+      exists: path => call('fs.exists', [path]),
+      readJSON: async path => { try { return JSON.parse(await call('fs.read', [path])); } catch { return null; } },
+    },
+    reg: (...args) => call('reg', args),
+    windows: { query: kind => call('win', [kind]) },
+    fetchJSON: url => call('fetch', [url]),
+  };
+}
+
+addEventListener('message', async e => {
+  if (e.source !== parent) return;
+  const m = e.data || {};
+  if (m.t === 'reply') {
+    const p = pending.get(m.id);
+    pending.delete(m.id);
+    if (p) m.error ? p.reject(new Error(m.error)) : p.resolve(m.value);
+    return;
+  }
+  if (m.t !== 'run') return;
+  try {
+    await load(m.code);
+    if (!plugin) throw new Error(lastError || 'The plugin did not call lwnchr.register()');
+    const fn = plugin[m.hook];
+    send({ t: 'done', value: typeof fn === 'function' ? await fn.call(plugin, makeCtx(m.ctx)) : null });
+  } catch (err) {
+    send({ t: 'done', error: String(err?.message || err) });
+  }
+});
+
+send({ t: 'ready' });

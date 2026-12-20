@@ -3,7 +3,7 @@
 
 const STR = {
   en: {
-    add: 'New shortcut', del: 'Delete mode', settings: 'Settings', close: 'Close', help: 'Help', aboutApp: 'About lwnchr',
+    add: 'New shortcut', del: 'Delete mode', settings: 'Settings', close: 'Close', help: 'Help', aboutApp: 'About lwnchr', plugins: 'Plugins and themes', theme: 'Theme', manage: 'Manage',
     launching: 'Launching {0} in {1}', escCancel: 'Esc to cancel', launched: 'Launched {0}', launchFail: "Couldn't launch: {0}",
     about: 'About', stats: 'Stats', price: 'Price', edit: 'Edit', noDesc: 'No description yet.',
     name: 'Name', path: 'Path or URI', browse: 'Browse', artwork: 'Artwork', artPath: 'Image', fetch: 'Fetch',
@@ -18,8 +18,8 @@ const STR = {
     accent: 'Accent color', apply: 'Apply', language: 'Language', version: 'Version', build: 'Build',
     untracked: 'URI launches are counted, but playtime is not tracked.', retail: 'retail',
     libraries: 'Libraries', all: 'All games', scanLibs: 'Scan libraries', platformLibs: 'Platform libraries', rescan: 'Scan again',
-    scanning: 'Looking for installed games…', noneFound: 'No installed games found.', winOnly: 'Windows only.', added: 'Added',
-    selectAll: 'Select all', importN: 'Import {0}', importing: 'Imported {0}. Fetching artwork…', libNote: 'Finds games installed by Steam, the Epic Games Launcher, GOG Galaxy, the Xbox app and Heroic.',
+    scanning: 'Looking for installed games…', noneFound: 'No installed games found.', winOnly: 'Not available on this system.', added: 'Added',
+    selectAll: 'Select all', importN: 'Import {0}', importing: 'Imported {0}. Fetching artwork…', libNote: 'Each enabled library plugin looks for installed games. Manage them in Plugins and themes.',
     emulators: 'Emulators', addEmulator: 'Add', emuName: 'Name', emuPath: 'Emulator executable', argsHint: '{rom} is replaced by the shortcut\'s path. Keep it in quotes.',
     remove: 'Remove', runWith: 'Run with', direct: 'Directly', emuMissing: 'its emulator was removed',
     compat: 'Compatibility', compatDefault: 'Default for Windows programs', native: 'Native', useDefault: 'Default ({0})',
@@ -45,7 +45,7 @@ const STR = {
     plat: { steam: 'Steam', epic: 'Epic', gog: 'GOG', xbox: 'Xbox', emulator: 'Emulator', link: 'Link', local: 'Local' },
   },
   es: {
-    add: 'Nuevo acceso', del: 'Modo borrar', settings: 'Ajustes', close: 'Cerrar', help: 'Ayuda', aboutApp: 'Acerca de lwnchr',
+    add: 'Nuevo acceso', del: 'Modo borrar', settings: 'Ajustes', close: 'Cerrar', help: 'Ayuda', aboutApp: 'Acerca de lwnchr', plugins: 'Plugins y temas', theme: 'Tema', manage: 'Gestionar',
     launching: 'Iniciando {0} en {1}', escCancel: 'Esc para cancelar', launched: '{0} iniciado', launchFail: 'No se pudo iniciar: {0}',
     about: 'Info', stats: 'Estadísticas', price: 'Precio', edit: 'Editar', noDesc: 'Sin descripción.',
     name: 'Nombre', path: 'Ruta o URI', browse: 'Buscar', artwork: 'Imagen', artPath: 'Imagen', fetch: 'Obtener',
@@ -60,8 +60,8 @@ const STR = {
     accent: 'Color de acento', apply: 'Aplicar', language: 'Idioma', version: 'Versión', build: 'Build',
     untracked: 'Los inicios por URI se cuentan, pero no el tiempo jugado.', retail: 'PVP',
     libraries: 'Bibliotecas', all: 'Todos los juegos', scanLibs: 'Buscar bibliotecas', platformLibs: 'Bibliotecas de plataformas', rescan: 'Buscar de nuevo',
-    scanning: 'Buscando juegos instalados…', noneFound: 'No se encontraron juegos instalados.', winOnly: 'Solo en Windows.', added: 'Añadido',
-    selectAll: 'Seleccionar todo', importN: 'Importar {0}', importing: '{0} importados. Obteniendo imágenes…', libNote: 'Encuentra juegos instalados con Steam, Epic Games Launcher, GOG Galaxy, la app de Xbox y Heroic.',
+    scanning: 'Buscando juegos instalados…', noneFound: 'No se encontraron juegos instalados.', winOnly: 'No disponible en este sistema.', added: 'Añadido',
+    selectAll: 'Seleccionar todo', importN: 'Importar {0}', importing: '{0} importados. Obteniendo imágenes…', libNote: 'Cada plugin de biblioteca activo busca juegos instalados. Gestiónalos en Plugins y temas.',
     emulators: 'Emuladores', addEmulator: 'Añadir', emuName: 'Nombre', emuPath: 'Ejecutable del emulador', argsHint: '{rom} se sustituye por la ruta del acceso. Mantenlo entre comillas.',
     remove: 'Quitar', runWith: 'Ejecutar con', direct: 'Directamente', emuMissing: 'su emulador fue eliminado',
     compat: 'Compatibilidad', compatDefault: 'Por defecto para programas de Windows', native: 'Nativo', useDefault: 'Por defecto ({0})',
@@ -114,6 +114,8 @@ const ICON = {
   about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>',
   legal: '<path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/>',
   github: '<path d="M9 19c-4 1.5-4-2-6-2.5M15 21v-3.5a3 3 0 0 0-.9-2.4c3-.3 6-1.4 6-6.6a5 5 0 0 0-1.4-3.6 4.7 4.7 0 0 0-.1-3.5s-1.1-.3-3.6 1.4a12.4 12.4 0 0 0-6.5 0C6 1.1 4.9 1.4 4.9 1.4a4.7 4.7 0 0 0-.1 3.5A5 5 0 0 0 3.4 8.5c0 5.2 3 6.3 6 6.6a3 3 0 0 0-.9 2.4V21"/>',
+  plugins: '<path d="M9 4a2 2 0 0 1 4 0v2h4v4h2a2 2 0 0 1 0 4h-2v5H5v-5h2a2 2 0 0 0 0-4H5V6h4z"/>',
+  palette: '<path d="M12 3a9 9 0 0 0 0 18c1 0 1.5-.7 1.5-1.5 0-1-.8-1.4-.8-2.3 0-.9.7-1.7 1.7-1.7H17a4 4 0 0 0 4-4c0-4.7-4-8.5-9-8.5z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7.5" r="1"/><circle cx="15" cy="8" r="1"/>',
   trend: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
   coffee: '<path d="M5 8h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2M11 3v2M14 3v2"/>',
@@ -135,7 +137,8 @@ const PROTON_FLAGS = [
   ['PROTON_FORCE_LARGE_ADDRESS_AWARE', '1', 'ppLaa'], ['PROTON_LOG', '1', 'ppLog'],
 ];
 const PLATS = ['steam', 'epic', 'gog', 'xbox', 'emulator', 'link', 'local'];
-const platLabel = p => (STR[S.settings.lang] || STR.en).plat[p] || p;
+// Platforms a plugin adds are labelled with the plugin's name.
+const platLabel = p => (STR[S.settings.lang] || STR.en).plat[p] || Ext.plugins.find(x => x.manifest?.platform === p)?.manifest.name || p;
 const emus = () => S.settings.emulators || [];
 const profiles = () => S.settings.protonProfiles || [];
 // A compatibility choice ('native', 'wine', 'proton:<dir>' or 'profile:<id>') as withCompat's input; null if the profile is gone.
@@ -205,7 +208,7 @@ function renderBar() {
     b.innerHTML = svg(a === 'fullscreen' && S.full ? 'unfullscreen' : a);
     if (a === 'fullscreen') b.dataset.i18nTitle = S.full ? 'exitFullscreen' : 'fullscreen';
     b.title = b.ariaLabel = t(b.dataset.i18nTitle);
-    b.classList.toggle('on', ['settings', 'help', 'about'].includes(a) ? S.mode === a : a === 'new' && S.mode === 'edit' && S.draft?.isNew);
+    b.classList.toggle('on', ['settings', 'help', 'about', 'plugins'].includes(a) ? S.mode === a : a === 'new' && S.mode === 'edit' && S.draft?.isNew);
     b.classList.toggle('danger', a === 'deleting' && S.deleting);
   });
   const c = S.countdown;
@@ -415,7 +418,9 @@ function editHtml(d) {
 }
 
 function settingsHtml() {
-  const a = S.settings.accent;
+  // The color picker needs #rrggbb; a theme may use any CSS color, so fall back to the default accent.
+  const live = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+  const a = S.settings.accent || (/^#[\da-f]{6}$/i.test(live) ? live : '#5e6ad2');
   const rgb = [1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16));
   return `<div class="card">
     <div class="card-head"><h2>${t('settings')}</h2></div>
@@ -427,6 +432,9 @@ function settingsHtml() {
       <label>RGB</label>
       <div class="field">${rgb.map((v, i) => `<input class="input num" type="number" min="0" max="255" data-rgb="${i}" value="${v}" aria-label="${'RGB'[i]}">`).join('')}</div>
       <hr>
+      <label for="s-theme">${t('theme')}</label>
+      <div class="field"><select class="input" id="s-theme">${Ext.themes.map(x => `<option value="${esc(x.id)}" ${x.id === currentTheme().id ? 'selected' : ''}>${esc(x.theme.name)}</option>`).join('')}</select>
+        <button class="btn" data-act="plugins">${svg('palette')}${t('manage')}</button></div>
       <label for="s-lang">${t('language')}</label>
       <select class="input" id="s-lang">${Object.keys(STR).map(l =>
         `<option value="${l}" ${l === S.settings.lang ? 'selected' : ''}>${new Intl.DisplayNames([l], { type: 'language' }).of(l)}</option>`).join('')}</select>
@@ -463,7 +471,7 @@ function settingsHtml() {
 
 function renderPanel() {
   const g = cur();
-  const page = { settings: settingsHtml, libraries: librariesPage, about: aboutPage, help: helpPage, legal: legalPage, setup: setupPage, bug: bugPage, changelog: changelogPage }[S.mode];
+  const page = { settings: settingsHtml, libraries: librariesPage, about: aboutPage, help: helpPage, legal: legalPage, setup: setupPage, plugins: pluginsPage, bug: bugPage, changelog: changelogPage }[S.mode];
   $('#panel').innerHTML = page ? page()
     : S.mode === 'store' ? storeInfoHtml(findStoreItem(S.store.sel))
     : S.mode === 'edit' ? editHtml(S.draft)
@@ -489,7 +497,7 @@ function renderTabs() {
 async function loadStore(which) {
   if (S.store[which] !== null) return;
   S.store[which] = 'loading';
-  try { S.store[which] = which === 'owned' ? await api.owned() : await api.trending(which); }
+  try { S.store[which] = which === 'owned' ? await Ext.owned() : await api.trending(which); }
   catch (e) { S.store[which] = { error: String(e?.message || e) }; }
   if (S.main !== 'library') renderStore();
 }
@@ -668,7 +676,7 @@ function renderSide() {
   const item = (id, label, n) => `<button class="side-item ${S.filter === id ? 'on' : ''}" data-act="filter" data-filter="${esc(id)}">${id === 'all' ? svg('gamepad') : id.startsWith('tag:') ? svg('tag') : platIcon(id)}<span>${esc(label)}</span><span class="n">${n}</span></button>`;
   $('#side').innerHTML = `<div class="side-h">${t('libraries')}</div>
     ${item('all', t('all'), S.games.length)}
-    ${PLATS.filter(p => counts[p]).map(p => item(p, platLabel(p), counts[p])).join('')}
+    ${[...PLATS, ...Object.keys(counts).filter(p => !PLATS.includes(p))].filter(p => counts[p]).map(p => item(p, platLabel(p), counts[p])).join('')}
     ${tags.length ? `<div class="side-h">${t('collections')}</div>` + tags.map(x => item('tag:' + x, x, S.games.filter(g => g.tags?.includes(x)).length)).join('') : ''}
     <button class="side-item add" data-act="add-exe">${svg('new')}<span>${t('addExe')}</span></button>
     <button class="side-item scan ${S.mode === 'libraries' ? 'on' : ''}" data-act="libraries">${svg('refresh')}<span>${t('scanLibs')}</span></button>`;
@@ -701,7 +709,7 @@ function profileHtml(p, i) {
 async function scanLibraries() {
   S.scan = { pending: true };
   if (S.mode === 'libraries') renderPanel();
-  S.scan = await api.scan();
+  S.scan = await Ext.scan();
   if (S.mode === 'libraries') renderPanel();
 }
 
@@ -712,9 +720,9 @@ function librariesPage() {
     const rows = lib.games.map((g, i) => have.has(g.path)
       ? `<label class="lib-row done"><input type="checkbox" checked disabled><span>${esc(g.name)}</span><span class="muted">${t('added')}</span></label>`
       : `<label class="lib-row"><input type="checkbox" name="imp" data-lib="${lib.id}" value="${i}"><span>${esc(g.name)}</span></label>`).join('');
-    return `<div class="lib"><div class="lib-h">${platIcon(lib.id)}<b>${esc(platLabel(lib.id))}</b><span class="muted">${lib.games.length}</span>
+    return `<div class="lib"><div class="lib-h">${platIcon(lib.platform) || svg('plugins')}<b>${esc(lib.name)}</b><span class="muted">${lib.games.length}</span>
         ${fresh > 1 ? `<button class="link-btn" data-act="lib-all" data-lib="${lib.id}">${t('selectAll')}</button>` : ''}</div>
-      ${rows || `<p class="note">${lib.unsupported ? t('winOnly') : esc(lib.error || t('noneFound'))}</p>`}</div>`;
+      ${rows || `<p class="note">${esc(lib.unsupported || lib.error || t('noneFound'))}</p>`}</div>`;
   }).join('');
   return `<div class="card">
     <div class="card-head"><h2>${t('platformLibs')}</h2>
@@ -899,7 +907,7 @@ document.addEventListener('click', async e => {
   switch (act) {
     case 'new': return S.mode === 'edit' && S.draft?.isNew ? select(S.sel) : startEdit();
     case 'deleting': S.deleting = !S.deleting && S.games.length > 0; return render();
-    case 'settings': case 'help': case 'about': S.mode = S.mode === act ? 'view' : act; S.draft = null; return render();
+    case 'settings': case 'help': case 'about': case 'plugins': S.mode = S.mode === act ? 'view' : act; S.draft = null; Ext.ui.edit = null; return render();
     case 'page': S.mode = b.dataset.page; return render();
     case 'bug-copy': {
       const r = bugReport();
@@ -1107,7 +1115,7 @@ document.addEventListener('mousemove', e => {
   const [data, info, compat] = await Promise.all([api.load(), api.info(), api.compat()]);
   Object.assign(S, { games: data.games, settings: data.settings, info, compat, sel: data.games[0]?.id ?? null });
   document.documentElement.lang = S.settings.lang;
-  applyAccent(S.settings.accent);
+  await Ext.init();
   // First run: show setup once; Settings can bring it back.
   if (!S.settings.setupDone && !S.games.length) { S.mode = 'setup'; S.settings.setupDone = true; save(); }
   render();

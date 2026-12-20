@@ -50,6 +50,8 @@ const PAGE = {
       <p>Click <b>Add program</b> in the sidebar, or drop files on the window, to add executables yourself. Switch between list and grid with the buttons above the list. Type collection names in a shortcut's <b>Collections</b> field (comma-separated) to group games. Collections then appear in the sidebar and in <b>Group by</b>.</p>
       <h3>Platform libraries</h3>
       <p>Click <b>Scan libraries</b> in the sidebar to find installed games from Steam, the Epic Games Launcher, GOG Galaxy, the Xbox app (Windows only) and Heroic. Tick the ones you want and press <b>Import</b>. The sidebar then filters your list by platform.</p>
+      <h3>Themes and plugins</h3>
+      <p>Open <b>Plugins and themes</b> from the puzzle-piece button. Each platform scan is a plugin you can turn off, configure or edit. Themes change colors and the layout. Install more from the <b>Gallery</b> tab. If a theme breaks the window, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> to go back to Dark.</p>
       <h3>Emulators</h3>
       <p>Add an emulator in <b>Settings → Emulators</b>. Pick a preset, browse to its executable, and adjust the arguments. <code>{rom}</code> is replaced by the shortcut's path. Then set a shortcut's path to the game file and choose the emulator under <b>Run with</b>. For Flatpak emulators, use <code>flatpak</code> as the executable and put <code>run &lt;app id&gt;</code> before the arguments.</p>
       <h3>Proton and Wine (Linux)</h3>
@@ -118,6 +120,8 @@ const PAGE = {
       <p>Pulsa <b>Añadir programa</b> en la barra lateral, o suelta archivos en la ventana, para añadir ejecutables tú mismo. Cambia entre lista y cuadrícula con los botones sobre la lista. Escribe nombres de colección en el campo <b>Colecciones</b> de un acceso (separados por comas) para agrupar juegos. Las colecciones aparecen en la barra lateral y en <b>Agrupar por</b>.</p>
       <h3>Bibliotecas de plataformas</h3>
       <p>Pulsa <b>Buscar bibliotecas</b> en la barra lateral para encontrar juegos instalados con Steam, Epic Games Launcher, GOG Galaxy, la app de Xbox (solo Windows) y Heroic. Marca los que quieras y pulsa <b>Importar</b>. La barra lateral filtra tu lista por plataforma.</p>
+      <h3>Temas y plugins</h3>
+      <p>Abre <b>Plugins y temas</b> con el botón de la pieza de puzle. Cada búsqueda de plataforma es un plugin que puedes desactivar, configurar o editar. Los temas cambian los colores y la disposición. Instala más desde la pestaña <b>Galería</b>. Si un tema rompe la ventana, pulsa <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>D</kbd> para volver al tema Dark.</p>
       <h3>Emuladores</h3>
       <p>Añade un emulador en <b>Ajustes → Emuladores</b>. Elige una plantilla, busca su ejecutable y ajusta los argumentos. <code>{rom}</code> se sustituye por la ruta del acceso. Luego pon como ruta del acceso el archivo del juego y elige el emulador en <b>Ejecutar con</b>. Para emuladores Flatpak, usa <code>flatpak</code> como ejecutable y pon <code>run &lt;id de la app&gt;</code> antes de los argumentos.</p>
       <h3>Proton y Wine (Linux)</h3>

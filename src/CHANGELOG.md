@@ -9,6 +9,8 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - **Explore** tab: trending and most-played games from Steam, GOG and Epic, owned or not. Search reaches the whole Steam and GOG stores.
 - Proton profiles: save a Proton or Wine build with switches, a wrapper, game arguments, a shared prefix and variables, then pick it as the default or for one shortcut.
 - macOS builds (universal .dmg). Steam, Epic and Heroic libraries are found on macOS, and playtime is tracked for .app bundles.
+- Themes: JSON files that set colors, fonts, corners and the layout (sidebar, details panel and toolbar placement, list density). Dark, Light and Studio are included. Press Ctrl+Shift+D to go back to Dark.
+- Plugins: Steam, Epic, GOG and Xbox scanning are now sandboxed library plugins. The new **Plugins and themes** page lets you turn them on or off, configure, edit and write plugins and themes, and install them from galleries such as [lwnchr-plugins](https://github.com/ChoiceZero/lwnchr-plugins).
 
 ### Fixed
 - Wine and Proton games now start in their own folder, not lwnchr's.

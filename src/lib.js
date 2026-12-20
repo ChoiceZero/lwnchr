@@ -160,6 +160,62 @@ function fitEncoded(text, max) {
   return s;
 }
 
+// A gallery link to the base URL its files are fetched from. Takes a GitHub repo (optionally /tree/<branch>) or a
+// raw.githubusercontent.com folder; anything else is null, because the app may only fetch from GitHub's raw host.
+function galleryBase(url) {
+  const s = String(url ?? '').trim();
+  const gh = s.match(/^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:\/tree\/([\w./-]+?))?\/?$/);
+  if (gh) return `https://raw.githubusercontent.com/${gh[1]}/${gh[2]}/${gh[3] || 'HEAD'}/`;
+  if (/^https:\/\/raw\.githubusercontent\.com\/[\w.-]+\/[\w.-]+\/[\w./-]+$/.test(s)) return s.replace(/\/?(gallery\.json)?$/, '/');
+  return null;
+}
+
+// Is version a newer than b? Compares dotted numbers; a pre-release suffix sorts before the release.
+function isNewer(a, b) {
+  const parse = v => String(v ?? '0').split('-');
+  const [ma, pa] = parse(a), [mb, pb] = parse(b);
+  const na = ma.split('.').map(n => +n || 0), nb = mb.split('.').map(n => +n || 0);
+  for (let i = 0; i < Math.max(na.length, nb.length); i++) if ((na[i] || 0) !== (nb[i] || 0)) return (na[i] || 0) > (nb[i] || 0);
+  return !pa && !!pb;
+}
+
+const LAYOUT = { sidebar: ['left', 'right', 'hidden'], panel: ['right', 'left', 'bottom'], toolbar: ['top', 'bottom'], density: ['comfortable', 'compact'] };
+const cssSafe = v => typeof v === 'string' && v.length < 300 && !/[;{}<>]|url\s*\(|expression|@import/i.test(v);
+
+// A theme JSON to what the page applies: CSS variables, layout attributes and the main grid.
+// Unknown or unsafe values fall back to the defaults, so a broken theme can't hide the panel or toolbar.
+// Raw css may only use data: URLs, so a theme can't load anything from the network.
+function themeStyle(theme) {
+  const t = theme && typeof theme === 'object' ? theme : {};
+  const vars = {};
+  for (const [k, v] of Object.entries(t.colors || {})) if (/^[a-z][a-z0-9-]{0,40}$/.test(k) && cssSafe(v)) vars[`--${k}`] = v;
+  if (cssSafe(t.font?.family)) vars['--font'] = t.font.family;
+  const px = (v, min, max) => Number.isFinite(+v) && v !== '' && v !== null ? `${Math.min(max, Math.max(min, +v))}px` : null;
+  const set = (k, v) => { if (v) vars[k] = v; };
+  set('--font-size', px(t.font?.size, 10, 18));
+  set('--radius', px(t.radius?.large, 0, 24));
+  set('--radius-sm', px(t.radius?.small, 0, 16));
+  const L = t.layout || {};
+  const attrs = Object.fromEntries(Object.entries(LAYOUT).map(([k, ok]) => [k, ok.includes(L[k]) ? L[k] : ok[0]]));
+  set('--side-w', px(L.sidebarWidth, 140, 320));
+  set('--panel-w', px(L.panelWidth, 320, 640));
+  set('--panel-h', px(L.panelHeight, 200, 520));
+  // Grid areas: the sidebar sits on its side, the panel beside or below the list.
+  const side = attrs.sidebar !== 'hidden';
+  let areas, columns, rows = 'minmax(0, 1fr)';
+  if (attrs.panel === 'bottom') {
+    const top = ['col'], bottom = ['panel'], cols = ['minmax(0, 1fr)'];
+    if (side) { const f = attrs.sidebar === 'left' ? 'unshift' : 'push'; top[f]('side'); bottom[f]('side'); cols[f]('var(--side-w)'); }
+    areas = `"${top.join(' ')}" "${bottom.join(' ')}"`; columns = cols.join(' '); rows = 'minmax(0, 1fr) var(--panel-h)';
+  } else {
+    const order = attrs.panel === 'left' ? ['panel', 'col'] : ['col', 'panel'];
+    if (side) attrs.sidebar === 'left' ? order.unshift('side') : order.push('side');
+    areas = `"${order.join(' ')}"`;
+    columns = order.map(a => a === 'col' ? 'minmax(0, 1fr)' : a === 'side' ? 'var(--side-w)' : 'var(--panel-w)').join(' ');
+  }
+  return { vars, attrs, grid: { areas, columns, rows }, scheme: t.scheme === 'light' ? 'light' : 'dark', css: typeof t.css === 'string' ? t.css.slice(0, 100000).replace(/url\s*\([^)]*\)/gi, u => /^url\s*\(\s*['"]?data:/i.test(u) ? u : 'none') : '' };
+}
+
 function fmtDuration(ms) {
   const m = Math.round((ms || 0) / 6e4);
   return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`;
@@ -192,5 +248,5 @@ function dailyTotals(sessions, days, now = Date.now()) {
   return out;
 }
 
-const LW = { parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
+const LW = { galleryBase, isNewer, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
 if (typeof module === 'object') module.exports = LW;

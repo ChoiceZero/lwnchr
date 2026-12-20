@@ -148,3 +148,32 @@ test('fitEncoded keeps the encoded length under the limit', () => {
   assert.ok(out.length > 900);
   assert.equal(L.fitEncoded('short', 6000), 'short');
 });
+
+test('galleryBase turns GitHub links into raw base URLs', () => {
+  assert.equal(L.galleryBase('https://github.com/ChoiceZero/lwnchr-plugins'), 'https://raw.githubusercontent.com/ChoiceZero/lwnchr-plugins/HEAD/');
+  assert.equal(L.galleryBase('https://github.com/a/b.git'), 'https://raw.githubusercontent.com/a/b/HEAD/');
+  assert.equal(L.galleryBase('https://github.com/a/b/tree/dev/'), 'https://raw.githubusercontent.com/a/b/dev/');
+  assert.equal(L.galleryBase('https://raw.githubusercontent.com/a/b/main/gallery.json'), 'https://raw.githubusercontent.com/a/b/main/');
+  assert.equal(L.galleryBase('http://github.com/a/b'), null);
+  assert.equal(L.galleryBase('https://example.com/gallery.json'), null);
+});
+
+test('isNewer compares versions', () => {
+  assert.ok(L.isNewer('1.10.0', '1.9.9'));
+  assert.ok(!L.isNewer('1.0.0', '1.0.0'));
+  assert.ok(L.isNewer('1.0.0', '1.0.0-beta.1'));
+  assert.ok(!L.isNewer('1.0.0-beta.2', '1.0.0'));
+  assert.ok(L.isNewer('2', '1.9'));
+});
+
+test('themeStyle validates values and builds the layout grid', () => {
+  const s = L.themeStyle({ colors: { bg: '#fff', 'bad key': '#000', text: 'red;} body{display:none', accent: 'url(https://x)' },
+    font: { size: 40 }, layout: { sidebar: 'right', panel: 'bottom', toolbar: 'nope' } });
+  assert.deepEqual(s.vars, { '--bg': '#fff', '--font-size': '18px' });
+  assert.deepEqual(s.attrs, { sidebar: 'right', panel: 'bottom', toolbar: 'top', density: 'comfortable' });
+  assert.deepEqual(s.grid, { areas: '"col side" "panel side"', columns: 'minmax(0, 1fr) var(--side-w)', rows: 'minmax(0, 1fr) var(--panel-h)' });
+  assert.equal(L.themeStyle({ layout: { panel: 'left', sidebar: 'hidden' } }).grid.areas, '"panel col"');
+  assert.equal(L.themeStyle(null).grid.areas, '"side col panel"');
+  assert.equal(L.themeStyle({ css: '.a{background:url("https://t.co/p.gif")} .b{background:url(data:image/png;base64,AA)}' }).css,
+    '.a{background:none} .b{background:url(data:image/png;base64,AA)}');
+});

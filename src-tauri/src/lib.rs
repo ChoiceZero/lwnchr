@@ -49,6 +49,60 @@ fn store_save(app: AppHandle, data: String) -> Result<(), String> {
     fs::rename(tmp, dir.join("library.json")).map_err(|e| e.to_string())
 }
 
+/// Path of a file in the user's plugins or themes folder. Names are plain segments: no `..`, no absolute paths.
+fn user_path(app: &AppHandle, kind: &str, rel: &str) -> Result<PathBuf, String> {
+    if kind != "plugins" && kind != "themes" {
+        return Err("Unknown folder".into());
+    }
+    let ok = rel.is_empty()
+        || rel.split('/').all(|s| {
+            !s.is_empty() && s != "." && s != ".." && s.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c))
+        });
+    if !ok {
+        return Err(format!("Invalid file name: {rel}"));
+    }
+    Ok(data_dir(app)?.join(kind).join(rel))
+}
+
+/// Names in the plugins or themes folder (or one of its subfolders).
+#[tauri::command]
+fn user_list(app: AppHandle, kind: String, path: Option<String>) -> Result<Vec<String>, String> {
+    let dir = user_path(&app, &kind, path.as_deref().unwrap_or(""))?;
+    Ok(fs::read_dir(dir)
+        .map(|r| r.filter_map(|e| e.ok()?.file_name().into_string().ok()).collect())
+        .unwrap_or_default())
+}
+
+#[tauri::command]
+fn user_read(app: AppHandle, kind: String, path: String) -> Result<Option<String>, String> {
+    Ok(fs::read_to_string(user_path(&app, &kind, &path)?).ok())
+}
+
+/// Writes a plugin or theme file (at most 1 MiB), creating its folder.
+#[tauri::command]
+fn user_write(app: AppHandle, kind: String, path: String, text: String) -> Result<(), String> {
+    if path.is_empty() || text.len() > 1 << 20 {
+        return Err("File is empty or larger than 1 MiB".into());
+    }
+    let file = user_path(&app, &kind, &path)?;
+    if let Some(dir) = file.parent() {
+        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    let tmp = file.with_extension("tmp");
+    fs::write(&tmp, text).map_err(|e| e.to_string())?;
+    fs::rename(tmp, file).map_err(|e| e.to_string())
+}
+
+/// Deletes one plugin folder or theme file.
+#[tauri::command]
+fn user_remove(app: AppHandle, kind: String, name: String) -> Result<(), String> {
+    if name.is_empty() || name.contains('/') {
+        return Err("Invalid name".into());
+    }
+    let p = user_path(&app, &kind, &name)?;
+    if p.is_dir() { fs::remove_dir_all(p) } else { fs::remove_file(p) }.map_err(|e| e.to_string())
+}
+
 #[derive(Serialize)]
 struct Info {
     platform: &'static str,
@@ -300,7 +354,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             store_load, store_save, sys_info, fs_read, fs_list, fs_exists, fs_realpath, which, win_query,
-            open_uri, open_link, launch
+            open_uri, open_link, launch, user_list, user_read, user_write, user_remove
         ])
         .run(tauri::generate_context!())
         .expect("error while running lwnchr");

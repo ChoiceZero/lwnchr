@@ -10,7 +10,6 @@ let INFO, infoP; // filled by api.info()
 const WIN = () => INFO?.platform === 'windows';
 const MAC = () => INFO?.platform === 'macos';
 const join = (...parts) => parts.filter(Boolean).join(WIN() ? '\\' : '/').replace(/([^:])[\\/]{2,}/g, '$1' + (WIN() ? '\\' : '/'));
-const basename = p => p.split(/[\\/]/).pop();
 const dirname = p => p.replace(/[\\/][^\\/]*$/, '');
 const isAbs = p => /^([a-z]:[\\/]|\\\\|\/)/i.test(p);
 
@@ -18,7 +17,6 @@ const fsRead = path => invoke('fs_read', { path });
 const fsList = path => invoke('fs_list', { path });
 const exists = path => invoke('fs_exists', { path });
 const which = cmd => invoke('which', { cmd });
-const readJSON = async path => { try { return JSON.parse(await fsRead(path)); } catch { return null; } };
 
 /* ---------- web data (Steam, Wikipedia, CheapShark) ---------- */
 // The HTTP plugin only reaches the hosts allowed in src-tauri/capabilities/default.json.
@@ -91,7 +89,7 @@ async function cheapshark(steamId) {
   };
 }
 
-/* ---------- installed games ---------- */
+/* ---------- Steam folders (for Proton discovery; library scanning lives in plugins/) ---------- */
 async function steamRoots() {
   const h = INFO.home;
   const list = WIN()
@@ -101,76 +99,6 @@ async function steamRoots() {
   const out = [];
   for (const p of list) if (p && await exists(p)) out.push(p);
   return out;
-}
-
-async function scanSteam() {
-  const games = new Map();
-  for (const root of await steamRoots()) {
-    const lf = LW.parseVdf(await fsRead(join(root, 'steamapps', 'libraryfolders.vdf'))).libraryfolders || {};
-    for (const lib of new Set([root, ...Object.values(lf).map(l => l.path).filter(Boolean)])) {
-      const dir = join(lib, 'steamapps');
-      for (const f of await fsList(dir)) {
-        if (!/^appmanifest_\d+\.acf$/.test(f)) continue;
-        const a = LW.parseVdf(await fsRead(join(dir, f))).AppState;
-        if (a?.appid && a.name && !LW.isSteamTool(a.name))
-          games.set(a.appid, { name: a.name, path: `steam://rungameid/${a.appid}`, steamAppId: a.appid, platform: 'steam' });
-      }
-    }
-  }
-  return [...games.values()];
-}
-
-// Heroic Games Launcher covers Epic (legendary) and GOG on Linux, and on Windows too.
-const heroicRoots = () => WIN() || MAC()
-  ? [join(INFO.appdata, 'heroic')]
-  : [`${INFO.home}/.config/heroic`, `${INFO.home}/.var/app/com.heroicgameslauncher.hgl/config/heroic`];
-
-async function scanEpic() {
-  const out = [];
-  if (WIN() || MAC()) {
-    const dir = WIN() ? join(INFO.programdata, 'Epic', 'EpicGamesLauncher', 'Data', 'Manifests')
-      : `${INFO.home}/Library/Application Support/Epic/EpicGamesLauncher/Data/Manifests`;
-    for (const f of await fsList(dir)) {
-      if (!f.endsWith('.item')) continue;
-      const m = await readJSON(join(dir, f));
-      if (!m?.AppName || !(m.AppCategories || []).includes('games')) continue;
-      const id = [m.CatalogNamespace, m.CatalogItemId, m.AppName].map(encodeURIComponent).join('%3A');
-      out.push({ name: m.DisplayName || m.AppName, path: `com.epicgames.launcher://apps/${id}?action=launch&silent=true`, platform: 'epic' });
-    }
-  }
-  for (const root of heroicRoots()) {
-    const installed = await readJSON(join(root, 'legendaryConfig', 'legendary', 'installed.json'));
-    for (const g of Object.values(installed || {}))
-      if (g?.app_name && !g.is_dlc) out.push({ name: g.title || g.app_name, path: `heroic://launch/legendary/${g.app_name}`, platform: 'epic' });
-  }
-  return out;
-}
-
-async function scanGog() {
-  const out = [];
-  if (WIN()) {
-    const keys = LW.parseRegQuery(await invoke('win_query', { kind: 'reg', args: ['HKLM\\SOFTWARE\\WOW6432Node\\GOG.com\\Games', '/s'] }));
-    for (const k of keys) if (k.gameName && k.exe && !k.dependsOn) out.push({ name: k.gameName, path: k.exe, platform: 'gog' });
-  }
-  for (const root of heroicRoots()) {
-    const installed = (await readJSON(join(root, 'gog_store', 'installed.json')))?.installed || [];
-    if (!installed.length) continue;
-    // Titles live in Heroic's store cache; the file name changed across Heroic versions.
-    const lib = (await readJSON(join(root, 'store_cache', 'gog_library.json'))) || (await readJSON(join(root, 'gog_store', 'library.json')));
-    const titles = Object.fromEntries((lib?.games || []).map(g => [g.app_name, g.title]));
-    for (const g of installed)
-      if (g?.appName && !g.is_dlc) out.push({ name: titles[g.appName] || basename(g.install_path || g.appName), path: `heroic://launch/gog/${g.appName}`, platform: 'gog' });
-  }
-  return out;
-}
-
-// shortcut: only finds PC Game Pass / Microsoft Store games that ship a MicrosoftGame.config (GDK titles).
-async function scanXbox() {
-  if (!WIN()) return null;
-  let list;
-  try { list = JSON.parse(await invoke('win_query', { kind: 'xbox', args: [] }) || '[]'); } catch { return []; }
-  return [].concat(list).filter(g => g?.pfn && g.app)
-    .map(g => ({ name: g.name, path: `shell:AppsFolder\\${g.pfn}!${g.app}`, platform: 'xbox' }));
 }
 
 /* ---------- store: owned and trending games ---------- */
@@ -239,51 +167,6 @@ async function epicFree() {
         meta: { publisher: e.seller?.name }, price: { cents: 0, currency: e.price?.totalPrice?.currencyCode || 'USD' },
       };
     });
-}
-
-// Steam games in this account's library. Without a Web API key Steam has no offline list of owned games, so this
-// combines the apps Steam cached library art for with the apps the most recent account has played.
-// shortcut: can include family-shared or once-played free games; use GetOwnedGames with a user key if that matters.
-async function steamOwnedIds() {
-  const ids = new Set();
-  for (const root of await steamRoots()) {
-    for (const f of await fsList(join(root, 'appcache', 'librarycache'))) if (/^\d+$/.test(f)) ids.add(f);
-    const users = LW.parseVdf(await fsRead(join(root, 'config', 'loginusers.vdf'))).users || {};
-    const recent = Object.keys(users).find(id => users[id].MostRecent === '1') || Object.keys(users)[0];
-    if (!recent) continue;
-    const account = String(BigInt(recent) - 76561197960265728n);
-    const cfg = LW.parseVdf(await fsRead(join(root, 'userdata', account, 'config', 'localconfig.vdf')));
-    const steam = cfg.UserLocalConfigStore?.Software?.Valve?.Steam || cfg.UserLocalConfigStore?.Software?.valve?.Steam || {};
-    for (const [id, a] of Object.entries(steam.apps || steam.Apps || {})) if (a?.LastPlayed || a?.Playtime) ids.add(id);
-  }
-  return [...ids];
-}
-
-// Every owned game lwnchr can see, each marked installed or not.
-async function ownedGames() {
-  const installedSteam = new Set((await scanSteam()).map(g => g.steamAppId));
-  const steam = (await steamItems(await steamOwnedIds()))
-    .filter(g => !LW.isSteamTool(g.name))
-    .map(g => ({ ...g, owned: true, installed: installedSteam.has(g.steamAppId) }));
-  const heroic = [];
-  for (const root of heroicRoots()) {
-    const epic = (await readJSON(join(root, 'store_cache', 'legendary_library.json')))?.library || [];
-    const gog = (await readJSON(join(root, 'store_cache', 'gog_library.json')))?.games || [];
-    for (const [service, list] of [['epic', epic], ['gog', gog]]) {
-      for (const g of list) {
-        if (!g?.app_name || !g.title || g.install?.is_dlc || g.app_name === 'gog-redist') continue;
-        heroic.push({
-          key: `${service}:${g.app_name}`, service, name: g.title, owned: true, installed: !!g.is_installed,
-          image: g.art_cover || g.art_square, hero: g.art_cover,
-          url: /^https:/.test(g.store_url || '') ? g.store_url : service === 'gog' ? `https://www.gog.com/en/games?query=${encodeURIComponent(g.title)}` : `https://store.epicgames.com/browse?q=${encodeURIComponent(g.title)}`,
-          description: g.extra?.about?.shortDescription || g.extra?.about?.description || '', meta: { developer: g.developer || undefined },
-        });
-      }
-    }
-  }
-  // Heroic can list a game under both roots (native and Flatpak).
-  const seen = new Set();
-  return [...steam, ...heroic].filter(g => !seen.has(g.key) && seen.add(g.key));
 }
 
 async function trendingGames(kind) {
@@ -365,7 +248,7 @@ let onFull = () => {};
 
 window.api = {
   async load() {
-    const empty = { games: [], settings: { accent: '#5e6ad2', lang: 'en' } };
+    const empty = { games: [], settings: { lang: 'en' } };
     const data = JSON.parse(await invoke('store_load') || 'null') || {};
     // Fill in missing settings so a hand-edited or older file can't break the UI.
     return { games: Array.isArray(data.games) ? data.games : [], settings: { ...empty.settings, ...data.settings } };
@@ -437,19 +320,23 @@ window.api = {
   info: () => infoP ??= Promise.all([invoke('sys_info'), T.app.getVersion(), T.app.getTauriVersion()])
     .then(([sys, version, tauri]) => (INFO = { ...sys, version, tauri })),
 
-  async scan() {
-    const libs = [['steam', scanSteam], ['epic', scanEpic], ['gog', scanGog], ['xbox', scanXbox]];
-    return Promise.all(libs.map(async ([id, scan]) => {
-      try {
-        const games = await scan();
-        return games ? { id, games: games.sort((a, b) => a.name.localeCompare(b.name)) } : { id, games: [], unsupported: true };
-      } catch (e) {
-        return { id, games: [], error: String(e?.message || e) };
-      }
-    }));
+  // Primitives for the plugin host (extensions.js), which checks each plugin's permissions before calling them.
+  fs: { read: fsRead, list: fsList, exists },
+  winQuery: (kind, args) => invoke('win_query', { kind, args }),
+  getJSON,
+  async getText(url) {
+    const r = await T.http.fetch(url, { headers: { 'User-Agent': `lwnchr/${INFO?.version || '1'}` }, connectTimeout: 10000 });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r.text();
+  },
+  steamItems: ids => steamItems(ids),
+  user: {
+    list: (kind, path) => invoke('user_list', { kind, path: path ?? null }),
+    read: (kind, path) => invoke('user_read', { kind, path }),
+    write: (kind, path, text) => invoke('user_write', { kind, path, text }),
+    remove: (kind, name) => invoke('user_remove', { kind, name }),
   },
   compat: () => api.info().then(compatTools),
-  owned: () => ownedGames(),
   trending: kind => trendingGames(kind),
   storeSearch: q => storeSearch(q),
 
