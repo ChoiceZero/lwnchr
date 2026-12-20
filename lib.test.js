@@ -155,7 +155,8 @@ test('galleryBase turns GitHub links into raw base URLs', () => {
   assert.equal(L.galleryBase('https://github.com/a/b/tree/dev/'), 'https://raw.githubusercontent.com/a/b/dev/');
   assert.equal(L.galleryBase('https://raw.githubusercontent.com/a/b/main/gallery.json'), 'https://raw.githubusercontent.com/a/b/main/');
   assert.equal(L.galleryBase('http://github.com/a/b'), null);
-  assert.equal(L.galleryBase('https://example.com/gallery.json'), null);
+  assert.equal(L.galleryBase('https://example.com/gallery.json'), 'https://example.com/');
+  assert.equal(L.galleryBase('https://example.com/a?b=1'), null);
 });
 
 test('isNewer compares versions', () => {
@@ -300,4 +301,40 @@ test('cleanStoreItem keeps known fields and drops unsafe values', () => {
   assert.equal(L.cleanStoreItem({ name: '' }, 'steam'), null);
   assert.equal(L.cleanStoreItem({ name: 'Portal', steamAppId: 400, service: 'steam' }, 'x').key, 'steam:400');
   assert.equal(L.cleanPrice({ cents: -5 }), null);
+});
+
+test('pluginIssues finds access, sandbox, manifest and hook problems', () => {
+  const keys = list => list.map(x => `${x.level}:${x.key}${x.args.length ? ':' + x.args.join(',') : ''}`).sort();
+  const m = { id: 'x', name: 'X', type: 'metadata', permissions: ['network', 'registry'], hosts: [], provides: ['details', 'live'], minAppVersion: '9.0.0', platforms: ['windows'],
+    settings: [{ key: 'a', type: 'text' }, { key: 'a', type: 'text' }, { key: 'b', type: 'select' }] };
+  const code = 'lwnchr.register({ async details(ctx) { await fetch("x"); return ctx.fs.read("/"); }, search() {} })';
+  assert.deepEqual(keys(L.pluginIssues(m, code, { appVersion: '1.0.0', platform: 'linux', hooks: ['details', 'search', 'scan'] })), [
+    'error:missingHook:live', 'error:needsApp:9.0.0', 'error:needsPerm:fs', 'error:noHosts',
+    'warning:badSetting:a', 'warning:badSetting:b', 'warning:missingField:author', 'warning:missingField:description',
+    'warning:missingField:license', 'warning:missingField:repository', 'warning:missingField:version',
+    'warning:otherSystem:windows', 'warning:sandboxApi:fetch()', 'warning:unlistedHook:search', 'warning:unusedPerm:network',
+    'warning:unusedPerm:registry', 'warning:wrongHook:scan,metadata',
+  ]);
+  assert.deepEqual(keys(L.pluginIssues({ type: 'library', permissions: [] }, 'x()')), [
+    'error:noRegister', 'warning:missingField:author', 'warning:missingField:description', 'warning:missingField:license',
+    'warning:missingField:repository', 'warning:missingField:version']);
+  assert.equal(L.pluginIssues({ type: 'library', permissions: [] }, 'lwnchr.register({})', { hooks: [] }).some(x => x.key === 'noHooks'), true);
+});
+
+test('matches searches descriptions, genres and collections', () => {
+  const g = { name: 'Hades', description: 'A rogue-like dungeon crawler', meta: { genres: 'Action' }, tags: ['Favorites'] };
+  assert.equal(L.matches(g, 'dungeon'), true);
+  assert.equal(L.matches(g, 'action favorites'), true);
+  assert.equal(L.matches(g, 'hades puzzle'), false);
+  assert.equal(L.decodeEntities('&#99999999;'), '&#99999999;');
+  assert.equal(L.galleryBase('https://example.com/lwnchr/gallery.json'), 'https://example.com/lwnchr/');
+  assert.equal(L.galleryBase('http://example.com/'), null);
+});
+
+test('detectPlatform knows Heroic Amazon, sideloaded and Lutris links', () => {
+  assert.equal(L.detectPlatform('heroic://launch/nile/amzn1'), 'amazon');
+  assert.equal(L.detectPlatform('heroic://launch/sideload/abc'), 'heroic');
+  assert.equal(L.detectPlatform('heroic://launch/gog/123'), 'gog');
+  assert.equal(L.detectPlatform('lutris:rungame/hollow-knight'), 'lutris');
+  assert.equal(L.STORE_REGIONS.jp, 'JPY');
 });

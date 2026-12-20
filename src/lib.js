@@ -11,6 +11,9 @@ function detectPlatform(p) {
   if (/^com\.epicgames\.launcher:/i.test(p) || /^heroic:\/\/launch(\/legendary|.*runner=legendary)/i.test(p)) return 'epic';
   if (/^goggalaxy:/i.test(p) || /^heroic:\/\/launch(\/gog|.*runner=gog)/i.test(p)) return 'gog';
   if (/^shell:AppsFolder\\/i.test(p)) return 'xbox';
+  if (/^heroic:\/\/launch(\/nile|.*runner=nile)/i.test(p)) return 'amazon';
+  if (/^heroic:\/\/launch(\/sideload|.*runner=sideload)/i.test(p)) return 'heroic';
+  if (/^lutris:/i.test(p)) return 'lutris';
   if (isUri(p) && !/^file:/i.test(p)) return 'link';
   return p ? 'local' : '';
 }
@@ -28,8 +31,10 @@ const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 const decodeEntities = s => String(s ?? '')
   .replace(/<[^>]*>/g, '')
   .replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (m, e) =>
-    e[0] === '#' ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : +e.slice(1))
+    e[0] === '#' ? codePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : +e.slice(1), m)
       : ENT[e.toLowerCase()] ?? m);
+// A numeric entity outside Unicode stays as written instead of throwing.
+const codePoint = (n, raw) => Number.isInteger(n) && n >= 0 && n <= 0x10ffff ? String.fromCodePoint(n) : raw;
 
 // First image/logo file named in a Wikipedia article's infobox wikitext.
 const infoboxImage = w => (String(w ?? '').match(/\|\s*(?:image|logo)\s*=\s*(?:\[\[)?(?:File:|Image:)?([^|\]\n]+?\.(?:png|jpe?g|svg|webp|gif))/i) || [])[1]?.trim() || null;
@@ -48,9 +53,11 @@ function storeUrl(g) {
   }
 }
 
-// Search ignores case and accents: "pokemon" finds "Pokémon".
+// Search ignores case and accents: "pokemon" finds "Pokémon". Every word must appear in the name, description,
+// developer, publisher, genres or collections.
 const fold = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const matches = (g, q) => !q.trim() || q.trim().split(/\s+/).every(w => fold(g?.name).includes(fold(w)));
+const searchText = g => fold([g?.name, g?.description, g?.meta?.developer, g?.meta?.publisher, g?.meta?.genres, ...(g?.tags || [])].join(' '));
+const matches = (g, q) => !q.trim() || (t => q.trim().split(/\s+/).every(w => t.includes(fold(w))))(searchText(g));
 
 const SORTS = {
   name: (a, b) => fold(a.name).localeCompare(fold(b.name)),
@@ -160,13 +167,13 @@ function fitEncoded(text, max) {
   return s;
 }
 
-// A gallery link to the base URL its files are fetched from. Takes a GitHub repo (optionally /tree/<branch>) or a
-// raw.githubusercontent.com folder; anything else is null, because the app may only fetch from GitHub's raw host.
+// A gallery link to the base URL its files are fetched from: a GitHub repo (optionally /tree/<branch>) maps to its raw
+// files; any other https:// folder or gallery.json link is used as is. Anything else is null.
 function galleryBase(url) {
   const s = String(url ?? '').trim();
   const gh = s.match(/^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:\/tree\/([\w./-]+?))?\/?$/);
   if (gh) return `https://raw.githubusercontent.com/${gh[1]}/${gh[2]}/${gh[3] || 'HEAD'}/`;
-  if (/^https:\/\/raw\.githubusercontent\.com\/[\w.-]+\/[\w.-]+\/[\w./-]+$/.test(s)) return s.replace(/\/?(gallery\.json)?$/, '/');
+  if (/^https:\/\/[a-z0-9.-]+(:\d+)?(\/[\w.~%+-]+)*\/?$/i.test(s) && !/[?#]/.test(s)) return s.replace(/\/?(gallery\.json)?$/, '/');
   return null;
 }
 
@@ -399,5 +406,52 @@ function cleanStoreItem(x, fallbackService) {
   };
 }
 
-const LW = { num0, appId, cleanMeta, cleanPrice, cleanStoreItem, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, isNewer, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
+/* ---------- plugin checks ---------- */
+// Hooks lwnchr calls, by plugin type.
+// Store regions for prices, with the currency the stores charge there.
+const STORE_REGIONS = { us: 'USD', ca: 'CAD', gb: 'GBP', de: 'EUR', fr: 'EUR', es: 'EUR', it: 'EUR', nl: 'EUR', pt: 'EUR', ie: 'EUR', pl: 'PLN', no: 'NOK', ch: 'CHF', br: 'BRL', mx: 'MXN', au: 'AUD', nz: 'NZD', jp: 'JPY', kr: 'KRW', in: 'INR' };
+const TYPE_HOOKS = { library: ['scan', 'owned', 'achievements', 'playtime'], achievements: ['achievements'], metadata: ['details', 'trending', 'search', 'items', 'live'] };
+const SETTING_TYPES = ['text', 'bool', 'select'];
+// Problems a plugin will hit, from its manifest and code: [{ level: 'error' | 'warning', key, args }]. key is a message id
+// the page translates. hooks (what the plugin registered, from a test run) enables the hook checks.
+function pluginIssues(m, code, { appVersion, platform, hooks } = {}) {
+  const out = [], add = (level, key, ...args) => out.push({ level, key, args: args.map(String) });
+  const src = String(code ?? ''), perms = Array.isArray(m?.permissions) ? m.permissions : [], type = m?.type;
+  if (m?.minAppVersion && appVersion && isNewer(m.minAppVersion, appVersion)) add('error', 'needsApp', m.minAppVersion);
+  if (Array.isArray(m?.platforms) && platform && !m.platforms.includes(platform)) add('warning', 'otherSystem', m.platforms.join(', '));
+  if (src.length > 1 << 20) add('error', 'tooBig');
+  if (!/\blwnchr\s*\.\s*register\s*\(/.test(src)) add('error', 'noRegister');
+  // Access the code uses but did not ask for (the sandbox refuses it), and access it asked for but never uses.
+  const uses = { fs: /\bctx\.fs\b/.test(src), registry: /\bctx\.(reg|windows)\b/.test(src), network: /\bctx\.fetchJSON\b/.test(src) };
+  for (const [perm, used] of Object.entries(uses)) {
+    if (used && !perms.includes(perm)) add('error', 'needsPerm', perm);
+    if (!used && perms.includes(perm)) add('warning', 'unusedPerm', perm);
+  }
+  if (perms.includes('network') && !(m.hosts || []).length) add('error', 'noHosts');
+  // Browser APIs the sandbox blocks.
+  for (const [re, name] of [[/(^|[^.\w])fetch\s*\(/, 'fetch()'], [/\bXMLHttpRequest\b/, 'XMLHttpRequest'], [/\bWebSocket\b/, 'WebSocket'],
+    [/\b(localStorage|sessionStorage|indexedDB)\b/, 'storage'], [/\bdocument\.cookie\b/, 'document.cookie'], [/__TAURI__/, '__TAURI__'], [/\b(window\.)?(parent|top)\.document\b/, 'parent.document']]) {
+    if (re.test(src)) add('warning', 'sandboxApi', name);
+  }
+  for (const k of ['version', 'author', 'description', 'license', 'repository']) if (!m?.[k]) add('warning', 'missingField', k);
+  const keys = new Set();
+  for (const f of Array.isArray(m?.settings) ? m.settings : []) {
+    const bad = !f?.key || keys.has(f.key) || (f.type && !SETTING_TYPES.includes(f.type)) || (f.type === 'select' && !Array.isArray(f.options));
+    if (bad) add('warning', 'badSetting', f?.key || '?');
+    if (f?.key) keys.add(f.key);
+  }
+  if (Array.isArray(hooks) && TYPE_HOOKS[type]) {
+    const mine = TYPE_HOOKS[type];
+    if (!hooks.some(h => mine.includes(h))) add('error', 'noHooks', type);
+    for (const h of hooks) if (!mine.includes(h)) add('warning', 'wrongHook', h, type);
+    if (type === 'metadata') {
+      const provides = Array.isArray(m.provides) ? m.provides : [];
+      for (const h of provides) if (!hooks.includes(h)) add('error', 'missingHook', h);
+      for (const h of hooks) if (mine.includes(h) && !provides.includes(h)) add('warning', 'unlistedHook', h);
+    }
+  }
+  return out;
+}
+
+const LW = { STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, isNewer, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
 if (typeof module === 'object') module.exports = LW;

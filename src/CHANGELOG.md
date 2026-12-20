@@ -17,6 +17,15 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - **Not installed** and **Explore** warn when no metadata provider is on, and **Not installed** also warns when no game service is on.
 - Setup now has steps for game services and metadata providers.
 - A per-game **Language** that lwnchr passes to the programs it starts (including Wine, Proton and emulators) and uses for achievement names.
+- Plugin compatibility checks: each plugin card lists errors and warnings from its manifest and code, and problems seen while it ran (refused requests, failures, slow runs, unusable results). They run when the Plugins page opens, after an install and after a save; **Check** runs them again.
+- New library plugins: Heroic (Amazon Prime Gaming and sideloaded apps), Lutris, itch.io and Battle.net.
+- New metadata providers: SteamGridDB, IGDB and RAWG, each with your own free API key. Details from several providers are combined, so one can give the artwork and another the description.
+- The **Stats** tab shows the playtime Steam or Heroic recorded, next to lwnchr's own.
+- A **Store region** setting: Steam, GOG and Epic prices and charts follow it, in its currency.
+- A maximize button in the toolbar.
+- Galleries can live on any HTTPS web folder, not only GitHub.
+- Plugins can send POST requests and resolve links (`fs.realpath`).
+- `npm run sync-gallery` copies the built-in plugins, themes and languages to a checkout of the default gallery.
 
 ### Fixed
 - Wine and Proton games now start in their own folder, not lwnchr's.
@@ -26,6 +35,18 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - The Xbox library scan no longer freezes the window while it runs.
 - Long sidebar labels in other languages no longer overlap.
 - A plugin's top-level names can no longer clash with lwnchr's own and stop it from loading.
+- Wikipedia refused lwnchr's requests (its API needs a descriptive User-Agent), so it gave no descriptions.
+- Wikipedia now prefers the game's article over people, places and disambiguation pages with the same name.
+- Escape in the plugin code editor no longer closes it and drops unsaved changes.
+- Removing a shortcut that was already gone no longer removes another one.
+- The Libraries page explains when no library plugin is on, instead of staying empty.
+- Steam games are no longer scanned twice when `~/.steam/steam` links to `~/.local/share/Steam`.
+- Achievements sync and other plugin runs skip plugins that lack the hook, instead of starting each one.
+- Prices without a date no longer show "Invalid Date".
+- Search also matches descriptions, developers, publishers, genres and collections.
+- Character references outside Unicode in store text no longer break a description.
+- The play buttons and emulator argument fields are labelled in the interface language.
+- Dark logos stay readable on dark rows.
 
 ## 1.0.0
 

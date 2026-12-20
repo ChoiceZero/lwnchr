@@ -1,11 +1,14 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "What the lwnchr window may do",
-  "windows": ["main"],
+  "description": "What the lwnchr window may do. Network: any https host, because plugin galleries and plugins name their own hosts; extensions.js limits each plugin to the hosts in its plugin.json.",
+  "windows": [
+    "main"
+  ],
   "permissions": [
     "core:default",
     "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
     "core:window:allow-close",
     "core:window:allow-set-fullscreen",
     "core:window:allow-is-fullscreen",
@@ -14,15 +17,9 @@
     {
       "identifier": "http:default",
       "allow": [
-        { "url": "https://store.steampowered.com/*" },
-        { "url": "https://api.steampowered.com/*" },
-        { "url": "https://www.cheapshark.com/*" },
-        { "url": "https://en.wikipedia.org/*" },
-        { "url": "https://catalog.gog.com/*" },
-        { "url": "https://raw.githubusercontent.com/*" },
-        { "url": "https://retroachievements.org/*" },
-        { "url": "https://xbl.io/*" },
-        { "url": "https://store-site-backend-static-ipv4.ak.epicgames.com/*" }
+        {
+          "url": "https://*/*"
+        }
       ]
     }
   ]

@@ -26,11 +26,20 @@ const XS = {
     permFs: 'Reads files', permRegistry: 'Reads the Windows registry', permNetwork: 'Network: {0}', noPerms: 'No special access',
     sandboxNote: 'Plugins run in a sandbox and can only use the access listed on their card. Install plugins only from galleries you trust.',
     themeNote: 'Themes set colors, fonts, corners and the layout: where the sidebar, details panel and toolbar go, and how dense lists are. If a theme breaks the window, press Ctrl+Shift+D to go back to Dark.',
-    galleries: 'Gallery links', addGallery: 'Add', galleryPh: 'https://github.com/owner/repo', badGallery: 'Use a GitHub repository link, like https://github.com/owner/repo.',
-    galleryEmpty: 'This gallery lists nothing yet.', galleryError: "Couldn't load this gallery: {0}", galleryNote: 'A gallery is a GitHub repository with a gallery.json file. The format is described in the default gallery\'s README.',
+    galleries: 'Gallery links', addGallery: 'Add', galleryPh: 'https://github.com/owner/repo', badGallery: 'Use a GitHub repository link, like https://github.com/owner/repo, or an https link to a folder with a gallery.json file.',
+    galleryEmpty: 'This gallery lists nothing yet.', galleryError: "Couldn't load this gallery: {0}", galleryNote: 'A gallery is a GitHub repository or a web folder with a gallery.json file. The format is described in the default gallery\'s README.',
     editTitle: 'Edit {0}', newTitle: 'New {0}', save: 'Save', cancel: 'Cancel', saved: 'Saved {0}', installedMsg: 'Installed {0}', removed: 'Removed {0}',
     notOnSystem: 'Not available on this system', needsApp: 'Needs lwnchr {0} or newer', broken: 'Broken: {0}', idTaken: 'Something else already uses the id "{0}".',
     idChanged: 'The id can\'t change while editing. Duplicate it to make a copy with a new id.', loading: 'Loading…', reloadNote: 'Changes apply to the next library scan or achievements sync.',
+    check: 'Check', checking: 'Checking…', noIssues: 'No problems found', issErrors: 'Errors: {0}', issWarnings: 'Warnings: {0}', issFound: 'Its check found {0} errors and {1} warnings.',
+    issOtherSystem: 'Made for {0}, not this system.', issNoRegister: 'The code never calls lwnchr.register(), so it can\'t do anything.',
+    issNeedsPerm: 'The code uses "{0}" access but plugin.json doesn\'t ask for it, so the sandbox will refuse it.', issNoHosts: 'It asks for network access but lists no hosts, so every request will be refused.',
+    issUnusedPerm: 'It asks for "{0}" access but the code never uses it.', issSandboxApi: '{0} doesn\'t work in the sandbox. Use the ctx helpers instead.',
+    issMissingField: 'plugin.json has no "{0}".', issBadSetting: 'The setting "{0}" is malformed: it needs a unique key, a known type and, for a list, options.',
+    issMissingHook: 'plugin.json says it provides "{0}", but the code has no {0} hook.', issUnlistedHook: 'The code has a {0} hook that plugin.json doesn\'t list in "provides", so it never runs.',
+    issNoHooks: 'The code registers none of the hooks a {0} plugin uses.', issWrongHook: '{0} isn\'t a hook for {1} plugins, so it never runs.', issTooBig: 'The code is over 1 MB.',
+    issLoad: 'The code fails to load: {0}', issDenied: 'The sandbox refused a request: {0}', issFailed: '{0} failed: {1}', issBadResult: '{0} returned {1} entries lwnchr couldn\'t use.',
+    issNotList: '{0} returned something other than a list.', issSlow: '{0} took {1} seconds.',
   },
   es: {
     title: 'Plugins, temas e idiomas', plugins: 'Plugins', themes: 'Temas', langs: 'Idiomas', gallery: 'Galería', plugin: 'Plugin', theme: 'Tema', lang: 'Idioma',
@@ -42,11 +51,20 @@ const XS = {
     permFs: 'Lee archivos', permRegistry: 'Lee el registro de Windows', permNetwork: 'Red: {0}', noPerms: 'Sin accesos especiales',
     sandboxNote: 'Los plugins se ejecutan aislados y solo pueden usar los accesos que muestra su tarjeta. Instala plugins solo de galerías de confianza.',
     themeNote: 'Los temas definen colores, fuentes, esquinas y la disposición: dónde van la barra lateral, el panel de detalles y la barra de herramientas, y la densidad de las listas. Si un tema rompe la ventana, pulsa Ctrl+Mayús+D para volver al tema Dark.',
-    galleries: 'Enlaces de galerías', addGallery: 'Añadir', galleryPh: 'https://github.com/usuario/repo', badGallery: 'Usa un enlace a un repositorio de GitHub, como https://github.com/usuario/repo.',
-    galleryEmpty: 'Esta galería aún no tiene nada.', galleryError: 'No se pudo cargar esta galería: {0}', galleryNote: 'Una galería es un repositorio de GitHub con un archivo gallery.json. El formato está descrito en el README de la galería predeterminada.',
+    galleries: 'Enlaces de galerías', addGallery: 'Añadir', galleryPh: 'https://github.com/usuario/repo', badGallery: 'Usa un enlace a un repositorio de GitHub, como https://github.com/usuario/repo, o un enlace https a una carpeta con un archivo gallery.json.',
+    galleryEmpty: 'Esta galería aún no tiene nada.', galleryError: 'No se pudo cargar esta galería: {0}', galleryNote: 'Una galería es un repositorio de GitHub o una carpeta web con un archivo gallery.json. El formato está descrito en el README de la galería predeterminada.',
     editTitle: 'Editar {0}', newTitle: 'Nuevo: {0}', save: 'Guardar', cancel: 'Cancelar', saved: 'Guardado: {0}', installedMsg: 'Instalado: {0}', removed: 'Quitado: {0}',
     notOnSystem: 'No disponible en este sistema', needsApp: 'Requiere lwnchr {0} o posterior', broken: 'Roto: {0}', idTaken: 'Otro elemento ya usa el id "{0}".',
     idChanged: 'El id no puede cambiar al editar. Duplícalo para hacer una copia con otro id.', loading: 'Cargando…', reloadNote: 'Los cambios se aplican en el próximo escaneo de la biblioteca o sincronización de logros.',
+    check: 'Comprobar', checking: 'Comprobando…', noIssues: 'No se encontraron problemas', issErrors: 'Errores: {0}', issWarnings: 'Avisos: {0}', issFound: 'La comprobación encontró {0} errores y {1} avisos.',
+    issOtherSystem: 'Hecho para {0}, no para este sistema.', issNoRegister: 'El código nunca llama a lwnchr.register(), así que no puede hacer nada.',
+    issNeedsPerm: 'El código usa el acceso "{0}" pero plugin.json no lo pide, así que el sandbox lo rechazará.', issNoHosts: 'Pide acceso a la red pero no indica ningún host, así que se rechazarán todas las peticiones.',
+    issUnusedPerm: 'Pide el acceso "{0}" pero el código nunca lo usa.', issSandboxApi: '{0} no funciona en el sandbox. Usa las funciones de ctx.',
+    issMissingField: 'plugin.json no tiene "{0}".', issBadSetting: 'El ajuste "{0}" está mal formado: necesita una clave única, un tipo conocido y, si es una lista, opciones.',
+    issMissingHook: 'plugin.json dice que ofrece "{0}", pero el código no tiene la función {0}.', issUnlistedHook: 'El código tiene la función {0}, pero plugin.json no la incluye en "provides", así que nunca se ejecuta.',
+    issNoHooks: 'El código no registra ninguna de las funciones que usa un plugin de tipo {0}.', issWrongHook: '{0} no es una función de los plugins de tipo {1}, así que nunca se ejecuta.', issTooBig: 'El código ocupa más de 1 MB.',
+    issLoad: 'El código no se carga: {0}', issDenied: 'El sandbox rechazó una petición: {0}', issFailed: '{0} falló: {1}', issBadResult: '{0} devolvió {1} elementos que lwnchr no pudo usar.',
+    issNotList: '{0} devolvió algo que no es una lista.', issSlow: '{0} tardó {1} segundos.',
   },
 };
 const xt = (k, ...a) => (XS[S.settings.lang]?.[k] ?? XS.en[k]).replace(/\{(\d)\}/g, (_, i) => a[i]);
@@ -105,6 +123,8 @@ async function loadPlugins() {
     list.set(id, rec);
   }
   Ext.plugins = [...list.values()].sort((a, b) => (a.manifest?.name || a.id).localeCompare(b.manifest?.name || b.id));
+  // What runs and checks learned belongs to the old code.
+  Object.assign(Ext, { hooks: {}, runtime: {}, checks: {} });
 }
 
 // Themes and language packs are single JSON files; the record keeps the parsed file under its kind (x.theme, x.lang).
@@ -154,41 +174,70 @@ const pluginCode = p => p.source === 'builtin' ? fetchLocal(`plugins/${p.id}/${p
 async function hostCall(p, fn, args) {
   const m = p.manifest, has = perm => m.permissions.includes(perm);
   const arg = args?.[0];
+  // A refusal is the plugin's mistake and goes on its card; other failures (a missing file, an HTTP error) are normal answers.
+  const refuse = msg => { throw Object.assign(new Error(msg), { refused: true }); };
   switch (fn) {
-    case 'fs.read': case 'fs.readBytes': case 'fs.list': case 'fs.exists':
-      if (!has('fs')) throw new Error('This plugin has no "fs" permission');
-      if (typeof arg !== 'string') throw new Error('Path must be a string');
+    case 'fs.read': case 'fs.readBytes': case 'fs.list': case 'fs.exists': case 'fs.realpath':
+      if (!has('fs')) refuse('This plugin has no "fs" permission');
+      if (typeof arg !== 'string') refuse('Path must be a string');
       return api.fs[fn.slice(3)](arg);
     case 'reg':
-      if (!has('registry')) throw new Error('This plugin has no "registry" permission');
+      if (!has('registry')) refuse('This plugin has no "registry" permission');
       return api.winQuery('reg', (args || []).map(String).slice(0, 3));
     case 'win':
-      if (!has('registry') || arg !== 'xbox') throw new Error('Unknown Windows query');
+      if (!has('registry') || arg !== 'xbox') refuse('Unknown Windows query');
       return api.winQuery('xbox', []);
     case 'fetch': {
-      if (!has('network')) throw new Error('This plugin has no "network" permission');
+      if (!has('network')) refuse('This plugin has no "network" permission');
       const host = /^https:\/\/([^/:?#]+)/.exec(String(arg))?.[1];
-      if (!host || !(m.hosts || []).includes(host)) throw new Error(`${host || arg} is not in this plugin's hosts`);
+      if (!host || !(m.hosts || []).includes(host)) refuse(`${host || arg} is not in this plugin's hosts`);
+      const method = args[2] == null ? 'GET' : String(args[2]).toUpperCase(), body = args[3] ?? undefined;
+      if (method !== 'GET' && method !== 'POST') refuse(`Method ${method} is not allowed`);
+      if (body !== undefined && (typeof body !== 'string' || body.length > 10000)) refuse('The body must be a string of up to 10000 characters');
       // Plain request headers only (an API key, Accept…); lwnchr sets the User-Agent.
       const headers = Object.fromEntries(Object.entries(args[1] && typeof args[1] === 'object' ? args[1] : {})
         .filter(([k, v]) => /^[A-Za-z0-9-]{1,64}$/.test(k) && !/^(user-agent|host|cookie)$/i.test(k) && typeof v === 'string' && v.length < 2000 && !/[\r\n]/.test(v)).slice(0, 10));
-      return api.getJSON(arg, headers);
+      return api.getJSON(arg, headers, { method, body });
     }
-    default: throw new Error(`Unknown request: ${fn}`);
+    default: refuse(`Unknown request: ${fn}`);
   }
 }
 
-// Runs one hook of a plugin in a fresh sandboxed frame. Resolves with the hook's return value.
+// Hooks each plugin registered, from its runs this session (plugin id: names). A plugin without a hook is not started for it.
+Ext.hooks = {};
+// Problems seen while plugins ran this session, shown on their cards: plugin id: { key: { level, key, args } }.
+Ext.runtime = {};
+const noteIssue = (p, level, key, ...args) => { (Ext.runtime[p.id] ??= {})[key] = { level, key, args: args.map(a => str(String(a), 300)) }; };
+const hasHook = (p, hook) => !Ext.hooks[p.id] || Ext.hooks[p.id].includes(hook);
+
+// The usable entries of a list a plugin returned; dropped entries are noted on its card.
+function validList(p, hook, raw, clean, max) {
+  if (raw == null) return [];
+  if (!Array.isArray(raw)) { noteIssue(p, 'warning', 'notList', hook); return []; }
+  const all = raw.slice(0, max), list = all.map(clean).filter(Boolean);
+  if (list.length < all.length) noteIssue(p, 'warning', 'badResult', hook, all.length - list.length);
+  return list;
+}
+
+// Runs one hook of a plugin in a fresh sandboxed frame. Resolves with the hook's return value, or null if the plugin has no such hook.
+// The '__describe' hook only loads the code, to learn its hooks.
 async function runPlugin(p, hook, extra = {}) {
-  const code = await pluginCode(p);
+  if (!hasHook(p, hook) && hook !== '__describe') return null;
+  const code = await pluginCode(p), started = Date.now();
   const ctx = { platform: S.info.platform, arch: S.info.arch, home: S.info.home, appdata: S.info.appdata, programdata: S.info.programdata, appVersion: S.info.version,
-    lang: S.settings.lang || 'en', config: pluginConfig(p), ...extra };
+    lang: S.settings.lang || 'en', region: LW.STORE_REGIONS[S.settings.region] ? S.settings.region : 'us', currency: LW.STORE_REGIONS[S.settings.region] || 'USD', config: pluginConfig(p), ...extra };
   return new Promise((resolve, reject) => {
     const frame = document.createElement('iframe');
     frame.sandbox = 'allow-scripts';
     frame.hidden = true;
     frame.src = 'plugin-host.html';
-    const finish = (err, value) => { clearTimeout(timer); removeEventListener('message', onMessage); frame.remove(); err ? reject(new Error(err)) : resolve(value); };
+    const finish = (err, value) => {
+      clearTimeout(timer); removeEventListener('message', onMessage); frame.remove();
+      const secs = Math.round((Date.now() - started) / 1000);
+      if (secs > 15) noteIssue(p, 'warning', 'slow', hook, secs);
+      if (err && hook !== '__describe') noteIssue(p, 'warning', 'failed', hook, err);
+      err ? reject(new Error(err)) : resolve(value);
+    };
     const timer = setTimeout(() => finish(`${p.manifest.name} took longer than 60 seconds`), 60000);
     const reply = m => frame.contentWindow?.postMessage(m, '*');
     const onMessage = async e => {
@@ -196,8 +245,14 @@ async function runPlugin(p, hook, extra = {}) {
       const m = e.data || {};
       if (m.t === 'ready') reply({ t: 'run', hook, code, ctx });
       else if (m.t === 'call') {
-        try { reply({ t: 'reply', id: m.id, value: await hostCall(p, m.fn, m.args) }); } catch (x) { reply({ t: 'reply', id: m.id, error: String(x?.message || x) }); }
-      } else if (m.t === 'done') finish(m.error, m.value);
+        try { reply({ t: 'reply', id: m.id, value: await hostCall(p, m.fn, m.args) }); } catch (x) {
+          if (x?.refused) noteIssue(p, 'error', 'denied', x.message);
+          reply({ t: 'reply', id: m.id, error: String(x?.message || x) });
+        }
+      } else if (m.t === 'done') {
+        if (Array.isArray(m.hooks)) Ext.hooks[p.id] = m.hooks.filter(h => typeof h === 'string').slice(0, 30);
+        finish(m.error && str(String(m.error), 1000), m.value);
+      }
     };
     addEventListener('message', onMessage);
     document.body.appendChild(frame);
@@ -212,11 +267,10 @@ Ext.scan = () => Promise.all(Ext.plugins.filter(p => p.manifest?.type === 'libra
   const blocked = pluginBlocked(p);
   if (blocked) return { ...base, unsupported: blocked };
   try {
-    const raw = await runPlugin(p, 'scan');
-    const games = (Array.isArray(raw) ? raw : []).filter(g => str(g?.name) && str(g?.path)).slice(0, 5000).map(g => ({
+    const games = validList(p, 'scan', await runPlugin(p, 'scan'), g => str(g?.name) && str(g?.path) && {
       name: str(g.name, 200), path: str(g.path, 2000), platform: str(g.platform, 30) || base.platform,
       steamAppId: /^\d+$/.test(String(g.steamAppId ?? '')) ? String(g.steamAppId) : undefined,
-    }));
+    }, 5000);
     return { ...base, games: games.sort((a, b) => a.name.localeCompare(b.name)) };
   } catch (e) {
     return { ...base, error: String(e?.message || e) };
@@ -242,28 +296,34 @@ async function storeList(hook, extra) {
   const rs = await Promise.allSettled(ps.map(p => runPlugin(p, hook, extra)));
   if (rs.every(r => r.status === 'rejected')) throw rs[0].reason;
   const seen = new Set();
-  return rs.flatMap((r, i) => (Array.isArray(r.value) ? r.value : []).slice(0, 2000).map(x => storeItem(x, ps[i])))
-    .filter(g => g && !seen.has(g.key) && seen.add(g.key));
+  return rs.flatMap((r, i) => r.status === 'fulfilled' ? validList(ps[i], hook, r.value, x => storeItem(x, ps[i]), 2000) : [])
+    .filter(g => !seen.has(g.key) && seen.add(g.key));
 }
 Ext.trending = kind => storeList('trending', { kind: kind === 'popular' ? 'popular' : 'trending' });
 Ext.search = query => storeList('search', { query: str(query, 200) });
 
-// Artwork and details for a shortcut: the first provider, in priority order, that knows the game.
+// Artwork and details for a shortcut, from providers in priority order. Each one only fills what the earlier ones left empty,
+// so an artwork provider and a store can share a game; it stops once there is both an image and a description.
 Ext.details = async (name, path) => {
   const ps = providers('details');
   if (!ps.length) return { error: t('noMeta') };
   const game = { name: str(name, 200), path: str(path, 2000), steamAppId: LW.steamIdFromPath(path) || undefined };
-  let error;
+  let error, out = null;
   for (const p of ps) {
     try {
-      const r = await runPlugin(p, 'details', { game });
-      const image = httpsOnly(r?.image), description = str(r?.description, 4000);
-      if (image || description) {
-        return { steamAppId: LW.appId(r.steamAppId), image, description, hero: httpsOnly(r.hero) || image, meta: { source: p.manifest.name, ...LW.cleanMeta(r.meta) }, price: LW.cleanPrice(r.price) };
+      const r = await runPlugin(p, 'details', { game: { ...game, steamAppId: out?.steamAppId || game.steamAppId } });
+      const got = { steamAppId: LW.appId(r?.steamAppId), image: httpsOnly(r?.image), description: str(r?.description, 4000), hero: httpsOnly(r?.hero), price: LW.cleanPrice(r?.price) };
+      if (!got.image && !got.description && !got.hero) continue;
+      if (!out) out = { ...got, meta: { source: p.manifest.name, ...LW.cleanMeta(r.meta) } };
+      else {
+        for (const k of Object.keys(got)) out[k] ||= got[k];
+        out.meta = { ...LW.cleanMeta(r.meta), ...out.meta };
       }
+      if (out.image && out.description) break;
     } catch (e) { error = String(e?.message || e); }
   }
-  return error ? { error } : null;
+  if (out) out.hero ||= out.image;
+  return out || (error ? { error } : null);
 };
 
 // Live stats for a Steam game, merged from every provider: the first value for each field wins, store deals are joined.
@@ -302,6 +362,72 @@ Ext.owned = async () => {
   const seen = new Set();
   return [...steam, ...items].filter(g => !seen.has(g.key) && seen.add(g.key));
 };
+
+// Playtime the game's own platform recorded (Steam, Heroic…): { minutes, lastPlayed?, source } or null.
+// Asks the library plugins with a playtime hook; the ones for the game's platform answer first.
+Ext.playtime = async g => {
+  const game = { name: g.name, path: g.path, platform: LW.platformOf(g) || 'local', steamAppId: g.steamAppId || LW.steamIdFromPath(g.path) || undefined };
+  const ps = activePlugins().filter(p => p.manifest.type === 'library').sort((a, b) => (b.manifest.platform === game.platform) - (a.manifest.platform === game.platform));
+  const rs = await Promise.all(ps.map(p => runPlugin(p, 'playtime', { game }).catch(() => null)));
+  const i = rs.findIndex(r => Number.isFinite(r?.minutes) && r.minutes > 0);
+  return i < 0 ? null : { minutes: Math.round(rs[i].minutes), lastPlayed: LW.num0(rs[i].lastPlayed) || undefined, source: ps[i].manifest.name };
+};
+
+/* ---------- compatibility checks ---------- */
+// Static checks of the manifest and code, plus a test load in the sandbox that reports the hooks. plugin id: { issues, busy? }.
+Ext.checks = {};
+let checkingAll = false;
+const issueText = i => xt(i.key === 'needsApp' ? 'needsApp' : `iss${i.key[0].toUpperCase()}${i.key.slice(1)}`, ...i.args);
+const issueCount = list => { const errors = list.filter(i => i.level === 'error').length; return { errors, warnings: list.length - errors }; };
+const pluginIssueList = p => [...(Ext.checks[p.id]?.issues || []), ...Object.values(Ext.runtime[p.id] || {})];
+// Re-renders the plugins page unless the user is in the editor, where it would move the cursor.
+const refreshPlugins = () => { if (S.mode === 'plugins' && !Ext.ui.edit) renderPanel(); };
+
+async function checkPlugin(p) {
+  if (!p?.manifest) return [];
+  Ext.checks[p.id] = { ...Ext.checks[p.id], busy: true };
+  const issues = [];
+  let code = '';
+  try {
+    code = await pluginCode(p);
+    await runPlugin(p, '__describe');
+  } catch (e) {
+    issues.push({ level: 'error', key: 'load', args: [str(String(e?.message || e), 300)] });
+  }
+  // The card already says when the system or lwnchr version rules a plugin out, so those checks are left out here.
+  const found = LW.pluginIssues(p.manifest, code, { hooks: Ext.hooks[p.id] });
+  // The load error says the same as a missing register() call.
+  const list = [...found, ...(found.some(i => i.key === 'noRegister') ? [] : issues)];
+  Ext.checks[p.id] = { issues: list };
+  return list;
+}
+
+// Checks every plugin not checked yet this session, one at a time, then shows the results.
+async function checkAll() {
+  if (checkingAll) return;
+  const todo = Ext.plugins.filter(p => p.manifest && !Ext.checks[p.id]);
+  if (!todo.length) return;
+  checkingAll = true;
+  for (const p of todo) await checkPlugin(p);
+  checkingAll = false;
+  refreshPlugins();
+}
+
+// " Its check found 1 errors and 2 warnings." for a flash message, or ''.
+async function checkSummary(id) {
+  const p = Ext.plugins.find(x => x.id === id);
+  const { errors, warnings } = issueCount(await checkPlugin(p));
+  return errors || warnings ? ' ' + xt('issFound', errors, warnings) : '';
+}
+
+function issuesHtml(p) {
+  const c = Ext.checks[p.id], list = pluginIssueList(p);
+  if (c?.busy) return `<p class="note">${esc(xt('checking'))}</p>`;
+  if (!list.length) return c ? `<p class="note ext-ok">${esc(xt('noIssues'))}</p>` : '';
+  const { errors, warnings } = issueCount(list);
+  return `<details class="ext-issues ${errors ? 'bad' : ''}"><summary>${svg('warn')}${esc([errors && xt('issErrors', errors), warnings && xt('issWarnings', warnings)].filter(Boolean).join(' · '))}</summary>
+    <ul>${list.map(i => `<li class="${i.level}">${esc(issueText(i))}</li>`).join('')}</ul></details>`;
+}
 
 /* ---------- themes ---------- */
 let themeVars = [];
@@ -432,6 +558,7 @@ async function loadGallery(url, force) {
 async function install(url, kind, id) {
   const g = Ext.galleries[url], e = g?.[kind + 's']?.find(x => x.id === id);
   if (!e) return;
+  const done = msg => { save(); flash(esc(msg)); renderPanel(); };
   try {
     if (kind === 'plugin') {
       const manifest = JSON.parse(await api.getText(`${g.base}${e.path}/plugin.json`));
@@ -443,6 +570,7 @@ async function install(url, kind, id) {
       pluginState(id).enabled = true;
       await loadPlugins();
       invalidateScans();
+      return done(xt('installedMsg', e.name) + await checkSummary(id));
     } else {
       const data = JSON.parse(await api.getText(`${g.base}${e.path}`));
       const err = FILES[kind].check(data) || (data.id !== id ? `the gallery lists "${id}" but the file says "${data.id}"` : '');
@@ -529,7 +657,7 @@ async function saveEditor() {
       invalidateScans();
     } else await saveFile(ed.kind, data);
     Ext.ui.edit = null;
-    flash(esc(xt('saved', data.name)));
+    flash(esc(xt('saved', data.name) + (ed.kind === 'plugin' ? await checkSummary(data.id) : '')));
   } catch (e) {
     ed.error = String(e?.message || e);
   }
@@ -582,8 +710,10 @@ function pluginCard(p) {
     ${metaLine(m)}
     ${p.manifest ? permsLine(m) : ''}
     ${blocked ? `<p class="note ext-warn">${esc(blocked)}</p>` : ''}
+    ${p.manifest ? issuesHtml(p) : ''}
     <div class="ext-actions">
       ${m.settings?.length ? `<button class="btn" data-act="ext-config" data-id="${esc(p.id)}" aria-expanded="${open}">${svg('settings')}${esc(xt('configure'))}</button>` : ''}
+      ${p.manifest ? `<button class="btn" data-act="ext-check" data-id="${esc(p.id)}">${svg('refresh')}${esc(xt('check'))}</button>` : ''}
       ${p.manifest ? `<button class="btn" data-act="ext-edit" data-kind="plugin" data-id="${esc(p.id)}">${svg('edit')}${esc(xt('edit'))}</button>
         <button class="btn" data-act="ext-dup" data-kind="plugin" data-id="${esc(p.id)}">${svg('copy')}${esc(xt('duplicate'))}</button>` : ''}
       ${newer && p.manifest && LW.isNewer(newer.version, m.version) ? `<button class="btn primary" data-act="ext-update" data-kind="plugin" data-id="${esc(p.id)}">${esc(xt('update', newer.version))}</button>` : ''}
@@ -683,6 +813,7 @@ function pluginsPage() {
   if (Ext.ui.edit) return editorHtml(Ext.ui.edit);
   const tab = Ext.ui.tab;
   if (tab === 'gallery') galleries().forEach(u => loadGallery(u));
+  if (tab === 'plugins') setTimeout(checkAll);
   const tabs = ['plugins', 'themes', 'langs', 'gallery'].map(k =>
     `<button class="tab ${tab === k ? 'on' : ''}" role="tab" aria-selected="${tab === k}" data-act="ext-tab" data-tab="${k}">${esc(xt(k))}</button>`).join('');
   const body = tab === 'plugins' ? `<p class="note">${esc(xt('sandboxNote'))}</p>${Ext.plugins.map(pluginCard).join('')}
@@ -712,6 +843,7 @@ document.addEventListener('click', async e => {
     case 'ext-new': return openEditor(kind, null, true);
     case 'ext-edit-cancel': Ext.ui.edit = null; return renderPanel();
     case 'ext-edit-save': return saveEditor();
+    case 'ext-check': delete Ext.runtime[id]; await checkPlugin(Ext.plugins.find(p => p.id === id)); return refreshPlugins();
     case 'ext-remove': return removeItem(kind, id);
     case 'ext-use': return kind === 'lang' ? setLang(id) : setTheme(id);
     case 'ext-install': return install(url, kind, id);

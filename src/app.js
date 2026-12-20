@@ -29,15 +29,17 @@ const STR = {
     groupNone: 'No grouping', groupPlatform: 'By platform', groupTag: 'By collection', collections: 'Collections', tags: 'Collections',
     tagsPh: 'Comma-separated, e.g. Favorites, Co-op', noTag: 'No collection',
     tabLibrary: 'Library', tabOwned: 'Not installed', tabExplore: 'Explore', trendingSteam: 'Trending on Steam', details: 'Details',
-    searchStore: 'Search Steam and GOG', searchOwned: 'Search your games', svcAll: 'All', sortTrending: 'Trending', sortPopular: 'Most played',
+    searchStore: 'Search stores', searchOwned: 'Search your games', svcAll: 'All', sortTrending: 'Trending', sortPopular: 'Most played',
     owned: 'Owned', installed: 'Installed', notOwned: 'Not owned', freeNow: 'Free now', peak: 'peak', status: 'Status',
     storeError: 'Store data unavailable', storeNone: 'No games match.', storeSearching: 'Searching the stores…',
     ownedEmpty: 'No uninstalled games found. lwnchr reads the Steam library on this computer and Heroic\'s Epic and GOG libraries.',
-    storeSource: 'Charts and search come from your metadata providers: {0}. Prices in USD.',
+    storeSource: 'Charts and search come from your metadata providers: {0}. Prices for {1}; change the region in Settings.',
     noMeta: 'No metadata provider is on, so lwnchr can\'t fetch artwork, store charts or prices.',
     noServices: 'No game service is on, so lwnchr can\'t find the games you own.',
     fixHint: 'Turn one on in Plugins, or run setup again.',
     openPlugins: 'Open plugins',
+    playN: 'Play {0}', emuArgs: 'Arguments', maximize: 'Maximize', region: 'Store region', regionNote: 'Prices and store charts follow this region.',
+    noLive: 'No metadata provider gives live prices or player counts. Turn one on in Plugins.', platPlaytime: 'On {0}',
     profiles: 'Proton profiles', addProfile: 'New profile', newProfile: 'Proton profile', duplicate: 'Duplicate', profilesGroup: 'Profiles',
     ppName: 'Profile name', ppTool: 'Runs with', ppOptions: 'Options', ppWrapper: 'Wrapper', ppArgs: 'Game arguments', ppPrefix: 'Prefix', ppEnv: 'Variables',
     ppPrefixPh: 'Empty: one per game. A name or full path: shared', noTools: 'No Wine or Proton found. Install one, then restart lwnchr.',
@@ -59,7 +61,7 @@ const STR = {
     grades: { platinum: 'Platinum', gold: 'Gold', silver: 'Silver', bronze: 'Bronze' },
     gameLang: 'Language', langDefault: 'Default',
     gameLangNote: 'Sets the language for programs lwnchr starts, including Wine, Proton and emulators, and for achievement names. Steam and Epic links use the language set in those apps.',
-    plat: { steam: 'Steam', epic: 'Epic', gog: 'GOG', xbox: 'Xbox', emulator: 'Emulator', link: 'Link', local: 'Local' },
+    plat: { steam: 'Steam', epic: 'Epic', gog: 'GOG', xbox: 'Xbox', amazon: 'Amazon', heroic: 'Heroic', emulator: 'Emulator', link: 'Link', local: 'Local' },
   },
   es: {
     add: 'Nuevo acceso', del: 'Modo borrar', settings: 'Ajustes', close: 'Cerrar', help: 'Ayuda', aboutApp: 'Acerca de lwnchr', plugins: 'Plugins, temas e idiomas', theme: 'Tema', manage: 'Gestionar',
@@ -88,15 +90,17 @@ const STR = {
     groupNone: 'Sin agrupar', groupPlatform: 'Por plataforma', groupTag: 'Por colección', collections: 'Colecciones', tags: 'Colecciones',
     tagsPh: 'Separadas por comas, p. ej. Favoritos, Cooperativo', noTag: 'Sin colección',
     tabLibrary: 'Biblioteca', tabOwned: 'No instalados', tabExplore: 'Explorar', trendingSteam: 'Tendencia en Steam', details: 'Detalles',
-    searchStore: 'Buscar en Steam y GOG', searchOwned: 'Buscar en tus juegos', svcAll: 'Todas', sortTrending: 'Tendencias', sortPopular: 'Más jugados',
+    searchStore: 'Buscar en las tiendas', searchOwned: 'Buscar en tus juegos', svcAll: 'Todas', sortTrending: 'Tendencias', sortPopular: 'Más jugados',
     owned: 'Comprado', installed: 'Instalado', notOwned: 'No comprado', freeNow: 'Gratis ahora', peak: 'pico', status: 'Estado',
     storeError: 'Datos de la tienda no disponibles', storeNone: 'Ningún juego coincide.', storeSearching: 'Buscando en las tiendas…',
     ownedEmpty: 'No hay juegos sin instalar. lwnchr lee la biblioteca de Steam de este equipo y las bibliotecas de Epic y GOG de Heroic.',
-    storeSource: 'Las listas y la búsqueda vienen de tus proveedores de metadatos: {0}. Precios en USD.',
+    storeSource: 'Las listas y la búsqueda vienen de tus proveedores de metadatos: {0}. Precios para {1}; cambia la región en Ajustes.',
     noMeta: 'No hay ningún proveedor de metadatos activo, así que lwnchr no puede obtener imágenes, listas de tiendas ni precios.',
     noServices: 'No hay ningún servicio de juegos activo, así que lwnchr no puede encontrar los juegos que posees.',
     fixHint: 'Activa uno en Plugins o repite la configuración inicial.',
     openPlugins: 'Abrir plugins',
+    playN: 'Jugar a {0}', emuArgs: 'Argumentos', maximize: 'Maximizar', region: 'Región de las tiendas', regionNote: 'Los precios y las listas de las tiendas siguen esta región.',
+    noLive: 'Ningún proveedor de metadatos da precios ni jugadores en directo. Activa uno en Plugins.', platPlaytime: 'En {0}',
     profiles: 'Perfiles de Proton', addProfile: 'Nuevo perfil', newProfile: 'Perfil de Proton', duplicate: 'Duplicar', profilesGroup: 'Perfiles',
     ppName: 'Nombre del perfil', ppTool: 'Se ejecuta con', ppOptions: 'Opciones', ppWrapper: 'Envoltorio', ppArgs: 'Argumentos del juego', ppPrefix: 'Prefijo', ppEnv: 'Variables',
     ppPrefixPh: 'Vacío: uno por juego. Un nombre o ruta: compartido', noTools: 'No se encontró Wine ni Proton. Instala uno y reinicia lwnchr.',
@@ -118,7 +122,7 @@ const STR = {
     grades: { platinum: 'Platino', gold: 'Oro', silver: 'Plata', bronze: 'Bronce' },
     gameLang: 'Idioma', langDefault: 'Predeterminado',
     gameLangNote: 'Define el idioma de los programas que inicia lwnchr, incluidos Wine, Proton y emuladores, y el de los nombres de logros. Los enlaces de Steam y Epic usan el idioma configurado en esas apps.',
-    plat: { steam: 'Steam', epic: 'Epic', gog: 'GOG', xbox: 'Xbox', emulator: 'Emulador', link: 'Enlace', local: 'Local' },
+    plat: { steam: 'Steam', epic: 'Epic', gog: 'GOG', xbox: 'Xbox', amazon: 'Amazon', heroic: 'Heroic', emulator: 'Emulador', link: 'Enlace', local: 'Local' },
   },
 };
 
@@ -138,6 +142,7 @@ const ICON = {
   grid: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
   external: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
   minimize: '<path d="M6 12h12"/>',
+  maximize: '<rect x="5" y="5" width="14" height="14" rx="2"/>',
   fullscreen: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   unfullscreen: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
   gamepad: '<path d="M7 11h4M9 9v4M15.5 12h.01M18 10h.01"/><path d="M17 6H7a4 4 0 0 0-3.9 3.2l-1 5.3a2.5 2.5 0 0 0 4.3 2.1L8 15h8l1.6 1.6a2.5 2.5 0 0 0 4.3-2.1l-1-5.3A4 4 0 0 0 17 6z"/>',
@@ -159,7 +164,7 @@ const ICON = {
 };
 const svg = k => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
 
-const S = { main: 'library', store: { owned: null, trending: null, popular: null, q: '', svc: 'all', sort: 'trending', search: null, sel: null }, query: '', full: false, games: [], settings: {}, sel: null, mode: 'view', tab: 'about', deleting: false, countdown: null, draft: null, live: {}, info: {}, ach: { busy: new Set(), tried: new Set(), errors: {}, adding: false }, filter: 'all', scan: null, compat: { tools: [] } };
+const S = { main: 'library', store: { owned: null, trending: null, popular: null, q: '', svc: 'all', sort: 'trending', search: null, sel: null }, query: '', full: false, games: [], settings: {}, sel: null, mode: 'view', tab: 'about', deleting: false, countdown: null, draft: null, live: {}, playtime: {}, info: {}, ach: { busy: new Set(), tried: new Set(), errors: {}, adding: false }, filter: 'all', scan: null, compat: { tools: [] } };
 
 // Starting points; users fix paths and cores in Settings → Emulators.
 const EMU_PRESETS = [
@@ -215,7 +220,8 @@ const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 4
 const money = (cents, currency = 'USD') => cents === 0 ? t('free')
   : new Intl.NumberFormat(S.settings.lang, { style: 'currency', currency }).format(cents / 100);
 const num = n => n == null ? '—' : new Intl.NumberFormat(S.settings.lang, { notation: n > 99999 ? 'compact' : 'standard' }).format(n);
-const day = ms => new Date(ms).toLocaleDateString(S.settings.lang, { month: 'short', day: 'numeric' });
+const regionName = r => { try { return new Intl.DisplayNames([S.settings.lang || 'en'], { type: 'region' }).of(r.toUpperCase()); } catch { return r.toUpperCase(); } };
+const day = ms => !ms ? '' : new Date(ms).toLocaleDateString(S.settings.lang, { month: 'short', day: 'numeric' });
 const UNITS = [['year', 525600], ['month', 43200], ['day', 1440], ['hour', 60], ['minute', 1]];
 function ago(ms) {
   if (!ms) return t('never');
@@ -266,7 +272,7 @@ function rowHtml(g, draft) {
   const art = g.showImage !== false && g.image ? `<img class="art ${fit(g)}" src="${esc(src(g.image))}" alt="">` : '<div class="art ph"></div>';
   return `<div class="row ${S.sel === g.id ? 'sel' : ''} ${S.countdown?.id === g.id ? 'launching' : ''}" data-id="${esc(g.id)}" role="option" aria-selected="${S.sel === g.id}">
     ${art}
-    <button class="play" data-act="play" aria-label="Play ${esc(g.name)}">${svg('play')}</button>
+    <button class="play" data-act="play" aria-label="${esc(t('playN', g.name))}">${svg('play')}</button>
     <div class="txt"><div class="name">${esc(g.name || t('newShortcut'))}</div>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}</div>
     ${chip(g)}${draft ? '' : rowBtn()}
   </div>`;
@@ -277,7 +283,7 @@ const rowBtn = () => S.deleting
 function tileHtml(g) {
   const art = g.showImage !== false && g.image ? `<img class="${fit(g)}" src="${esc(src(g.image))}" alt="">` : `<div class="ph">${esc((g.name || '?').slice(0, 1).toUpperCase())}</div>`;
   return `<div class="tile-c ${S.sel === g.id ? 'sel' : ''} ${S.countdown?.id === g.id ? 'launching' : ''}" data-id="${esc(g.id)}" role="option" aria-selected="${S.sel === g.id}">
-    <div class="cover">${art}<button class="play" data-act="play" aria-label="Play ${esc(g.name)}">${svg('play')}</button>${rowBtn()}</div>
+    <div class="cover">${art}<button class="play" data-act="play" aria-label="${esc(t('playN', g.name))}">${svg('play')}</button>${rowBtn()}</div>
     <div class="tc-meta"><div class="name">${esc(g.name)}</div>${chip(g)}</div>
   </div>`;
 }
@@ -285,10 +291,10 @@ function renderList() {
   const d = S.mode === 'edit' && S.draft?.isNew ? rowHtml(S.draft, true) : '';
   renderSide();
   const v = visible(), grid = S.settings.view === 'grid', by = S.settings.group;
-  const head = key => key === null ? '' : `<div class="group-h">${key === '' ? esc(t('noTag'))
-    : by === 'platform' ? platIcon(key) + esc(platLabel(key)) : svg('tag') + esc(key)}<span class="n">${LW.groupGames(v, by).find(x => x.key === key).games.length}</span></div>`;
+  const head = ({ key, games }) => key === null ? '' : `<div class="group-h">${key === '' ? esc(t('noTag'))
+    : by === 'platform' ? platIcon(key) + esc(platLabel(key)) : svg('tag') + esc(key)}<span class="n">${games.length}</span></div>`;
   const body = v.length ? LW.groupGames(v, by).map(gr =>
-    head(gr.key) + `<div class="items ${grid ? 'grid' : 'rows'}">${gr.games.map(g => grid ? tileHtml(g) : rowHtml(g)).join('')}</div>`).join('') : '';
+    head(gr) + `<div class="items ${grid ? 'grid' : 'rows'}">${gr.games.map(g => grid ? tileHtml(g) : rowHtml(g)).join('')}</div>`).join('') : '';
   $('#list').innerHTML = d + body ||
     `<div class="empty">${S.games.length ? esc(t('noMatch', S.query.trim() || filterLabel(S.filter))) : t('empty', '<kbd>N</kbd>')}</div>`;
   $('#group').ariaLabel = t('groupBy');
@@ -365,8 +371,10 @@ function tabStats(g) {
   const s = g.stats || {}, m = g.meta || {}, live = S.live[g.id];
   const players = g.steamAppId ? (live ? num(live.players) : `<small>${t('loading')}</small>`) : null;
   const days = LW.dailyTotals(g.sessions, 14).map(d => ({ t: d.day, v: d.ms }));
+  const pt = S.playtime[g.id];
   return `<div class="tiles">
       ${tile(t('playtime'), esc(LW.fmtDuration(s.playMs)))}
+      ${pt?.minutes ? tile(`${t('playtime')} · ${t('platPlaytime', pt.source)}`, esc(LW.fmtDuration(pt.minutes * 6e4))) : ''}
       ${tile(t('launches'), esc(num(s.launches || 0)))}
       ${tile(t('lastPlayed'), `<small>${esc(ago(s.last))}</small>`)}
       ${players != null ? tile(t('playersNow'), players) : ''}
@@ -400,6 +408,7 @@ function tabPrice(g) {
       </div>`).join('')}</div>`;
   }
   if (live?.error) html += `<p class="note">${t('offline')}</p>`;
+  if (!Ext.hasProvider('live')) html += `<p class="note ext-warn">${esc(t('noLive'))}</p>`;
   return html;
 }
 
@@ -554,6 +563,10 @@ function settingsHtml() {
       <div class="field"><select class="input" id="s-lang">${languages().map(l =>
         `<option value="${esc(l.id)}" ${l.id === S.settings.lang ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select>
         <button class="btn" data-act="plugins" data-ext-tab="langs">${svg('globe')}${t('manage')}</button></div>
+      <label for="s-region">${t('region')}</label>
+      <div><select class="input" id="s-region">${Object.keys(LW.STORE_REGIONS).map(r => [r, regionName(r)]).sort((a, b) => a[1].localeCompare(b[1])).map(([r, n]) =>
+        `<option value="${r}" ${r === (S.settings.region || 'us') ? 'selected' : ''}>${esc(n)} · ${LW.STORE_REGIONS[r]}</option>`).join('')}</select>
+        <div class="note">${t('regionNote')}</div></div>
       ${LINUX() ? `<hr>
       <label for="s-compat">${t('compat')}</label>
       <div><select class="input" id="s-compat" aria-label="${esc(t('compatDefault'))}">${compatOptions(S.settings.compatDefault || 'native')}</select>
@@ -571,7 +584,7 @@ function settingsHtml() {
             <button class="btn" data-act="emu-remove" title="${esc(t('remove'))}" aria-label="${esc(t('remove'))}">${svg('deleting')}</button></div>
           <div class="field"><input class="input" data-emu="path" value="${esc(m.path)}" placeholder="${esc(t('emuPath'))}" aria-label="${esc(t('emuPath'))}">
             <button class="btn" data-act="emu-browse" aria-label="${esc(t('browse'))}">${svg('folder')}</button></div>
-          <input class="input mono" data-emu="args" value="${esc(m.args)}" aria-label="Arguments">
+          <input class="input mono" data-emu="args" value="${esc(m.args)}" aria-label="${esc(t('emuArgs'))}">
         </div>`).join('')}
         <div class="field"><select class="input" id="emu-preset" aria-label="${esc(t('emulators'))}">${EMU_PRESETS.map(([n], i) => `<option value="${i}">${n}</option>`).join('')}</select>
           <button class="btn" data-act="emu-add">${svg('new')}${t('addEmulator')}</button></div>
@@ -592,7 +605,15 @@ function renderPanel() {
     : S.mode === 'store' ? storeInfoHtml(findStoreItem(S.store.sel))
     : S.mode === 'edit' ? editHtml(S.draft)
     : g ? viewHtml(g) : '';
-  if (S.mode === 'view' && g?.steamAppId && S.tab !== 'about') loadLive(g);
+  if (S.mode === 'view' && g?.steamAppId && (S.tab === 'stats' || S.tab === 'price')) loadLive(g);
+  if (S.mode === 'view' && g && S.tab === 'stats' && !(g.id in S.playtime)) loadPlaytime(g);
+}
+
+// Playtime the game's platform recorded, once per session per game.
+async function loadPlaytime(g) {
+  S.playtime[g.id] = null;
+  S.playtime[g.id] = await Ext.playtime(g).catch(() => null);
+  if (S.playtime[g.id] && S.sel === g.id && S.mode === 'view' && S.tab === 'stats') renderPanel();
 }
 function render() { renderBar(); renderTabs(); renderList(); renderPanel(); }
 
@@ -720,7 +741,7 @@ function renderStore() {
       ${explore ? `<div class="chips" role="group">${chipBtn('store-sort', 'trending', st.sort, t('sortTrending'), svg('trend'))}${chipBtn('store-sort', 'popular', st.sort, t('sortPopular'))}</div>` : ''}
     </div>
     <div id="store-grid"></div>
-    ${explore && Ext.hasProvider('trending') ? `<p class="note">${esc(t('storeSource', Ext.providerNames('trending').join(', ')))}</p>` : ''}`;
+    ${explore && Ext.hasProvider('trending') ? `<p class="note">${esc(t('storeSource', Ext.providerNames('trending').join(', '), regionName(S.settings.region || 'us')))}</p>` : ''}`;
   renderStoreGrid();
   if (typing) { const q = $('#sq'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
 }
@@ -847,7 +868,8 @@ async function scanLibraries() {
 
 function librariesPage() {
   const have = new Set(S.games.map(g => g.path));
-  const libs = S.scan?.pending || !S.scan ? `<p class="note">${t('scanning')}</p>` : S.scan.map(lib => {
+  const libs = S.scan?.pending || !S.scan ? `<p class="note">${t('scanning')}</p>`
+    : !S.scan.length ? `<p class="note ext-warn">${esc(t('noServices'))} ${esc(t('fixHint'))}</p>` : S.scan.map(lib => {
     const fresh = lib.games.filter(g => !have.has(g.path)).length;
     const rows = lib.games.map((g, i) => have.has(g.path)
       ? `<label class="lib-row done"><input type="checkbox" checked disabled><span>${esc(g.name)}</span><span class="muted">${t('added')}</span></label>`
@@ -1011,6 +1033,7 @@ async function saveDraft(btn) {
 
 function removeGame(id) {
   const i = S.games.findIndex(g => g.id === id);
+  if (i < 0) return;
   S.games.splice(i, 1);
   delete S.live[id];
   if (S.sel === id) S.sel = S.games[Math.min(i, S.games.length - 1)]?.id ?? null;
@@ -1106,6 +1129,7 @@ document.addEventListener('click', async e => {
     }
     case 'close': return api.close();
     case 'minimize': return api.minimize();
+    case 'maximize': return api.maximize();
     case 'view': S.settings.view = b.dataset.view; save(); return renderList();
     case 'add-exe': return addProgram();
     case 'fullscreen': return api.fullscreen();
@@ -1198,6 +1222,8 @@ document.addEventListener('change', e => {
   if (e.target.id === 'group') { S.settings.group = e.target.value; save(); renderList(); }
   if (e.target.id === 'sort') { S.settings.sort = e.target.value; save(); renderList(); }
   if (e.target.id === 's-compat') { S.settings.compatDefault = e.target.value; save(); }
+  // Prices and charts already loaded are for the old region.
+  if (e.target.id === 's-region') { S.settings.region = e.target.value; S.live = {}; invalidateScans(); save(); }
   if (e.target.name === 'imp') updateImportBtn();
   if (e.target.dataset.achToggle) toggleAchievement(cur(), e.target.dataset.achToggle, e.target.checked);
 });
@@ -1214,6 +1240,8 @@ document.addEventListener('keydown', e => {
   if (!typing && (e.key === '/' || (e.key.toLowerCase() === 'f' && (e.ctrlKey || e.metaKey)))) { e.preventDefault(); return $(S.main === 'library' ? '#q' : '#sq').focus(); }
   // Store cards are links: Enter or Space opens the store page.
   if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset?.act === 'store-open') { e.preventDefault(); return e.target.click(); }
+  // Escape in a text area (the plugin code editor) only leaves it, so unsaved text stays.
+  if (e.key === 'Escape' && e.target.tagName === 'TEXTAREA') return e.target.blur();
   if (e.key === 'Escape') {
     if (S.countdown) return cancelLaunch();
     if (S.mode !== 'view') return select(S.sel);

@@ -4,7 +4,8 @@
 // the host page sends { t: 'run', hook, code, ctx } and gets { t: 'done', value | error } back.
 // ctx.fs, ctx.reg, ctx.windows and ctx.fetchJSON are requests to the host, which checks the plugin's permissions.
 // The achievements hook also gets ctx.game (the shortcut) and ctx.lang (the language to show names in).
-// Metadata hooks get ctx.game (details, live), ctx.kind (trending), ctx.query (search) or ctx.steamAppIds (items).
+// Metadata hooks get ctx.game (details, live), ctx.kind (trending), ctx.query (search) or ctx.steamAppIds (items), and ctx.region.
+// The playtime hook gets ctx.game. The '__describe' run only loads the code and reports its hooks.
 
 let plugin = null, lastError = '', seq = 0;
 const pending = new Map();
@@ -40,11 +41,13 @@ function makeCtx(c) {
       readBytes: path => call('fs.readBytes', [path]),
       list: path => call('fs.list', [path]),
       exists: path => call('fs.exists', [path]),
+      realpath: path => call('fs.realpath', [path]),
       readJSON: async path => { try { return JSON.parse(await call('fs.read', [path])); } catch { return null; } },
     },
     reg: (...args) => call('reg', args),
     windows: { query: kind => call('win', [kind]) },
-    fetchJSON: (url, opts) => call('fetch', [url, opts?.headers]),
+    // opts: { headers, method: 'GET' | 'POST', body: a string }.
+    fetchJSON: (url, opts) => call('fetch', [url, opts?.headers, opts?.method, opts?.body]),
   };
 }
 
@@ -61,10 +64,12 @@ addEventListener('message', async e => {
   try {
     await load(m.code);
     if (!plugin) throw new Error(lastError || 'The plugin did not call lwnchr.register()');
-    const fn = plugin[m.hook];
-    send({ t: 'done', value: typeof fn === 'function' ? await fn.call(plugin, makeCtx(m.ctx)) : null });
+    // The hooks it registered go back with every answer, so the host can skip plugins that lack a hook.
+    const hooks = Object.keys(plugin).filter(k => typeof plugin[k] === 'function');
+    const fn = m.hook === '__describe' ? null : plugin[m.hook];
+    send({ t: 'done', hooks, value: typeof fn === 'function' ? await fn.call(plugin, makeCtx(m.ctx)) : null });
   } catch (err) {
-    send({ t: 'done', error: String(err?.message || err) });
+    send({ t: 'done', hooks: plugin ? Object.keys(plugin).filter(k => typeof plugin[k] === 'function') : undefined, error: String(err?.message || err) });
   }
 });
 

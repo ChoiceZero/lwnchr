@@ -21,9 +21,11 @@ const which = cmd => invoke('which', { cmd });
 
 /* ---------- web requests ---------- */
 // Metadata (artwork, store charts, prices) comes from metadata plugins, which fetch through getJSON via the plugin host.
-// The HTTP plugin only reaches the hosts allowed in src-tauri/capabilities/default.json.
-async function getJSON(url, headers = {}) {
-  const r = await T.http.fetch(url, { headers: { ...headers, 'User-Agent': `lwnchr/${INFO?.version || '1'}` }, connectTimeout: 10000 });
+// The HTTP plugin may reach any https host; extensions.js limits each plugin to the hosts in its manifest.
+// Wikimedia refuses a bare name, so the agent names the project page (never anything about the user).
+const agent = () => `lwnchr/${INFO?.version || '1'} (+https://github.com/ChoiceZero/lwnchr)`;
+async function getJSON(url, headers = {}, { method = 'GET', body } = {}) {
+  const r = await T.http.fetch(url, { method, body, headers: { ...headers, 'User-Agent': agent() }, connectTimeout: 10000 });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.json();
 }
@@ -141,11 +143,11 @@ window.api = {
     .then(([sys, version, tauri]) => (INFO = { ...sys, version, tauri })),
 
   // Primitives for the plugin host (extensions.js), which checks each plugin's permissions before calling them.
-  fs: { read: fsRead, readBytes: fsReadBytes, list: fsList, exists },
+  fs: { read: fsRead, readBytes: fsReadBytes, list: fsList, exists, realpath: path => invoke('fs_realpath', { path }) },
   winQuery: (kind, args) => invoke('win_query', { kind, args }),
   getJSON,
   async getText(url) {
-    const r = await T.http.fetch(url, { headers: { 'User-Agent': `lwnchr/${INFO?.version || '1'}` }, connectTimeout: 10000 });
+    const r = await T.http.fetch(url, { headers: { 'User-Agent': agent() }, connectTimeout: 10000 });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     return r.text();
   },
@@ -161,6 +163,7 @@ window.api = {
   open: url => invoke('open_link', { url }),
   close: () => win().close(),
   minimize: () => win().minimize(),
+  maximize: () => win().toggleMaximize(),
   async fullscreen() {
     const on = !await win().isFullscreen();
     await win().setFullscreen(on);

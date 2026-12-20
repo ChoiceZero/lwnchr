@@ -20,7 +20,8 @@
   "scripts": {
     "dev": "tauri dev",
     "build": "tauri build",
-    "test": "node --test"
+    "test": "node --test",
+    "sync-gallery": "node scripts/sync-gallery.mjs"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.13.1"

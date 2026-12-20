@@ -24,7 +24,7 @@
   - **Stats:** playtime, launch count, last played, live Steam player count, Metacritic score, and a 14-day playtime chart.
   - **Price:** current price, lowest price ever, price history and prices by store, for Steam titles.
   - **Achievements / Trophies:** synced from Steam, RetroAchievements, RPCS3 or the Xbox network, or set by hand with a **Manually set** label.
-- **Platform libraries:** scan for installed games from Steam, Epic, GOG, Xbox (Windows) and Heroic, and import them in one go. A sidebar filters your list by platform. Each platform is a plugin, so you can add more.
+- **Platform libraries:** scan for installed games from Steam, Epic, GOG, Heroic (including Amazon and sideloaded apps), Lutris, itch.io, Battle.net (Windows) and Xbox (Windows), and import them in one go. A sidebar filters your list by platform. Each platform is a plugin, so you can add more.
 - **Not installed:** an app-store view of the games you own but haven't installed. It covers Steam on this computer, plus Epic and GOG through Heroic. It has a trending banner, search, a store filter and a grid. Click a game to open its store page, or the **ⓘ** button for details in the side panel.
 - **Explore:** the same store view for trending and most-played games, whether you own them or not. It uses Steam's weekly top sellers and most-played charts, GOG's catalog and Epic's free games. Search reaches the whole Steam and GOG stores, and games you own are marked.
 - **Emulators:** set up emulator profiles (RetroArch, Dolphin, PCSX2, DuckStation, RPCS3, Ryujinx, Cemu and more), then launch ROMs with them.
@@ -91,9 +91,15 @@ Click **Scan libraries** in the sidebar. Each enabled library plugin looks in th
 | Steam | Every Steam library folder (`libraryfolders.vdf`). This includes Flatpak Steam on Linux. |
 | Epic | Epic Games Launcher manifests (Windows), and Heroic's Legendary install list. |
 | GOG | GOG Galaxy registry entries (Windows), and Heroic's GOG install list. |
+| Heroic | Amazon Prime Gaming games and sideloaded apps in Heroic. |
+| Lutris | The games set up in Lutris, native or Flatpak (Linux only). |
+| itch.io | Games installed with the itch app, from their install receipts. |
+| Battle.net | Blizzard games, from their uninstall entries (Windows only). |
 | Xbox | PC Game Pass and Microsoft Store games that use the Xbox app (Windows only). |
 
 Tick the games you want and press **Import**. Artwork is fetched for each one. Use a plugin's **Configure** button to add folders it should also search.
+
+The **Stats** tab shows the playtime lwnchr tracked and, next to it, the playtime Steam or Heroic recorded for the game.
 
 ### Emulators
 
@@ -147,8 +153,9 @@ Open **Plugins, themes and languages** from the puzzle-piece button in the toolb
 - **Plugins:** turn plugins on or off, change their settings with **Configure**, or open their code with **Edit**. Editing a built-in plugin saves your own copy, and **Reset to built-in** removes it. **New plugin** starts from a template.
 - **Themes:** pick a theme, or **Duplicate** one and edit its JSON. A theme can move the sidebar to the right or hide it, put the details panel on the left or along the bottom, move the toolbar to the bottom, and make lists compact. If a theme breaks the window, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> to go back to Dark.
 - **Languages:** see above.
-- **Metadata providers:** Steam Store, Epic Games Store, GOG catalog, CheapShark and Wikipedia are plugins too. They fetch artwork, descriptions, the Explore charts and search, the Steam games in **Not installed**, player counts and prices. Turn one off and lwnchr stops contacting that service. When none is on, **Explore** and **Not installed** show a warning, and **Not installed** also warns when no game service is on.
-- **Gallery:** browse and install plugins, themes and languages from galleries. The [default gallery](https://github.com/ChoiceZero/lwnchr-plugins) is listed out of the box. Paste a GitHub repository link to add another one.
+- **Metadata providers:** Steam Store, Epic Games Store, GOG catalog, CheapShark and Wikipedia are plugins too, and SteamGridDB, IGDB and RAWG add artwork and details for any game once you enter a free API key. Pick the store region for prices in **Settings**. They fetch artwork, descriptions, the Explore charts and search, the Steam games in **Not installed**, player counts and prices. Turn one off and lwnchr stops contacting that service. When none is on, **Explore** and **Not installed** show a warning, and **Not installed** also warns when no game service is on.
+- **Gallery:** browse and install plugins, themes and languages from galleries. The [default gallery](https://github.com/ChoiceZero/lwnchr-plugins) is listed out of the box. Paste a GitHub repository link, or an https link to a web folder with a `gallery.json`, to add another one.
+- **Compatibility checks:** each plugin card lists errors and warnings, from its manifest and code (missing permissions, sandbox-blocked browser APIs, hooks that never run) and from its runs (refused requests, failures, slow or unusable results). **Check** runs them again; installs and editor saves run them too.
 
 Every plugin and theme states its version, author, description, license and repository. Plugins run in a sandboxed frame that can't reach lwnchr's window, storage or the network. They can only make the requests their card lists: read files, read the Windows registry, or fetch JSON from named hosts. The theme and plugin formats and the plugin API are documented in the [default gallery's README](https://github.com/ChoiceZero/lwnchr-plugins#readme). Your plugins, themes and languages are saved next to `library.json`, in `plugins/`, `themes/` and `langs/`.
 
@@ -174,6 +181,7 @@ lwnchr has no account, analytics or telemetry. To fetch artwork and stats, its m
 - [GOG catalog](https://www.gog.com/): trending, bestselling and search results for **Explore**.
 - [Epic Games Store](https://store.epicgames.com/): the week's free games for **Explore**.
 - [Wikipedia](https://www.wikipedia.org/): descriptions (CC BY-SA 4.0) and images. Each image keeps its own license.
+- [SteamGridDB](https://www.steamgriddb.com/), [IGDB](https://www.igdb.com/) (through Twitch) and [RAWG](https://rawg.io/): artwork and details, only when you turn on their plugin and enter your key. lwnchr sends your key and the game's name.
 - [GitHub](https://github.com/) (`raw.githubusercontent.com`): plugin galleries, when you open the **Gallery** tab or install from it.
 - [Steam Web API](https://steamcommunity.com/dev), [RetroAchievements](https://retroachievements.org/) and [OpenXBL](https://xbl.io/): achievements, only when you turn on their plugin and enter your key. lwnchr sends your key, account name and the game you sync.
 

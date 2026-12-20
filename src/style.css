@@ -306,6 +306,8 @@ input[type=color]::-webkit-color-swatch { border: 0; border-radius: 3px; }
 .tile-c .cover { position: relative; aspect-ratio: 92 / 43; background: var(--raise); }
 .tile-c .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .tile-c .cover img.fit { object-fit: contain; padding: 12px 20px; }
+/* Logos shown whole: a soft light halo keeps dark logos readable on dark rows. */
+img.fit { filter: drop-shadow(0 0 1px rgba(255, 255, 255, .55)) drop-shadow(0 0 10px rgba(255, 255, 255, .18)); }
 .tile-c .cover .ph { display: grid; place-items: center; height: 100%; font-size: 28px; font-weight: 600; color: var(--faint); }
 .tile-c .play { position: absolute; left: 10px; bottom: 10px; opacity: 0; transition: opacity .12s; }
 .tile-c .cover .icon-btn { position: absolute; top: 6px; right: 6px; background: rgba(14, 15, 17, .6); backdrop-filter: blur(8px); opacity: 0; }
@@ -412,6 +414,14 @@ label.check { display: flex; gap: 6px; align-items: center; font-size: 12px; col
 .ext-perms { display: flex; align-items: center; gap: 6px; }
 .ext-perms svg.i { width: 13px; height: 13px; }
 .ext-warn { color: var(--danger) !important; margin: 0 !important; }
+.ext-ok { margin: 0 !important; font-size: 11.5px; }
+.ext-issues { font-size: 12px; color: var(--warning); }
+.ext-issues.bad { color: var(--danger); }
+.ext-issues summary { display: flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 500; }
+.ext-issues summary svg.i { width: 13px; height: 13px; }
+.ext-issues ul { margin: 6px 0 0; padding-left: 18px; color: var(--text); }
+.ext-issues li::marker { color: var(--warning); }
+.ext-issues li.error::marker { color: var(--danger); }
 .ext-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
 .ext-actions .btn, .btn.sm { height: 26px; padding: 0 9px; font-size: 12px; gap: 5px; }
 .ext-actions .btn svg.i { width: 13px; height: 13px; }
