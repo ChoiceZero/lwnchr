@@ -1,0 +1,14 @@
+{
+  "name": "lwnchr",
+  "version": "1.0.0",
+  "description": "A game and app launcher",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2"
+  }
+}

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: file: data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>lwnchr</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="bar">
+    <button class="icon-btn" data-act="new" data-i18n-title="add"></button>
+    <button class="icon-btn" data-act="deleting" data-i18n-title="del"></button>
+    <span class="sep"></span>
+    <button class="icon-btn" data-act="settings" data-i18n-title="settings"></button>
+    <div id="status" class="status" aria-live="polite"></div>
+    <button class="icon-btn" data-act="close" data-i18n-title="close"></button>
+  </header>
+  <main>
+    <section id="list" class="list" role="listbox"></section>
+    <aside id="panel" class="panel"></aside>
+  </main>
+  <div id="tip" class="tip" role="tooltip"></div>
+  <script src="lib.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

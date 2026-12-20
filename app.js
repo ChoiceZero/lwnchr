@@ -1,0 +1,533 @@
+'use strict';
+/* global LW, api */
+
+const STR = {
+  en: {
+    add: 'New shortcut', del: 'Delete mode', settings: 'Settings', close: 'Close',
+    launching: 'Launching {0} in {1}', escCancel: 'Esc to cancel', launched: 'Launched {0}', launchFail: "Couldn't launch: {0}",
+    about: 'About', stats: 'Stats', price: 'Price', edit: 'Edit', noDesc: 'No description yet.',
+    name: 'Name', path: 'Path or URI', browse: 'Browse', artwork: 'Artwork', artPath: 'Image', fetch: 'Fetch',
+    fetching: 'Fetching artwork…', fetched: 'Filled from {0}', notFound: 'Nothing found online for this name',
+    icon: 'Platform icon', iconPath: 'Icon', description: 'Description', save: 'Save', cancel: 'Cancel', newShortcut: 'New shortcut',
+    empty: 'No shortcuts yet. Press {0} to add one.', playtime: 'Playtime', launches: 'Launches', lastPlayed: 'Last played', never: 'Never',
+    playersNow: 'Players now', metacritic: 'Metacritic', reviews: 'Steam reviews', last14: 'Playtime · last 14 days',
+    developer: 'Developer', publisher: 'Publisher', release: 'Release', genres: 'Genres', source: 'Source',
+    current: 'Current price', lowest: 'Lowest ever', history: 'Price history', stores: 'Prices by store', free: 'Free',
+    noPrice: 'Store prices and history are available for Steam titles.', onePoint: 'One price recorded so far. History grows each time you open this tab.',
+    table: 'View as table', date: 'Date', loading: 'Loading…', offline: 'Live data unavailable',
+    accent: 'Accent color', apply: 'Apply', language: 'Language', version: 'Version', build: 'Build',
+    untracked: 'URI launches are counted, but playtime is not tracked.', retail: 'retail',
+    plat: { steam: 'Steam', epic: 'Epic', link: 'Link', local: 'Local' },
+  },
+  es: {
+    add: 'Nuevo acceso', del: 'Modo borrar', settings: 'Ajustes', close: 'Cerrar',
+    launching: 'Iniciando {0} en {1}', escCancel: 'Esc para cancelar', launched: '{0} iniciado', launchFail: 'No se pudo iniciar: {0}',
+    about: 'Info', stats: 'Estadísticas', price: 'Precio', edit: 'Editar', noDesc: 'Sin descripción.',
+    name: 'Nombre', path: 'Ruta o URI', browse: 'Buscar', artwork: 'Imagen', artPath: 'Imagen', fetch: 'Obtener',
+    fetching: 'Obteniendo imagen…', fetched: 'Datos de {0}', notFound: 'No se encontró nada con ese nombre',
+    icon: 'Icono plataforma', iconPath: 'Icono', description: 'Descripción', save: 'Guardar', cancel: 'Cancelar', newShortcut: 'Nuevo acceso',
+    empty: 'Aún no hay accesos. Pulsa {0} para añadir uno.', playtime: 'Tiempo jugado', launches: 'Inicios', lastPlayed: 'Última vez', never: 'Nunca',
+    playersNow: 'Jugadores ahora', metacritic: 'Metacritic', reviews: 'Reseñas Steam', last14: 'Tiempo jugado · 14 días',
+    developer: 'Desarrollador', publisher: 'Editor', release: 'Lanzamiento', genres: 'Géneros', source: 'Fuente',
+    current: 'Precio actual', lowest: 'Mínimo histórico', history: 'Historial de precio', stores: 'Precio por tienda', free: 'Gratis',
+    noPrice: 'Precios e historial disponibles para juegos de Steam.', onePoint: 'Un precio registrado. El historial crece cada vez que abres esta pestaña.',
+    table: 'Ver como tabla', date: 'Fecha', loading: 'Cargando…', offline: 'Datos en vivo no disponibles',
+    accent: 'Color de acento', apply: 'Aplicar', language: 'Idioma', version: 'Versión', build: 'Build',
+    untracked: 'Los inicios por URI se cuentan, pero no el tiempo jugado.', retail: 'PVP',
+    plat: { steam: 'Steam', epic: 'Epic', link: 'Enlace', local: 'Local' },
+  },
+};
+
+const ICON = {
+  new: '<path d="M12 5v14M5 12h14"/>',
+  deleting: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
+  settings: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  play: '<path d="M7 4.5v15l12.5-7.5z" fill="currentColor" stroke="none"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  fetch: '<path d="M12 4v10M8 10l4 4 4-4M5 20h14"/>',
+};
+const svg = k => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
+
+const S = { games: [], settings: {}, sel: null, mode: 'view', tab: 'about', deleting: false, countdown: null, draft: null, live: {}, info: {} };
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const t = (k, ...a) => (STR[S.settings.lang]?.[k] ?? STR.en[k]).replace(/\{(\d)\}/g, (_, i) => a[i]);
+const src = p => !p ? '' : /^(https?|file|data):/i.test(p) ? p
+  : 'file://' + (/^[a-z]:/i.test(p) ? '/' : '') + encodeURI(p.replace(/\\/g, '/')).replace(/#/g, '%23').replace(/\?/g, '%3F');
+const game = id => S.games.find(g => g.id === id);
+const cur = () => game(S.sel);
+const save = () => api.save({ games: S.games, settings: S.settings });
+const money = (cents, currency = 'USD') => cents === 0 ? t('free')
+  : new Intl.NumberFormat(S.settings.lang, { style: 'currency', currency }).format(cents / 100);
+const num = n => n == null ? '—' : new Intl.NumberFormat(S.settings.lang, { notation: n > 99999 ? 'compact' : 'standard' }).format(n);
+const day = ms => new Date(ms).toLocaleDateString(S.settings.lang, { month: 'short', day: 'numeric' });
+const UNITS = [['year', 525600], ['month', 43200], ['day', 1440], ['hour', 60], ['minute', 1]];
+function ago(ms) {
+  if (!ms) return t('never');
+  const m = (ms - Date.now()) / 6e4;
+  const [unit, size] = UNITS.find(([, n]) => Math.abs(m) >= n) || UNITS[4];
+  return new Intl.RelativeTimeFormat(S.settings.lang, { numeric: 'auto' }).format(Math.round(m / size), unit);
+}
+
+// Wikipedia art is usually a logo: fit it instead of cropping.
+const fit = g => g.meta?.source === 'Wikipedia' && g.image === g.hero ? 'fit' : '';
+
+function chip(g) {
+  if (g.showIcon && g.icon) return `<span class="chip img"><img src="${esc(src(g.icon))}" alt=""></span>`;
+  const p = LW.detectPlatform(g.path);
+  return p ? `<span class="chip">${esc((STR[S.settings.lang] || STR.en).plat[p])}</span>` : '';
+}
+
+/* ---------- toolbar ---------- */
+let statusTimer;
+function flash(html, err) {
+  clearTimeout(statusTimer);
+  const el = $('#status');
+  el.innerHTML = html; el.classList.toggle('err', !!err);
+  statusTimer = setTimeout(() => { el.textContent = ''; el.classList.remove('err'); }, 4000);
+}
+function renderBar() {
+  document.querySelectorAll('.bar [data-act]').forEach(b => {
+    const a = b.dataset.act;
+    b.innerHTML = svg(a);
+    b.title = b.ariaLabel = t(b.dataset.i18nTitle);
+    b.classList.toggle('on', (a === 'settings' && S.mode === 'settings') || (a === 'new' && S.mode === 'edit' && S.draft?.isNew));
+    b.classList.toggle('danger', a === 'deleting' && S.deleting);
+  });
+  const c = S.countdown;
+  if (c) {
+    clearTimeout(statusTimer);
+    $('#status').classList.remove('err');
+    $('#status').innerHTML = t('launching', `<b>${esc(game(c.id)?.name)}</b>`, `<span class="count">${c.n}</span>`) + `<kbd>${t('escCancel')}</kbd>`;
+  }
+}
+
+/* ---------- list ---------- */
+function rowHtml(g, draft) {
+  const s = g.stats || {};
+  const sub = draft ? '' : [s.playMs ? LW.fmtDuration(s.playMs) : '', s.last ? ago(s.last) : ''].filter(Boolean).join(' · ');
+  const art = g.showImage !== false && g.image ? `<img class="art ${fit(g)}" src="${esc(src(g.image))}" alt="">` : '<div class="art ph"></div>';
+  const btn = S.deleting
+    ? `<button class="icon-btn danger" data-act="remove" title="${esc(t('del'))}" aria-label="${esc(t('del'))}">${svg('deleting')}</button>`
+    : `<button class="icon-btn" data-act="edit" title="${esc(t('edit'))}" aria-label="${esc(t('edit'))}">${svg('edit')}</button>`;
+  return `<div class="row ${S.sel === g.id ? 'sel' : ''} ${S.countdown?.id === g.id ? 'launching' : ''}" data-id="${esc(g.id)}" role="option" aria-selected="${S.sel === g.id}">
+    ${art}
+    <button class="play" data-act="play" aria-label="Play ${esc(g.name)}">${svg('play')}</button>
+    <div class="txt"><div class="name">${esc(g.name || t('newShortcut'))}</div>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}</div>
+    ${chip(g)}${draft ? '' : btn}
+  </div>`;
+}
+function renderList() {
+  const d = S.mode === 'edit' && S.draft?.isNew ? rowHtml(S.draft, true) : '';
+  $('#list').innerHTML = d + S.games.map(g => rowHtml(g)).join('') ||
+    `<div class="empty">${t('empty', '<kbd>N</kbd>')}</div>`;
+}
+
+/* ---------- charts (hand-rolled SVG, single series, accent color) ---------- */
+function lineChart(pts, fmtV) {
+  const W = 400, H = 130, P = { l: 2, r: 2, t: 16, b: 20 };
+  const now = Date.now();
+  const x0 = pts[0].t, x1 = Math.max(now, pts[pts.length - 1].t + 1);
+  const yMax = Math.max(...pts.map(p => p.v)) * 1.2 || 1;
+  const X = v => P.l + (v - x0) / (x1 - x0) * (W - P.l - P.r);
+  const Y = v => H - P.b - v / yMax * (H - P.t - P.b);
+  // Prices hold until they change, so draw steps, extended to today.
+  let d = `M${X(pts[0].t)},${Y(pts[0].v)}`;
+  for (const p of pts.slice(1)) d += `H${X(p.t)}V${Y(p.v)}`;
+  d += `H${X(x1)}`;
+  const hits = pts.map((p, i) => {
+    const a = i ? (X(pts[i - 1].t) + X(p.t)) / 2 : 0;
+    const b = i < pts.length - 1 ? (X(p.t) + X(pts[i + 1].t)) / 2 : W;
+    return `<rect class="hit" x="${a}" y="0" width="${b - a}" height="${H}" data-tip="${esc(`${day(p.t)} · ${fmtV(p.v)}`)}" data-x="${X(p.t)}" data-y="${Y(p.v)}"/>`;
+  }).join('');
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('history'))}">
+    <line class="grid" x1="0" x2="${W}" y1="${Y(yMax / 1.2)}" y2="${Y(yMax / 1.2)}"/>
+    <line class="grid" x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}"/>
+    <text x="0" y="${Y(yMax / 1.2) - 4}">${esc(fmtV(yMax / 1.2))}</text>
+    <text x="0" y="${H - 4}">${esc(day(x0))}</text><text x="${W}" y="${H - 4}" text-anchor="end">${esc(day(x1))}</text>
+    <path class="ln" d="${d}"/>
+    <line class="xh" y1="${P.t}" y2="${H - P.b}"/><circle class="xd" r="4"/>
+    ${hits}
+  </svg>`;
+}
+function barChart(vals, fmtV) {
+  const W = 400, H = 110, B = 18, gap = 2, bw = (W - gap * (vals.length - 1)) / vals.length;
+  const max = Math.max(...vals.map(v => v.v)) || 1;
+  const bars = vals.map((v, i) => {
+    const x = i * (bw + gap), h = v.v / max * (H - B - 14), y = H - B - h, r = Math.min(4, h, bw / 2);
+    const tip = esc(`${day(v.t)} · ${fmtV(v.v)}`);
+    const shape = h ? `<path class="bar" d="M${x},${H - B}V${y + r}Q${x},${y} ${x + r},${y}H${x + bw - r}Q${x + bw},${y} ${x + bw},${y + r}V${H - B}Z" data-tip="${tip}"/>` : '';
+    return `<rect class="hit" x="${x}" y="0" width="${bw}" height="${H}" data-tip="${tip}"/>${shape}`;
+  }).join('');
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('last14'))}">
+    <line class="grid" x1="0" x2="${W}" y1="${H - B}" y2="${H - B}"/>
+    ${bars}
+    <text x="0" y="${H - 4}">${esc(day(vals[0].t))}</text><text x="${W}" y="${H - 4}" text-anchor="end">${esc(day(vals[vals.length - 1].t))}</text>
+  </svg>`;
+}
+const table = (rows, head) => `<details><summary>${t('table')}</summary><table><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></details>`;
+const tile = (l, v) => `<div class="tile"><div class="l">${esc(l)}</div><div class="v">${v}</div></div>`;
+
+/* ---------- panel ---------- */
+function tabAbout(g) {
+  const m = g.meta || {};
+  const rows = [['developer', m.developer], ['publisher', m.publisher], ['release', m.release], ['genres', m.genres], ['source', m.source]].filter(r => r[1]);
+  const desc = g.showDesc !== false && g.description ? `<p class="desc">${esc(g.description)}</p>` : `<p class="desc muted">${t('noDesc')}</p>`;
+  return desc + (rows.length ? `<dl class="kv">${rows.map(([k, v]) => `<dt>${t(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : '');
+}
+function tabStats(g) {
+  const s = g.stats || {}, m = g.meta || {}, live = S.live[g.id];
+  const players = g.steamAppId ? (live ? num(live.players) : `<small>${t('loading')}</small>`) : null;
+  const days = LW.dailyTotals(g.sessions, 14).map(d => ({ t: d.day, v: d.ms }));
+  return `<div class="tiles">
+      ${tile(t('playtime'), esc(LW.fmtDuration(s.playMs)))}
+      ${tile(t('launches'), esc(num(s.launches || 0)))}
+      ${tile(t('lastPlayed'), `<small>${esc(ago(s.last))}</small>`)}
+      ${players != null ? tile(t('playersNow'), players) : ''}
+      ${m.metacritic != null ? tile(t('metacritic'), esc(m.metacritic)) : ''}
+      ${m.reviews != null ? tile(t('reviews'), esc(num(m.reviews))) : ''}
+    </div>
+    <h3>${t('last14')}</h3>
+    ${barChart(days, LW.fmtDuration)}
+    ${table(days.filter(d => d.v).map(d => [day(d.t), LW.fmtDuration(d.v)]), [t('date'), t('playtime')])}
+    ${LW.isUri(g.path) ? `<p class="note">${t('untracked')}</p>` : ''}`;
+}
+function tabPrice(g) {
+  if (!g.steamAppId) return `<p class="desc muted">${t('noPrice')}</p>`;
+  const live = S.live[g.id];
+  const prices = g.prices || [];
+  const last = prices[prices.length - 1];
+  const fmt = v => money(Math.round(v), last?.currency);
+  const lowest = live?.lowest ? `${esc(money(live.lowest.cents))} <small>${esc(day(live.lowest.t))}</small>` : live ? '—' : `<small>${t('loading')}</small>`;
+  let html = `<div class="tiles">${tile(t('current'), last ? esc(money(last.cents, last.currency)) : live ? '—' : `<small>${t('loading')}</small>`)}${tile(t('lowest'), lowest)}</div>`;
+  const paid = prices.some(p => p.cents);
+  if (paid && prices.length > 1) {
+    html += `<h3>${t('history')}</h3>${lineChart(prices.map(p => ({ t: p.t, v: p.cents })), fmt)}` +
+      table(prices.map(p => [day(p.t), money(p.cents, p.currency)]).reverse(), [t('date'), t('price')]);
+  } else if (paid) html += `<h3>${t('history')}</h3><p class="note">${t('onePoint')}</p>`;
+  const deals = (live?.deals || []).slice().sort((a, b) => a.cents - b.cents).slice(0, 8);
+  if (deals.length) {
+    const max = Math.max(...deals.map(d => d.cents)) || 1;
+    html += `<h3>${t('stores')}</h3><div class="hbars">${deals.map(d =>
+      `<div class="hbar" data-tip="${esc(`${d.store}: ${money(d.cents)} · ${t('retail')} ${money(d.retail)}${d.savings ? ` · −${d.savings}%` : ''}`)}">
+        <span class="hl">${esc(d.store)}</span><span class="track"><span class="fill" style="width:${d.cents / max * 100}%"></span></span><span class="hv">${esc(money(d.cents))}</span>
+      </div>`).join('')}</div>`;
+  }
+  if (live?.error) html += `<p class="note">${t('offline')}</p>`;
+  return html;
+}
+
+function viewHtml(g) {
+  const hero = g.showImage !== false && (g.hero || g.image)
+    ? `<img class="${fit(g)}" src="${esc(src(g.hero || g.image))}" data-fallback="${esc(src(g.image))}" alt="">`
+    : `<div class="ph">${esc((g.name || '?').slice(0, 1).toUpperCase())}</div>`;
+  const body = { about: tabAbout, stats: tabStats, price: tabPrice }[S.tab](g);
+  return `<div class="hero">${hero}${chip(g)}</div>
+    <div class="card">
+      <div class="card-head"><h2>${esc(g.name)}</h2>
+        <button class="icon-btn" data-act="edit" title="${esc(t('edit'))}" aria-label="${esc(t('edit'))}">${svg('edit')}</button></div>
+      <div class="tabs" role="tablist">${['about', 'stats', 'price'].map(k =>
+        `<button class="tab ${S.tab === k ? 'on' : ''}" role="tab" aria-selected="${S.tab === k}" data-act="tab" data-tab="${k}">${t(k)}</button>`).join('')}</div>
+      <div role="tabpanel">${body}</div>
+    </div>`;
+}
+
+function editHtml(d) {
+  const sw = (n, on) => `<input type="checkbox" class="switch" name="${n}" ${on !== false ? 'checked' : ''}>`;
+  return `<div class="card">
+    <div class="card-head"><h2>${esc(d.isNew ? t('newShortcut') : d.name)}</h2></div>
+    <form class="form" id="form" autocomplete="off">
+      <label for="f-name">${t('name')}</label><input class="input" id="f-name" name="name" value="${esc(d.name)}">
+      <label for="f-path">${t('path')}</label>
+      <div class="field"><input class="input" id="f-path" name="path" value="${esc(d.path)}" placeholder="steam://rungameid/730">
+        <button type="button" class="btn" data-act="browse" data-for="path">${svg('folder')}</button></div>
+      <hr>
+      <label>${t('artwork')}</label>${sw('showImage', d.showImage)}
+      <label for="f-image">${t('artPath')}</label>
+      <div class="field"><input class="input" id="f-image" name="image" value="${esc(d.image)}" placeholder="https://… or /path/to/image.jpg">
+        <button type="button" class="btn" data-act="browse" data-for="image" data-kind="image">${svg('folder')}</button>
+        <button type="button" class="btn" data-act="fetch">${svg('fetch')}${t('fetch')}</button></div>
+      <span></span><div>${d.image ? `<img class="preview" id="p-image" src="${esc(src(d.image))}" alt="">` : '<img class="preview" id="p-image" alt="" hidden>'}<div class="note" id="fetch-note"></div></div>
+      <hr>
+      <label>${t('icon')}</label>${sw('showIcon', d.showIcon)}
+      <label for="f-icon">${t('iconPath')}</label>
+      <div class="field"><input class="input" id="f-icon" name="icon" value="${esc(d.icon)}">
+        <button type="button" class="btn" data-act="browse" data-for="icon" data-kind="image">${svg('folder')}</button>
+        <img class="preview sm" id="p-icon" src="${esc(src(d.icon))}" alt="" ${d.icon ? '' : 'hidden'}></div>
+      <hr>
+      <label>${t('description')}</label>${sw('showDesc', d.showDesc)}
+      <textarea class="input full" name="description" aria-label="${esc(t('description'))}">${esc(d.description)}</textarea>
+    </form>
+    <div class="actions"><button class="btn" data-act="cancel">${t('cancel')}</button><button class="btn primary" data-act="save">${t('save')}</button></div>
+  </div>`;
+}
+
+function settingsHtml() {
+  const a = S.settings.accent;
+  const rgb = [1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16));
+  return `<div class="card">
+    <div class="card-head"><h2>${t('settings')}</h2></div>
+    <div class="form">
+      <label>${t('accent')}</label>
+      <div class="field"><input type="color" id="s-color" value="${esc(a)}" aria-label="${esc(t('accent'))}">
+        <input class="input hex" id="s-hex" value="${esc(a)}" maxlength="7" aria-label="HEX">
+        <button class="btn primary" data-act="apply">${t('apply')}</button></div>
+      <label>RGB</label>
+      <div class="field">${rgb.map((v, i) => `<input class="input num" type="number" min="0" max="255" data-rgb="${i}" value="${v}" aria-label="${'RGB'[i]}">`).join('')}</div>
+      <hr>
+      <label for="s-lang">${t('language')}</label>
+      <select class="input" id="s-lang">${Object.keys(STR).map(l =>
+        `<option value="${l}" ${l === S.settings.lang ? 'selected' : ''}>${new Intl.DisplayNames([l], { type: 'language' }).of(l)}</option>`).join('')}</select>
+    </div>
+    <div class="foot"><span>${t('version')} <b>v${esc(S.info.version)}</b></span><span>${t('build')} <b>${esc(S.info.arch)}</b></span></div>
+  </div>`;
+}
+
+function renderPanel() {
+  const g = cur();
+  $('#panel').innerHTML = S.mode === 'settings' ? settingsHtml()
+    : S.mode === 'edit' ? editHtml(S.draft)
+    : g ? viewHtml(g) : '';
+  if (S.mode === 'view' && g?.steamAppId && S.tab !== 'about') loadLive(g);
+}
+function render() { renderBar(); renderList(); renderPanel(); }
+
+async function loadLive(g) {
+  const l = S.live[g.id];
+  if (l && (l.pending || Date.now() - l.at < 5 * 6e4)) return;
+  S.live[g.id] = { ...l, pending: true };
+  let r;
+  try { r = await api.live(g.steamAppId); } catch { r = { error: true, deals: [], at: Date.now() }; }
+  S.live[g.id] = r;
+  if (r.price) { g.prices = LW.appendPrice(g.prices, { t: r.at, ...r.price }); save(); }
+  if (S.sel === g.id && S.mode === 'view') renderPanel();
+}
+
+/* ---------- actions ---------- */
+function select(id) { S.sel = id; S.mode = 'view'; S.draft = null; render(); }
+
+function startLaunch(id) {
+  if (S.countdown) { const same = S.countdown.id === id; cancelLaunch(); if (same) return; }
+  S.countdown = { id, n: 3 };
+  S.countdown.timer = setInterval(() => {
+    if (--S.countdown.n > 0) { renderBar(); return; }
+    clearInterval(S.countdown.timer); S.countdown = null;
+    launch(game(id));
+    renderList();
+  }, 1000);
+  renderBar(); renderList();
+}
+function cancelLaunch() { clearInterval(S.countdown?.timer); S.countdown = null; $('#status').textContent = ''; renderBar(); renderList(); }
+
+async function launch(g) {
+  if (!g) return;
+  const r = await api.launch({ id: g.id, path: g.path });
+  if (r.error) return flash(esc(t('launchFail', r.error)), true);
+  g.stats = { ...g.stats, launches: (g.stats?.launches || 0) + 1, last: Date.now() };
+  save(); flash(esc(t('launched', g.name))); renderList();
+  if (S.sel === g.id && S.mode === 'view') renderPanel();
+}
+
+api.onExit(({ id, ms }) => {
+  const g = game(id);
+  if (!g) return;
+  g.stats = { ...g.stats, playMs: (g.stats?.playMs || 0) + ms };
+  g.sessions = [...(g.sessions || []), { t: Date.now() - ms, ms }].slice(-500);
+  save(); renderList();
+  if (S.sel === id && S.mode === 'view') renderPanel();
+});
+
+function startEdit(g) {
+  S.mode = 'edit';
+  S.draft = g ? { ...g } : { id: crypto.randomUUID(), isNew: true, name: '', path: '', image: '', icon: '', description: '', showImage: true, showIcon: true, showDesc: true };
+  render();
+  $('#f-name').focus();
+}
+
+// Fill only what the user left empty, plus the hidden fetched fields.
+function merge(d, m) {
+  for (const k of ['image', 'description']) if (!d[k] && m[k]) d[k] = m[k];
+  if (d.image === m.image) d.hero = m.hero;
+  Object.assign(d, { steamAppId: m.steamAppId || d.steamAppId, meta: { ...d.meta, ...m.meta } });
+  if (m.price) d.prices = LW.appendPrice(d.prices, { t: Date.now(), ...m.price });
+}
+
+function readForm() {
+  const f = $('#form');
+  const d = S.draft;
+  const prevImage = d.image;
+  for (const k of ['name', 'path', 'image', 'icon', 'description']) d[k] = f.elements[k].value.trim();
+  for (const k of ['showImage', 'showIcon', 'showDesc']) d[k] = f.elements[k].checked;
+  if (d.image !== prevImage) d.hero = '';
+  return d;
+}
+
+async function fetchMeta(d, note) {
+  if (!d.name) return false;
+  if (note) note.textContent = t('fetching');
+  const m = await api.fetchMeta(d.name, d.path);
+  if (!m || m.error) { if (note) note.textContent = m?.error ? `${t('offline')} (${m.error})` : t('notFound'); return false; }
+  merge(d, m);
+  if (note) note.textContent = t('fetched', m.meta?.source);
+  return true;
+}
+
+async function saveDraft(btn) {
+  const d = readForm();
+  if (!d.name) { $('#f-name').classList.add('bad'); $('#f-name').focus(); return; }
+  btn.disabled = true;
+  if (d.isNew && !d.image) await fetchMeta(d, $('#fetch-note'));
+  delete d.isNew;
+  const i = S.games.findIndex(g => g.id === d.id);
+  if (i < 0) S.games.unshift(d); else S.games[i] = d;
+  save();
+  select(d.id);
+}
+
+function removeGame(id) {
+  const i = S.games.findIndex(g => g.id === id);
+  S.games.splice(i, 1);
+  delete S.live[id];
+  if (S.sel === id) S.sel = S.games[Math.min(i, S.games.length - 1)]?.id ?? null;
+  if (!S.games.length) S.deleting = false;
+  save(); render();
+}
+
+function applyAccent(hex) {
+  document.documentElement.style.setProperty('--accent', hex);
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]');
+  const row = e.target.closest('.row');
+  const act = b?.dataset.act;
+  if (row && row.dataset.id === S.draft?.id && S.draft?.isNew) return;
+  if (row && !b) return select(row.dataset.id);
+  if (!act) return;
+  const id = row?.dataset.id;
+  switch (act) {
+    case 'new': return S.mode === 'edit' && S.draft?.isNew ? select(S.sel) : startEdit();
+    case 'deleting': S.deleting = !S.deleting && S.games.length > 0; return render();
+    case 'settings': S.mode = S.mode === 'settings' ? 'view' : 'settings'; S.draft = null; return render();
+    case 'close': return api.close();
+    case 'play': if (id !== S.sel) select(id); return startLaunch(id);
+    case 'remove': return removeGame(id);
+    case 'edit': if (id) S.sel = id; return startEdit(cur());
+    case 'tab': S.tab = b.dataset.tab; return renderPanel();
+    case 'cancel': return select(S.sel);
+    case 'save': return saveDraft(b);
+    case 'browse': {
+      const p = await api.pick(b.dataset.kind);
+      if (!p) return;
+      const input = $(`#f-${b.dataset.for}`);
+      input.value = p;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      if (b.dataset.for === 'path' && !$('#f-name').value) $('#f-name').value = p.split(/[\\/]/).pop().replace(/\.[^.]+$/, '');
+      return;
+    }
+    case 'fetch': {
+      const d = readForm();
+      b.disabled = true;
+      // Fetch replaces the artwork the user is asking about.
+      d.image = '';
+      if (await fetchMeta(d, $('#fetch-note'))) {
+        const f = $('#form');
+        f.elements.image.value = d.image || '';
+        if (!f.elements.description.value) f.elements.description.value = d.description || '';
+        f.elements.image.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      b.disabled = false;
+      return;
+    }
+    case 'apply': {
+      const hex = $('#s-hex').value;
+      if (!/^#[\da-f]{6}$/i.test(hex)) return $('#s-hex').classList.add('bad');
+      S.settings.accent = hex.toLowerCase(); applyAccent(hex); save();
+      return;
+    }
+  }
+});
+
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.name === 'image' || el.name === 'icon') {
+    const p = $(`#p-${el.name}`);
+    p.hidden = !el.value; p.classList.remove('broken'); p.src = src(el.value);
+  }
+  if (el.id === 'f-name') el.classList.remove('bad');
+  // Keep color picker, hex and RGB fields in sync; Apply commits.
+  let hex;
+  if (el.id === 's-color') hex = el.value;
+  if (el.id === 's-hex' && /^#[\da-f]{6}$/i.test(el.value)) hex = el.value;
+  if (el.dataset.rgb) hex = '#' + [...document.querySelectorAll('[data-rgb]')].map(i => Math.max(0, Math.min(255, +i.value || 0)).toString(16).padStart(2, '0')).join('');
+  if (hex) {
+    $('#s-hex').classList.remove('bad');
+    if (el.id !== 's-color') $('#s-color').value = hex;
+    if (el.id !== 's-hex') $('#s-hex').value = hex;
+    if (!el.dataset.rgb) document.querySelectorAll('[data-rgb]').forEach((i, n) => { i.value = parseInt(hex.slice(1 + n * 2, 3 + n * 2), 16); });
+  }
+});
+
+document.addEventListener('change', e => {
+  if (e.target.id === 's-lang') { S.settings.lang = e.target.value; document.documentElement.lang = e.target.value; save(); render(); }
+});
+
+document.addEventListener('keydown', e => {
+  const typing = e.target.closest('input, textarea, select');
+  if (e.key === 'Escape') {
+    if (S.countdown) return cancelLaunch();
+    if (S.mode !== 'view') return select(S.sel);
+    if (S.deleting) { S.deleting = false; return render(); }
+  }
+  if (typing) {
+    if (e.key === 'Enter' && e.target.tagName === 'INPUT' && S.mode === 'edit') { e.preventDefault(); saveDraft($('[data-act=save]')); }
+    return;
+  }
+  const i = S.games.findIndex(g => g.id === S.sel);
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    const n = S.games[Math.max(0, Math.min(S.games.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))];
+    if (n) { select(n.id); document.querySelector('.row.sel')?.scrollIntoView({ block: 'nearest' }); }
+  } else if (e.key === 'Enter' && !e.target.closest('button') && S.sel && S.mode === 'view') startLaunch(S.sel);
+  else if (e.key.toLowerCase() === 'n' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); startEdit(); }
+});
+
+// Broken artwork: try the fallback (hero -> header), then hide.
+document.addEventListener('error', e => {
+  const img = e.target;
+  if (img.tagName !== 'IMG') return;
+  if (img.dataset.fallback && img.src !== img.dataset.fallback) { img.src = img.dataset.fallback; delete img.dataset.fallback; }
+  else img.classList.add('broken');
+}, true);
+
+// Shared tooltip + line-chart crosshair.
+let hoverSvg;
+document.addEventListener('mousemove', e => {
+  const tip = $('#tip');
+  const el = e.target.closest?.('[data-tip]');
+  if (hoverSvg && hoverSvg !== el?.ownerSVGElement) { hoverSvg.classList.remove('hover'); hoverSvg = null; }
+  if (!el) { tip.style.display = 'none'; return; }
+  tip.textContent = el.dataset.tip;
+  tip.style.display = 'block';
+  tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + 'px';
+  tip.style.top = (e.clientY - 32) + 'px';
+  if (el.dataset.x) {
+    hoverSvg = el.ownerSVGElement;
+    hoverSvg.classList.add('hover');
+    const xh = hoverSvg.querySelector('.xh'), xd = hoverSvg.querySelector('.xd');
+    xh.setAttribute('x1', el.dataset.x); xh.setAttribute('x2', el.dataset.x);
+    xd.setAttribute('cx', el.dataset.x); xd.setAttribute('cy', el.dataset.y);
+  }
+});
+
+(async () => {
+  const [data, info] = await Promise.all([api.load(), api.info()]);
+  Object.assign(S, { games: data.games, settings: data.settings, info, sel: data.games[0]?.id ?? null });
+  document.documentElement.lang = S.settings.lang;
+  applyAccent(S.settings.accent);
+  render();
+})();
