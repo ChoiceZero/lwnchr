@@ -49,9 +49,9 @@ fn store_save(app: AppHandle, data: String) -> Result<(), String> {
     fs::rename(tmp, dir.join("library.json")).map_err(|e| e.to_string())
 }
 
-/// Path of a file in the user's plugins or themes folder. Names are plain segments: no `..`, no absolute paths.
+/// Path of a file in the user's plugins, themes or langs folder. Names are plain segments: no `..`, no absolute paths.
 fn user_path(app: &AppHandle, kind: &str, rel: &str) -> Result<PathBuf, String> {
-    if kind != "plugins" && kind != "themes" {
+    if !matches!(kind, "plugins" | "themes" | "langs") {
         return Err("Unknown folder".into());
     }
     let ok = rel.is_empty()
@@ -64,7 +64,7 @@ fn user_path(app: &AppHandle, kind: &str, rel: &str) -> Result<PathBuf, String> 
     Ok(data_dir(app)?.join(kind).join(rel))
 }
 
-/// Names in the plugins or themes folder (or one of its subfolders).
+/// Names in the plugins, themes or langs folder (or one of its subfolders).
 #[tauri::command]
 fn user_list(app: AppHandle, kind: String, path: Option<String>) -> Result<Vec<String>, String> {
     let dir = user_path(&app, &kind, path.as_deref().unwrap_or(""))?;
@@ -78,7 +78,7 @@ fn user_read(app: AppHandle, kind: String, path: String) -> Result<Option<String
     Ok(fs::read_to_string(user_path(&app, &kind, &path)?).ok())
 }
 
-/// Writes a plugin or theme file (at most 1 MiB), creating its folder.
+/// Writes a plugin, theme or language file (at most 1 MiB), creating its folder.
 #[tauri::command]
 fn user_write(app: AppHandle, kind: String, path: String, text: String) -> Result<(), String> {
     if path.is_empty() || text.len() > 1 << 20 {
@@ -135,6 +135,16 @@ fn sys_info(app: AppHandle) -> Result<Info, String> {
 #[tauri::command]
 fn fs_read(path: String) -> Option<String> {
     fs::read_to_string(path).ok()
+}
+
+/// A binary file (Steam's achievement cache, RPCS3 trophy data), up to 16 MiB.
+#[tauri::command]
+fn fs_read_bytes(path: String) -> Option<Vec<u8>> {
+    let meta = fs::metadata(&path).ok()?;
+    if !meta.is_file() || meta.len() > 16 << 20 {
+        return None;
+    }
+    fs::read(path).ok()
 }
 
 #[tauri::command]
@@ -353,7 +363,8 @@ pub fn run() {
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
-            store_load, store_save, sys_info, fs_read, fs_list, fs_exists, fs_realpath, which, win_query,
+            store_load, store_save, sys_info, fs_read,
+            fs_read_bytes, fs_list, fs_exists, fs_realpath, which, win_query,
             open_uri, open_link, launch, user_list, user_read, user_write, user_remove
         ])
         .run(tauri::generate_context!())

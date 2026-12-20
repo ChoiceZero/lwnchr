@@ -3,7 +3,7 @@
 
 const STR = {
   en: {
-    add: 'New shortcut', del: 'Delete mode', settings: 'Settings', close: 'Close', help: 'Help', aboutApp: 'About lwnchr', plugins: 'Plugins and themes', theme: 'Theme', manage: 'Manage',
+    add: 'New shortcut', del: 'Delete mode', settings: 'Settings', close: 'Close', help: 'Help', aboutApp: 'About lwnchr', plugins: 'Plugins, themes and languages', theme: 'Theme', manage: 'Manage',
     launching: 'Launching {0} in {1}', escCancel: 'Esc to cancel', launched: 'Launched {0}', launchFail: "Couldn't launch: {0}",
     about: 'About', stats: 'Stats', price: 'Price', edit: 'Edit', noDesc: 'No description yet.',
     name: 'Name', path: 'Path or URI', browse: 'Browse', artwork: 'Artwork', artPath: 'Image', fetch: 'Fetch',
@@ -19,7 +19,7 @@ const STR = {
     untracked: 'URI launches are counted, but playtime is not tracked.', retail: 'retail',
     libraries: 'Libraries', all: 'All games', scanLibs: 'Scan libraries', platformLibs: 'Platform libraries', rescan: 'Scan again',
     scanning: 'Looking for installed games…', noneFound: 'No installed games found.', winOnly: 'Not available on this system.', added: 'Added',
-    selectAll: 'Select all', importN: 'Import {0}', importing: 'Imported {0}. Fetching artwork…', libNote: 'Each enabled library plugin looks for installed games. Manage them in Plugins and themes.',
+    selectAll: 'Select all', importN: 'Import {0}', importing: 'Imported {0}. Fetching artwork…', libNote: 'Each enabled library plugin looks for installed games. Manage them in Plugins, themes and languages.',
     emulators: 'Emulators', addEmulator: 'Add', emuName: 'Name', emuPath: 'Emulator executable', argsHint: '{rom} is replaced by the shortcut\'s path. Keep it in quotes.',
     remove: 'Remove', runWith: 'Run with', direct: 'Directly', emuMissing: 'its emulator was removed',
     compat: 'Compatibility', compatDefault: 'Default for Windows programs', native: 'Native', useDefault: 'Default ({0})',
@@ -42,10 +42,23 @@ const STR = {
     ppHud: 'Show FPS (DXVK HUD)', ppWayland: 'Native Wayland', ppNvapi: 'NVIDIA DLSS (NVAPI)', ppWined3d: 'OpenGL (WineD3D)',
     ppNoEsync: 'Turn off esync', ppNoFsync: 'Turn off fsync', ppLaa: 'Large address aware', ppLog: 'Proton log in your home folder',
     noMatch: 'No games match “{0}”.', openStore: 'Open in {0} store', minimize: 'Minimize', fullscreen: 'Fullscreen', exitFullscreen: 'Exit fullscreen',
+    achievements: 'Achievements', trophies: 'Trophies', achSync: 'Sync', achSyncing: 'Syncing…', achSynced: 'Synced from {0} · {1}', achNotSynced: 'Not synced',
+    achNone: 'No achievements yet. Sync them from a platform, or add your own.',
+    achNoSource: 'No plugin found achievements for this game. Turn on an achievements plugin in Plugins, themes and languages, or add them by hand.',
+    achFailed: 'Some sources failed: {0}', achView: 'View online', achProgress: '{0} of {1} unlocked',
+    achAdd: 'Add manually', achName: 'Name', achDesc: 'Description (optional)', achUnlocked: 'Unlocked', achUnlockedAt: 'Unlocked {0}', achLocked: 'Locked',
+    achHidden: 'Secret', achRarity: '{0}% of players', achToggle: 'Unlocked: {0}', achUndo: 'Go back to the synced value',
+    manuallySet: 'Manually set', achManualTip: 'You set this yourself. No platform has confirmed it.',
+    achManualWarn: '{0} manually set. They are not verified by any platform. A sync keeps them until the platform agrees.',
+    achSetWarn: '“{0}” is now manually set. It is not verified by any platform.',
+    achAddWarn: 'Achievements you add yourself are labelled “Manually set” and are never verified.',
+    grades: { platinum: 'Platinum', gold: 'Gold', silver: 'Silver', bronze: 'Bronze' },
+    gameLang: 'Language', langDefault: 'Default',
+    gameLangNote: 'Sets the language for programs lwnchr starts, including Wine, Proton and emulators, and for achievement names. Steam and Epic links use the language set in those apps.',
     plat: { steam: 'Steam', epic: 'Epic', gog: 'GOG', xbox: 'Xbox', emulator: 'Emulator', link: 'Link', local: 'Local' },
   },
   es: {
-    add: 'Nuevo acceso', del: 'Modo borrar', settings: 'Ajustes', close: 'Cerrar', help: 'Ayuda', aboutApp: 'Acerca de lwnchr', plugins: 'Plugins y temas', theme: 'Tema', manage: 'Gestionar',
+    add: 'Nuevo acceso', del: 'Modo borrar', settings: 'Ajustes', close: 'Cerrar', help: 'Ayuda', aboutApp: 'Acerca de lwnchr', plugins: 'Plugins, temas e idiomas', theme: 'Tema', manage: 'Gestionar',
     launching: 'Iniciando {0} en {1}', escCancel: 'Esc para cancelar', launched: '{0} iniciado', launchFail: 'No se pudo iniciar: {0}',
     about: 'Info', stats: 'Estadísticas', price: 'Precio', edit: 'Editar', noDesc: 'Sin descripción.',
     name: 'Nombre', path: 'Ruta o URI', browse: 'Buscar', artwork: 'Imagen', artPath: 'Imagen', fetch: 'Obtener',
@@ -61,7 +74,7 @@ const STR = {
     untracked: 'Los inicios por URI se cuentan, pero no el tiempo jugado.', retail: 'PVP',
     libraries: 'Bibliotecas', all: 'Todos los juegos', scanLibs: 'Buscar bibliotecas', platformLibs: 'Bibliotecas de plataformas', rescan: 'Buscar de nuevo',
     scanning: 'Buscando juegos instalados…', noneFound: 'No se encontraron juegos instalados.', winOnly: 'No disponible en este sistema.', added: 'Añadido',
-    selectAll: 'Seleccionar todo', importN: 'Importar {0}', importing: '{0} importados. Obteniendo imágenes…', libNote: 'Cada plugin de biblioteca activo busca juegos instalados. Gestiónalos en Plugins y temas.',
+    selectAll: 'Seleccionar todo', importN: 'Importar {0}', importing: '{0} importados. Obteniendo imágenes…', libNote: 'Cada plugin de biblioteca activo busca juegos instalados. Gestiónalos en Plugins, temas e idiomas.',
     emulators: 'Emuladores', addEmulator: 'Añadir', emuName: 'Nombre', emuPath: 'Ejecutable del emulador', argsHint: '{rom} se sustituye por la ruta del acceso. Mantenlo entre comillas.',
     remove: 'Quitar', runWith: 'Ejecutar con', direct: 'Directamente', emuMissing: 'su emulador fue eliminado',
     compat: 'Compatibilidad', compatDefault: 'Por defecto para programas de Windows', native: 'Nativo', useDefault: 'Por defecto ({0})',
@@ -84,6 +97,19 @@ const STR = {
     ppHud: 'Mostrar FPS (DXVK HUD)', ppWayland: 'Wayland nativo', ppNvapi: 'NVIDIA DLSS (NVAPI)', ppWined3d: 'OpenGL (WineD3D)',
     ppNoEsync: 'Desactivar esync', ppNoFsync: 'Desactivar fsync', ppLaa: 'Large address aware', ppLog: 'Registro de Proton en tu carpeta',
     noMatch: 'Ningún juego coincide con «{0}».', openStore: 'Abrir en la tienda de {0}', minimize: 'Minimizar', fullscreen: 'Pantalla completa', exitFullscreen: 'Salir de pantalla completa',
+    achievements: 'Logros', trophies: 'Trofeos', achSync: 'Sincronizar', achSyncing: 'Sincronizando…', achSynced: 'Sincronizado desde {0} · {1}', achNotSynced: 'Sin sincronizar',
+    achNone: 'Aún no hay logros. Sincronízalos desde una plataforma o añade los tuyos.',
+    achNoSource: 'Ningún plugin encontró logros para este juego. Activa un plugin de logros en Plugins, temas e idiomas, o añádelos a mano.',
+    achFailed: 'Algunas fuentes fallaron: {0}', achView: 'Ver en línea', achProgress: '{0} de {1} desbloqueados',
+    achAdd: 'Añadir a mano', achName: 'Nombre', achDesc: 'Descripción (opcional)', achUnlocked: 'Desbloqueado', achUnlockedAt: 'Desbloqueado {0}', achLocked: 'Bloqueado',
+    achHidden: 'Secreto', achRarity: '{0}% de los jugadores', achToggle: 'Desbloqueado: {0}', achUndo: 'Volver al valor sincronizado',
+    manuallySet: 'Puesto a mano', achManualTip: 'Lo has marcado tú. Ninguna plataforma lo ha confirmado.',
+    achManualWarn: '{0} puestos a mano. Ninguna plataforma los verifica. Al sincronizar se mantienen hasta que la plataforma coincida.',
+    achSetWarn: '«{0}» ahora está puesto a mano. Ninguna plataforma lo verifica.',
+    achAddWarn: 'Los logros que añades tú se marcan como «Puesto a mano» y nunca se verifican.',
+    grades: { platinum: 'Platino', gold: 'Oro', silver: 'Plata', bronze: 'Bronce' },
+    gameLang: 'Idioma', langDefault: 'Predeterminado',
+    gameLangNote: 'Define el idioma de los programas que inicia lwnchr, incluidos Wine, Proton y emuladores, y el de los nombres de logros. Los enlaces de Steam y Epic usan el idioma configurado en esas apps.',
     plat: { steam: 'Steam', epic: 'Epic', gog: 'GOG', xbox: 'Xbox', emulator: 'Emulador', link: 'Enlace', local: 'Local' },
   },
 };
@@ -118,11 +144,14 @@ const ICON = {
   palette: '<path d="M12 3a9 9 0 0 0 0 18c1 0 1.5-.7 1.5-1.5 0-1-.8-1.4-.8-2.3 0-.9.7-1.7 1.7-1.7H17a4 4 0 0 0 4-4c0-4.7-4-8.5-9-8.5z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7.5" r="1"/><circle cx="15" cy="8" r="1"/>',
   trend: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+  trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3M12 13v4M8 20h8M10 17h4"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>',
+  warn: '<path d="M12 4l9 16H3zM12 10v4M12 17h.01"/>',
   coffee: '<path d="M5 8h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2M11 3v2M14 3v2"/>',
 };
 const svg = k => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
 
-const S = { main: 'library', store: { owned: null, trending: null, popular: null, q: '', svc: 'all', sort: 'trending', search: null, sel: null }, query: '', full: false, games: [], settings: {}, sel: null, mode: 'view', tab: 'about', deleting: false, countdown: null, draft: null, live: {}, info: {}, filter: 'all', scan: null, compat: { tools: [] } };
+const S = { main: 'library', store: { owned: null, trending: null, popular: null, q: '', svc: 'all', sort: 'trending', search: null, sel: null }, query: '', full: false, games: [], settings: {}, sel: null, mode: 'view', tab: 'about', deleting: false, countdown: null, draft: null, live: {}, info: {}, ach: { busy: new Set(), tried: new Set(), errors: {}, adding: false }, filter: 'all', scan: null, compat: { tools: [] } };
 
 // Starting points; users fix paths and cores in Settings → Emulators.
 const EMU_PRESETS = [
@@ -136,6 +165,9 @@ const PROTON_FLAGS = [
   ['PROTON_USE_WINED3D', '1', 'ppWined3d'], ['PROTON_NO_ESYNC', '1', 'ppNoEsync'], ['PROTON_NO_FSYNC', '1', 'ppNoFsync'],
   ['PROTON_FORCE_LARGE_ADDRESS_AWARE', '1', 'ppLaa'], ['PROTON_LOG', '1', 'ppLog'],
 ];
+// Languages a game can be set to; LW.localeEnv turns one into LANG for the program.
+const GAME_LANGS = Object.keys(LW.steamLangs);
+const langLabel = code => { try { return new Intl.DisplayNames([S.settings.lang, 'en'], { type: 'language' }).of(code); } catch { return code; } };
 const PLATS = ['steam', 'epic', 'gog', 'xbox', 'emulator', 'link', 'local'];
 // Platforms a plugin adds are labelled with the plugin's name.
 const platLabel = p => (STR[S.settings.lang] || STR.en).plat[p] || Ext.plugins.find(x => x.manifest?.platform === p)?.manifest.name || p;
@@ -363,18 +395,89 @@ function tabPrice(g) {
   return html;
 }
 
+/* ---------- achievements ---------- */
+const achList = g => g.achievements?.list || [];
+const achSource = g => { const id = g.achievements?.source; return id && (Ext.plugins.find(p => p.id === id)?.manifest?.name || id); };
+
+async function syncAchievements(g) {
+  if (S.ach.busy.has(g.id)) return;
+  S.ach.busy.add(g.id); S.ach.tried.add(g.id);
+  if (S.sel === g.id) renderPanel();
+  const r = await Ext.achievements(g).catch(e => ({ errors: [String(e?.message || e)] }));
+  S.ach.busy.delete(g.id);
+  S.ach.errors[g.id] = r.list ? (r.errors.length ? r.errors : null) : r.errors.length ? r.errors : ['none'];
+  if (r.list) {
+    g.achievements = { source: r.source, kind: r.kind, url: r.url, synced: Date.now(), list: LW.mergeAchievements(achList(g), r.list) };
+    save();
+  }
+  if (S.sel === g.id && S.mode === 'view') renderPanel();
+}
+
+// A manual change is labelled until it matches what the platform last said again.
+function toggleAchievement(g, id, on) {
+  const a = achList(g).find(x => x.id === id);
+  if (!a) return;
+  a.manual = !!a.added || a.synced === undefined || on !== a.synced;
+  Object.assign(a, { unlocked: on, unlockedAt: !a.manual ? a.syncedAt : on ? Date.now() : undefined });
+  if (a.manual) flash(esc(t('achSetWarn', a.name)), true);
+  save(); renderPanel();
+}
+
+function achItem(a) {
+  const secret = a.hidden && !a.unlocked;
+  const when = a.unlocked ? (a.unlockedAt ? t('achUnlockedAt', new Date(a.unlockedAt).toLocaleDateString(S.settings.lang, { dateStyle: 'medium' })) : t('achUnlocked')) : t('achLocked');
+  const grade = a.grade ? `<span class="grade ${a.grade}">${esc({ ...STR.en.grades, ...STR[S.settings.lang]?.grades }[a.grade])}</span>` : '';
+  return `<div class="ach ${a.unlocked ? 'on' : ''} ${secret ? 'secret' : ''}">
+    <span class="ach-icon">${a.icon ? `<img src="${esc(src(a.icon))}" alt="" loading="lazy">` : svg('trophy')}</span>
+    <div class="ach-t">
+      <div class="ach-n"><span>${esc(a.name)}</span>${grade}${a.manual ? `<span class="tag warn" title="${esc(t('achManualTip'))}">${svg('warn')}${esc(t('manuallySet'))}</span>` : ''}</div>
+      ${secret ? `<div class="ach-d muted">${esc(t('achHidden'))}</div>` : ''}
+      ${a.description ? `<div class="ach-d ${secret ? 'blur' : ''}">${esc(a.description)}</div>` : ''}
+      <div class="ach-m">${esc(when)}${a.percent != null ? ` · ${esc(t('achRarity', a.percent.toFixed(1)))}` : ''}</div>
+    </div>
+    ${a.manual ? `<button class="icon-btn" data-act="ach-undo" data-ach="${esc(a.id)}" title="${esc(a.added ? t('remove') : t('achUndo'))}" aria-label="${esc(a.added ? t('remove') : t('achUndo'))}">${svg(a.added ? 'deleting' : 'refresh')}</button>` : ''}
+    <input type="checkbox" class="switch" data-ach-toggle="${esc(a.id)}" ${a.unlocked ? 'checked' : ''} aria-label="${esc(t('achToggle', a.name))}">
+  </div>`;
+}
+
+function tabAchievements(g) {
+  if (!S.ach.tried.has(g.id)) setTimeout(() => syncAchievements(g));
+  const list = achList(g), busy = S.ach.busy.has(g.id), errs = S.ach.errors[g.id];
+  const done = list.filter(a => a.unlocked).length, manual = list.filter(a => a.manual).length, pct = list.length ? Math.round(done / list.length * 100) : 0;
+  const status = busy ? t('achSyncing') : g.achievements?.synced ? t('achSynced', achSource(g), ago(g.achievements.synced)) : t('achNotSynced');
+  const sorted = [...list].sort((a, b) => (b.unlocked - a.unlocked) || ((b.unlockedAt || 0) - (a.unlockedAt || 0)));
+  const add = S.ach.adding ? `<div class="ach-add form">
+      <label for="ach-name">${t('achName')}</label><input class="input" id="ach-name">
+      <label for="ach-desc">${t('achDesc')}</label><input class="input" id="ach-desc">
+      <label for="ach-on">${t('achUnlocked')}</label><input type="checkbox" class="switch" id="ach-on" checked>
+      <p class="note warn full">${svg('warn')}${esc(t('achAddWarn'))}</p>
+      <div class="actions full"><button class="btn" data-act="ach-add-cancel">${t('cancel')}</button><button class="btn primary" data-act="ach-add-save">${t('save')}</button></div>
+    </div>` : '';
+  return `<div class="ach-head">
+      <div class="ach-sum">${list.length ? `<span><b>${done}</b> / ${list.length} <span class="muted">· ${pct}%</span></span>` : ''}<span class="note">${esc(status)}</span></div>
+      <div class="ach-acts">${g.achievements?.url ? `<a class="icon-btn" href="${esc(g.achievements.url)}" title="${esc(t('achView'))}" aria-label="${esc(t('achView'))}">${svg('external')}</a>` : ''}
+      <button class="btn sm" data-act="ach-sync" ${busy ? 'disabled' : ''}>${svg('refresh')}${t('achSync')}</button>
+      <button class="btn sm" data-act="ach-add">${svg('new')}${t('achAdd')}</button></div>
+    </div>
+    ${list.length ? `<div class="ach-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(t('achProgress', done, list.length))}"><span style="width:${pct}%"></span></div>` : ''}
+    ${manual ? `<p class="note warn">${svg('warn')}${esc(t('achManualWarn', manual))}</p>` : ''}
+    ${errs && !busy ? `<p class="note">${esc(errs[0] === 'none' ? t('achNoSource') : t('achFailed', errs.join(' · ')))}</p>` : ''}
+    ${add}
+    ${list.length ? `<div class="ach-list">${sorted.map(achItem).join('')}</div>` : busy || add ? '' : `<p class="desc muted">${t('achNone')}</p>`}`;
+}
+
 function viewHtml(g) {
   const hero = g.showImage !== false && (g.hero || g.image)
     ? `<img class="${fit(g)}" src="${esc(src(g.hero || g.image))}" data-fallback="${esc(src(g.image))}" alt="">`
     : `<div class="ph">${esc((g.name || '?').slice(0, 1).toUpperCase())}</div>`;
-  const body = { about: tabAbout, stats: tabStats, price: tabPrice }[S.tab](g);
+  const body = { about: tabAbout, stats: tabStats, price: tabPrice, achievements: tabAchievements }[S.tab](g);
   return `<div class="hero">${hero}${chip(g)}</div>
     <div class="card">
       <div class="card-head"><h2>${esc(g.name)}</h2>
         ${LW.storeUrl(g) ? `<a class="icon-btn" href="${esc(LW.storeUrl(g))}" title="${esc(t('openStore', platLabel(LW.storeUrl(g).includes('steampowered') ? 'steam' : LW.platformOf(g))))}" aria-label="${esc(t('openStore', platLabel(LW.platformOf(g))))}">${svg('external')}</a>` : ''}
         <button class="icon-btn" data-act="edit" title="${esc(t('edit'))}" aria-label="${esc(t('edit'))}">${svg('edit')}</button></div>
-      <div class="tabs" role="tablist">${['about', 'stats', 'price'].map(k =>
-        `<button class="tab ${S.tab === k ? 'on' : ''}" role="tab" aria-selected="${S.tab === k}" data-act="tab" data-tab="${k}">${t(k)}</button>`).join('')}</div>
+      <div class="tabs" role="tablist">${['about', 'stats', 'price', 'achievements'].map(k =>
+        `<button class="tab ${S.tab === k ? 'on' : ''}" role="tab" aria-selected="${S.tab === k}" data-act="tab" data-tab="${k}">${t(k === 'achievements' && g.achievements?.kind === 'trophies' ? 'trophies' : k)}</button>`).join('')}</div>
       <div role="tabpanel">${body}</div>
     </div>`;
 }
@@ -396,6 +499,10 @@ function editHtml(d) {
         `<option value="${esc(m.id)}" ${d.emulator === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>
       ${LINUX() ? `<label for="f-compat">${t('compat')}</label>
       <select class="input" id="f-compat" name="compat"><option value="">${esc(t('useDefault', compatLabel(S.settings.compatDefault)))}</option>${compatOptions(d.compat)}</select>` : ''}
+      <label for="f-lang">${t('gameLang')}</label>
+      <div><select class="input" id="f-lang" name="lang"><option value="">${t('langDefault')}</option>${GAME_LANGS.map(c =>
+        `<option value="${c}" ${d.lang === c ? 'selected' : ''}>${esc(langLabel(c))}</option>`).join('')}</select>
+        <div class="note">${t('gameLangNote')}</div></div>
       <hr>
       <label>${t('artwork')}</label>${sw('showImage', d.showImage)}
       <label for="f-image">${t('artPath')}</label>
@@ -434,10 +541,11 @@ function settingsHtml() {
       <hr>
       <label for="s-theme">${t('theme')}</label>
       <div class="field"><select class="input" id="s-theme">${Ext.themes.map(x => `<option value="${esc(x.id)}" ${x.id === currentTheme().id ? 'selected' : ''}>${esc(x.theme.name)}</option>`).join('')}</select>
-        <button class="btn" data-act="plugins">${svg('palette')}${t('manage')}</button></div>
+        <button class="btn" data-act="plugins" data-ext-tab="themes">${svg('palette')}${t('manage')}</button></div>
       <label for="s-lang">${t('language')}</label>
-      <select class="input" id="s-lang">${Object.keys(STR).map(l =>
-        `<option value="${l}" ${l === S.settings.lang ? 'selected' : ''}>${new Intl.DisplayNames([l], { type: 'language' }).of(l)}</option>`).join('')}</select>
+      <div class="field"><select class="input" id="s-lang">${languages().map(l =>
+        `<option value="${esc(l.id)}" ${l.id === S.settings.lang ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select>
+        <button class="btn" data-act="plugins" data-ext-tab="langs">${svg('globe')}${t('manage')}</button></div>
       ${LINUX() ? `<hr>
       <label for="s-compat">${t('compat')}</label>
       <div><select class="input" id="s-compat" aria-label="${esc(t('compatDefault'))}">${compatOptions(S.settings.compatDefault || 'native')}</select>
@@ -678,8 +786,8 @@ function renderSide() {
     ${item('all', t('all'), S.games.length)}
     ${[...PLATS, ...Object.keys(counts).filter(p => !PLATS.includes(p))].filter(p => counts[p]).map(p => item(p, platLabel(p), counts[p])).join('')}
     ${tags.length ? `<div class="side-h">${t('collections')}</div>` + tags.map(x => item('tag:' + x, x, S.games.filter(g => g.tags?.includes(x)).length)).join('') : ''}
-    <button class="side-item add" data-act="add-exe">${svg('new')}<span>${t('addExe')}</span></button>
-    <button class="side-item scan ${S.mode === 'libraries' ? 'on' : ''}" data-act="libraries">${svg('refresh')}<span>${t('scanLibs')}</span></button>`;
+    <button class="side-item add" data-act="add-exe" title="${esc(t('addExe'))}">${svg('new')}<span>${t('addExe')}</span></button>
+    <button class="side-item scan ${S.mode === 'libraries' ? 'on' : ''}" data-act="libraries" title="${esc(t('scanLibs'))}">${svg('refresh')}<span>${t('scanLibs')}</span></button>`;
 }
 
 const opt = (v, label, sel) => `<option value="${esc(v)}" ${sel === v ? 'selected' : ''}>${esc(label)}</option>`;
@@ -801,7 +909,7 @@ async function launch(g) {
   if (g.emulator && !emu) return flash(esc(t('launchFail', t('emuMissing'))), true);
   const compat = compatFor(g.compat || S.settings.compatDefault || 'native');
   if (!compat) return flash(esc(t('launchFail', t('profileMissing'))), true);
-  const r = await api.launch({ id: g.id, path: g.path, emulator: emu ? { path: emu.path, args: emu.args } : null, compat });
+  const r = await api.launch({ id: g.id, path: g.path, emulator: emu ? { path: emu.path, args: emu.args } : null, compat, lang: g.lang });
   if (r.error) return flash(esc(t('launchFail', r.error)), true);
   g.stats = { ...g.stats, launches: (g.stats?.launches || 0) + 1, last: Date.now() };
   save(); flash(esc(t('launched', g.name))); renderList();
@@ -847,6 +955,7 @@ function readForm() {
   for (const k of ['name', 'path', 'image', 'icon', 'description']) d[k] = f.elements[k].value.trim();
   d.emulator = f.elements.emulator.value;
   d.compat = f.elements.compat?.value || '';
+  d.lang = f.elements.lang.value;
   // Reuse an existing collection's spelling so "co-op" joins "Co-op".
   d.tags = LW.parseTags(f.elements.tags.value).map(x => allTags().find(y => y.toLowerCase() === x.toLowerCase()) || x);
   for (const k of ['showImage', 'showIcon', 'showDesc']) d[k] = f.elements[k].checked;
@@ -907,7 +1016,9 @@ document.addEventListener('click', async e => {
   switch (act) {
     case 'new': return S.mode === 'edit' && S.draft?.isNew ? select(S.sel) : startEdit();
     case 'deleting': S.deleting = !S.deleting && S.games.length > 0; return render();
-    case 'settings': case 'help': case 'about': case 'plugins': S.mode = S.mode === act ? 'view' : act; S.draft = null; Ext.ui.edit = null; return render();
+    case 'settings': case 'help': case 'about': case 'plugins': S.mode = S.mode === act ? 'view' : act; S.draft = null; Ext.ui.edit = null;
+      if (b.dataset.extTab) { Ext.ui.tab = b.dataset.extTab; S.mode = 'plugins'; }
+      return render();
     case 'page': S.mode = b.dataset.page; return render();
     case 'bug-copy': {
       const r = bugReport();
@@ -976,7 +1087,25 @@ document.addEventListener('click', async e => {
     case 'play': if (id !== S.sel) select(id); return startLaunch(id);
     case 'remove': return removeGame(id);
     case 'edit': if (id) S.sel = id; return startEdit(cur());
-    case 'tab': S.tab = b.dataset.tab; return renderPanel();
+    case 'tab': S.tab = b.dataset.tab; S.ach.adding = false; return renderPanel();
+    case 'ach-sync': return syncAchievements(cur());
+    case 'ach-add': S.ach.adding = true; renderPanel(); return $('#ach-name')?.focus();
+    case 'ach-add-cancel': S.ach.adding = false; return renderPanel();
+    case 'ach-add-save': {
+      const g = cur(), name = $('#ach-name').value.trim();
+      if (!name) return $('#ach-name').classList.add('bad');
+      const on = $('#ach-on').checked;
+      g.achievements ??= { kind: 'achievements', list: [] };
+      g.achievements.list.push({ id: `manual-${crypto.randomUUID()}`, name, description: $('#ach-desc').value.trim() || undefined, unlocked: on, unlockedAt: on ? Date.now() : undefined, manual: true, added: true });
+      S.ach.adding = false; save(); flash(esc(t('achSetWarn', name)), true); return renderPanel();
+    }
+    case 'ach-undo': {
+      const g = cur(), a = achList(g).find(x => x.id === b.dataset.ach);
+      if (!a) return;
+      if (a.added) g.achievements.list = achList(g).filter(x => x !== a);
+      else Object.assign(a, { unlocked: !!a.synced, unlockedAt: a.syncedAt, manual: false });
+      save(); return renderPanel();
+    }
     case 'cancel': return select(S.sel);
     case 'save': return saveDraft(b);
     case 'browse': {
@@ -1045,7 +1174,7 @@ document.addEventListener('change', e => {
   if (e.target.id === 'sort') { S.settings.sort = e.target.value; save(); renderList(); }
   if (e.target.id === 's-compat') { S.settings.compatDefault = e.target.value; save(); }
   if (e.target.name === 'imp') updateImportBtn();
-  if (e.target.id === 's-lang') { S.settings.lang = e.target.value; document.documentElement.lang = e.target.value; save(); render(); if (S.main !== 'library') renderStore(); }
+  if (e.target.dataset.achToggle) toggleAchievement(cur(), e.target.dataset.achToggle, e.target.checked);
 });
 
 document.addEventListener('keydown', e => {
@@ -1055,6 +1184,7 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Escape') { e.target.value = S.query = ''; e.target.blur(); return renderList(); }
     if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); e.target.blur(); const first = visible()[0]; if (first) select(first.id); return; }
   }
+  if (e.key === 'Enter' && (e.target.id === 'ach-name' || e.target.id === 'ach-desc')) return $('[data-act="ach-add-save"]').click();
   if (e.target.id === 'sq' && e.key === 'Escape') { e.target.value = S.store.q = ''; e.target.blur(); return renderStoreGrid(); }
   if (!typing && (e.key === '/' || (e.key.toLowerCase() === 'f' && (e.ctrlKey || e.metaKey)))) { e.preventDefault(); return $(S.main === 'library' ? '#q' : '#sq').focus(); }
   // Store cards are links: Enter or Space opens the store page.

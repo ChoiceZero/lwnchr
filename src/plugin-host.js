@@ -3,6 +3,7 @@
 // Runs inside the sandboxed plugin frame. The plugin's code calls lwnchr.register({ scan, owned, ... });
 // the host page sends { t: 'run', hook, code, ctx } and gets { t: 'done', value | error } back.
 // ctx.fs, ctx.reg, ctx.windows and ctx.fetchJSON are requests to the host, which checks the plugin's permissions.
+// The achievements hook also gets ctx.game (the shortcut) and ctx.lang (the language to show names in).
 
 let plugin = null, lastError = '', seq = 0;
 const pending = new Map();
@@ -34,13 +35,14 @@ function makeCtx(c) {
     lines: text => String(text ?? '').split(/\r?\n/).map(s => s.trim()).filter(Boolean),
     fs: {
       read: path => call('fs.read', [path]),
+      readBytes: path => call('fs.readBytes', [path]),
       list: path => call('fs.list', [path]),
       exists: path => call('fs.exists', [path]),
       readJSON: async path => { try { return JSON.parse(await call('fs.read', [path])); } catch { return null; } },
     },
     reg: (...args) => call('reg', args),
     windows: { query: kind => call('win', [kind]) },
-    fetchJSON: url => call('fetch', [url]),
+    fetchJSON: (url, opts) => call('fetch', [url, opts?.headers]),
   };
 }
 

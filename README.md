@@ -23,6 +23,7 @@
   - **About:** description, developer, publisher, release date, genres.
   - **Stats:** playtime, launch count, last played, live Steam player count, Metacritic score, and a 14-day playtime chart.
   - **Price:** current price, lowest price ever, price history and prices by store, for Steam titles.
+  - **Achievements / Trophies:** synced from Steam, RetroAchievements, RPCS3 or the Xbox network, or set by hand with a **Manually set** label.
 - **Platform libraries:** scan for installed games from Steam, Epic, GOG, Xbox (Windows) and Heroic, and import them in one go. A sidebar filters your list by platform. Each platform is a plugin, so you can add more.
 - **Not installed:** an app-store view of the games you own but haven't installed. It covers Steam on this computer, plus Epic and GOG through Heroic. It has a trending banner, search, a store filter and a grid. Click a game to open its store page, or the **ⓘ** button for details in the side panel.
 - **Explore:** the same store view for trending and most-played games, whether you own them or not. It uses Steam's weekly top sellers and most-played charts, GOG's catalog and Epic's free games. Search reaches the whole Steam and GOG stores, and games you own are marked.
@@ -34,8 +35,9 @@
 - **Store pages one click away:** open any game on Steam, Epic, GOG or the Microsoft Store.
 - **Launch countdown:** a 3-second countdown runs before each launch. Press <kbd>Esc</kbd> to cancel it.
 - **Themes:** JSON files set colors, fonts, corners and the whole layout: sidebar, details panel and toolbar placement, and list density. Three themes are included: Dark, Light and Studio.
-- **Plugins:** library scanners are sandboxed JavaScript plugins. See, configure, edit, turn on and off, or write your own on the **Plugins and themes** page, and install more from plugin galleries.
-- **Make it yours:** set any accent color, and switch between English and Spanish.
+- **Plugins:** library scanners and achievement sources are sandboxed JavaScript plugins. See, configure, edit, turn on and off, or write your own on the **Plugins, themes and languages** page, and install more from plugin galleries.
+- **Languages:** English, Spanish, French, German, Portuguese and Italian, plus language packs you install or write. Each game can also run in its own language.
+- **Make it yours:** set any accent color.
 - **Private by design:** no account, no telemetry, and your library stays on your computer.
 
 ## Download
@@ -118,15 +120,34 @@ Choose a default in **Settings → Compatibility**, or override it in a shortcut
 
 Pick a profile wherever you pick a compatibility tool. **Duplicate** makes a variant of an existing profile. If [`umu-run`](https://github.com/Open-Wine-Components/umu-launcher) is installed, it runs Proton with the Steam runtime. Otherwise lwnchr calls `proton run` directly.
 
+### Achievements and trophies
+
+The **Achievements** tab of a game (**Trophies** for PlayStation games) syncs the first time you open it, and again with **Sync**. lwnchr asks each achievements plugin, starting with the one for the game's platform:
+
+- **Steam** reads the achievement cache Steam keeps on this computer. No account needed.
+- **Steam Web API** adds rarity and works for games this computer never ran. Configure it with a [Web API key](https://steamcommunity.com/dev/apikey) and your Steam ID; your profile's game details must be public.
+- **RetroAchievements** matches emulated games by name with the games on your [RetroAchievements](https://retroachievements.org/) account. Configure it with your username and web API key.
+- **RPCS3 trophies** reads the trophies RPCS3 saved, matched by game name. Set the RPCS3 folder if it isn't in the usual place.
+- **Xbox network** uses [OpenXBL](https://xbl.io/) with your xbl.io API key.
+
+The plugins that need an account do nothing until you fill in **Configure**. You can also tick an achievement yourself or add one with **Add manually**. lwnchr warns you first and labels them **Manually set**, because no platform checked them. **Undo** puts back the synced value.
+
+### Languages
+
+Pick the interface language in **Settings**. The **Languages** tab of **Plugins, themes and languages** shows each language with how much of lwnchr it covers. **Duplicate** one to translate it, or install more from a gallery. Missing strings show in English.
+
+A game's **Language** field sets `LANG`, `LC_ALL` and `LANGUAGE` for programs lwnchr starts, including Wine, Proton and emulators, and picks the language of its achievement names. Steam and Epic links ignore it: those apps use their own language setting.
+
 ### Themes and plugins
 
-Open **Plugins and themes** from the puzzle-piece button in the toolbar.
+Open **Plugins, themes and languages** from the puzzle-piece button in the toolbar.
 
 - **Plugins:** turn plugins on or off, change their settings with **Configure**, or open their code with **Edit**. Editing a built-in plugin saves your own copy, and **Reset to built-in** removes it. **New plugin** starts from a template.
 - **Themes:** pick a theme, or **Duplicate** one and edit its JSON. A theme can move the sidebar to the right or hide it, put the details panel on the left or along the bottom, move the toolbar to the bottom, and make lists compact. If a theme breaks the window, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> to go back to Dark.
-- **Gallery:** browse and install from plugin galleries. The [default gallery](https://github.com/ChoiceZero/lwnchr-plugins) is listed out of the box. Paste a GitHub repository link to add another one.
+- **Languages:** see above.
+- **Gallery:** browse and install plugins, themes and languages from galleries. The [default gallery](https://github.com/ChoiceZero/lwnchr-plugins) is listed out of the box. Paste a GitHub repository link to add another one.
 
-Every plugin and theme states its version, author, description, license and repository. Plugins run in a sandboxed frame that can't reach lwnchr's window, storage or the network. They can only make the requests their card lists: read files, read the Windows registry, or fetch JSON from named hosts. The theme and plugin formats and the plugin API are documented in the [default gallery's README](https://github.com/ChoiceZero/lwnchr-plugins#readme). Your plugins and themes are saved next to `library.json`, in `plugins/` and `themes/`.
+Every plugin and theme states its version, author, description, license and repository. Plugins run in a sandboxed frame that can't reach lwnchr's window, storage or the network. They can only make the requests their card lists: read files, read the Windows registry, or fetch JSON from named hosts. The theme and plugin formats and the plugin API are documented in the [default gallery's README](https://github.com/ChoiceZero/lwnchr-plugins#readme). Your plugins, themes and languages are saved next to `library.json`, in `plugins/`, `themes/` and `langs/`.
 
 The in-app **Help** page (the **?** button) covers troubleshooting.
 
@@ -151,6 +172,7 @@ lwnchr has no account, analytics or telemetry. To fetch artwork and stats, it se
 - [Epic Games Store](https://store.epicgames.com/): the week's free games for **Explore**.
 - [Wikipedia](https://www.wikipedia.org/): descriptions (CC BY-SA 4.0) and images. Each image keeps its own license.
 - [GitHub](https://github.com/) (`raw.githubusercontent.com`): plugin galleries, when you open the **Gallery** tab or install from it.
+- [Steam Web API](https://steamcommunity.com/dev), [RetroAchievements](https://retroachievements.org/) and [OpenXBL](https://xbl.io/): achievements, only when you turn on their plugin and enter your key. lwnchr sends your key, account name and the game you sync.
 
 **Not installed** reads only local files: Steam's library cache and `localconfig.vdf`, and Heroic's Epic and GOG library caches. Steam has no offline list of owned games, so the Steam list can include free games you've played and miss games you never opened on this computer. **Explore** searches send your search text to Steam and GOG.
 

@@ -11,6 +11,9 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - macOS builds (universal .dmg). Steam, Epic and Heroic libraries are found on macOS, and playtime is tracked for .app bundles.
 - Themes: JSON files that set colors, fonts, corners and the layout (sidebar, details panel and toolbar placement, list density). Dark, Light and Studio are included. Press Ctrl+Shift+D to go back to Dark.
 - Plugins: Steam, Epic, GOG and Xbox scanning are now sandboxed library plugins. The new **Plugins and themes** page lets you turn them on or off, configure, edit and write plugins and themes, and install them from galleries such as [lwnchr-plugins](https://github.com/ChoiceZero/lwnchr-plugins).
+- **Achievements and trophies** tab: synced from Steam (the cache on this computer, or the Steam Web API with your key), RetroAchievements, RPCS3 trophies or the Xbox network through OpenXBL. Each source is an achievements plugin. You can also tick achievements or add your own; those carry a **Manually set** label and a warning, and a sync keeps them until the platform agrees.
+- Language packs: French, German, Portuguese and Italian are included, and the new **Languages** tab installs, edits and creates packs. Missing strings fall back to English.
+- A per-game **Language** that lwnchr passes to the programs it starts (including Wine, Proton and emulators) and uses for achievement names.
 
 ### Fixed
 - Wine and Proton games now start in their own folder, not lwnchr's.
@@ -18,6 +21,7 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - A library file with missing settings no longer breaks the Settings page.
 - Long bug reports no longer make the GitHub link too long.
 - The Xbox library scan no longer freezes the window while it runs.
+- Long sidebar labels in other languages no longer overlap.
 
 ## 1.0.0
 

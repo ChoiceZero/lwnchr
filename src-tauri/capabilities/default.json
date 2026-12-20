@@ -20,6 +20,8 @@
         { "url": "https://en.wikipedia.org/*" },
         { "url": "https://catalog.gog.com/*" },
         { "url": "https://raw.githubusercontent.com/*" },
+        { "url": "https://retroachievements.org/*" },
+        { "url": "https://xbl.io/*" },
         { "url": "https://store-site-backend-static-ipv4.ak.epicgames.com/*" }
       ]
     }

@@ -26,10 +26,11 @@ XDG_DATA_HOME=/tmp/lwnchr-dev npm run dev
 | `src-tauri/tauri.conf.json` | Window, security policy and installer settings |
 | `src-tauri/capabilities/default.json` | What the page may call, including the only hosts it may fetch from |
 | `src/api.js` | The `window.api` bridge: network fetches, file and registry reads for plugins, user plugin and theme files, Wine/Proton detection |
-| `src/extensions.js` | Plugins and themes: loading, the plugin sandbox and its permission checks, galleries, and the Plugins and themes page |
+| `src/extensions.js` | Plugins, themes and languages: loading, the plugin sandbox and its permission checks, achievements sync, galleries, and the Plugins, themes and languages page |
 | `src/plugin-host.html`, `src/plugin-host.js` | The sandboxed frame each plugin hook runs in |
-| `src/plugins/` | Built-in library plugins (Steam, Epic, GOG, Xbox), listed in `index.json`. Keep them in sync with [lwnchr-plugins](https://github.com/ChoiceZero/lwnchr-plugins). |
+| `src/plugins/` | Built-in library plugins (Steam, Epic, GOG, Xbox) and achievements plugins (Steam Web API, RetroAchievements, RPCS3, OpenXBL), listed in `index.json`. Keep them in sync with [lwnchr-plugins](https://github.com/ChoiceZero/lwnchr-plugins). |
 | `src/themes/` | Built-in themes (Dark, Light, Studio), listed in `index.json` |
+| `src/langs/` | Built-in language packs (French, German, Portuguese, Italian), listed in `index.json`. English and Spanish live in the string tables of `app.js`, `pages.js` and `extensions.js`. |
 | `src/index.html`, `src/style.css` | Page shell and styles |
 | `src/app.js` | Library list, side panel, charts, editor, settings, translated UI strings |
 | `src/pages.js` | About, Help, Legal, Setup, Changelog and Report a bug pages, plus their text |
@@ -51,9 +52,10 @@ There is no framework and no JavaScript build step: `src/` is served as is. The 
 
 ## Adding a language
 
-1. Copy the `en` block in `STR` (in `app.js`) and in `PAGE` (in `pages.js`).
-2. Give the copy the new language code, for example `fr`, and translate the values.
-3. The language then shows up in **Settings → Language** and in the setup page automatically.
+1. In lwnchr, open **Plugins, themes and languages → Languages** and press **Duplicate** on English. The editor opens a pack with every string.
+2. Set `id` to the language code, for example `nl` or `pt-BR`, and translate the values. Keep placeholders such as `{0}` and `{rom}`.
+3. To ship it built in, save the pack as `src/langs/<id>.json` and add the id to `src/langs/index.json`. Add it to [lwnchr-plugins](https://github.com/ChoiceZero/lwnchr-plugins) under `languages/` too.
+4. When you add a string to `STR`, `PAGE` or `XS`, add its English and Spanish text. Packs that miss it show English.
 
 ## Pull requests
 

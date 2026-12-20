@@ -14,14 +14,15 @@ const dirname = p => p.replace(/[\\/][^\\/]*$/, '');
 const isAbs = p => /^([a-z]:[\\/]|\\\\|\/)/i.test(p);
 
 const fsRead = path => invoke('fs_read', { path });
+const fsReadBytes = async path => { const b = await invoke('fs_read_bytes', { path }); return b && new Uint8Array(b); };
 const fsList = path => invoke('fs_list', { path });
 const exists = path => invoke('fs_exists', { path });
 const which = cmd => invoke('which', { cmd });
 
 /* ---------- web data (Steam, Wikipedia, CheapShark) ---------- */
 // The HTTP plugin only reaches the hosts allowed in src-tauri/capabilities/default.json.
-async function getJSON(url) {
-  const r = await T.http.fetch(url, { headers: { 'User-Agent': `lwnchr/${INFO?.version || '1'}` }, connectTimeout: 10000 });
+async function getJSON(url, headers = {}) {
+  const r = await T.http.fetch(url, { headers: { ...headers, 'User-Agent': `lwnchr/${INFO?.version || '1'}` }, connectTimeout: 10000 });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.json();
 }
@@ -262,8 +263,8 @@ window.api = {
     return (await T.dialog.open({ multiple: false, directory: false, filters })) || null;
   },
 
-  // g: { id, path, emulator?: { path, args }, compat?: see withCompat }
-  async launch({ id, path, emulator, compat }) {
+  // g: { id, path, emulator?: { path, args }, compat?: see withCompat, lang?: a language code for the program }
+  async launch({ id, path, emulator, compat, lang }) {
     try {
       if (!path) return { error: 'No path set' };
       if (WIN() && /^shell:AppsFolder\\/i.test(path)) {
@@ -276,6 +277,8 @@ window.api = {
       const args = emulator ? LW.splitArgs(emulator.args || '"{rom}"', { rom: path }) : [];
       let run = await withCompat(cmd, args, compat, id);
       if (run.error) return run;
+      // The game's language goes first, so a Proton profile that sets LANG itself still wins.
+      run = { ...run, env: { ...LW.localeEnv(lang), ...run.env } };
       // A macOS .app is a folder: `open -W` starts it and waits, so playtime is still tracked.
       if (MAC() && /\.app\/?$/i.test(run.cmd)) run = { ...run, cmd: '/usr/bin/open', args: ['-W', '-a', run.cmd, ...(run.args.length ? ['--args', ...run.args] : [])] };
       // Games expect to start in their own folder, even when Wine, Proton or a wrapper is the program.
@@ -321,7 +324,7 @@ window.api = {
     .then(([sys, version, tauri]) => (INFO = { ...sys, version, tauri })),
 
   // Primitives for the plugin host (extensions.js), which checks each plugin's permissions before calling them.
-  fs: { read: fsRead, list: fsList, exists },
+  fs: { read: fsRead, readBytes: fsReadBytes, list: fsList, exists },
   winQuery: (kind, args) => invoke('win_query', { kind, args }),
   getJSON,
   async getText(url) {

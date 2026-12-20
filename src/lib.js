@@ -179,6 +179,130 @@ function isNewer(a, b) {
   return !pa && !!pb;
 }
 
+// Steam's binary KeyValues (appcache/stats/*.bin): a type byte, a null-terminated key, then the value. 8 or 11 ends a map.
+function parseBinaryVdf(bytes) {
+  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || []);
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength), td = new TextDecoder();
+  let i = 0;
+  const str = () => { const s = i; while (i < b.length && b[i]) i++; return td.decode(b.subarray(s, i++)); };
+  const map = () => {
+    const o = {};
+    while (i < b.length) {
+      const type = b[i++];
+      if (type === 8 || type === 11) return o;
+      const k = str();
+      if (i > b.length) return o;
+      if (type === 0) o[k] = map();
+      else if (type === 1) o[k] = str();
+      else if (type === 2) { o[k] = dv.getInt32(i, true); i += 4; }
+      else if (type === 3) { o[k] = dv.getFloat32(i, true); i += 4; }
+      else if (type === 4 || type === 6) { o[k] = dv.getUint32(i, true); i += 4; }
+      else if (type === 7) { o[k] = String(dv.getBigUint64(i, true)); i += 8; }
+      else if (type === 10) { o[k] = String(dv.getBigInt64(i, true)); i += 8; }
+      else return o; // unknown type: stop rather than misread the rest
+    }
+    return o;
+  };
+  try { return map(); } catch { return {}; }
+}
+
+// lwnchr language codes to the names Steam uses for its languages.
+const STEAM_LANGS = { en: 'english', es: 'spanish', 'es-419': 'latam', fr: 'french', de: 'german', it: 'italian', pt: 'portuguese', 'pt-BR': 'brazilian', ru: 'russian',
+  ja: 'japanese', ko: 'koreana', 'zh-CN': 'schinese', 'zh-TW': 'tchinese', pl: 'polish', tr: 'turkish', nl: 'dutch', sv: 'swedish', da: 'danish', fi: 'finnish',
+  no: 'norwegian', cs: 'czech', hu: 'hungarian', uk: 'ukrainian', ar: 'arabic', th: 'thai', ro: 'romanian', el: 'greek', bg: 'bulgarian', vi: 'vietnamese', id: 'indonesian' };
+const steamLang = code => STEAM_LANGS[code] || STEAM_LANGS[String(code || '').split('-')[0]] || 'english';
+
+// A game's achievements from Steam's local cache: UserGameStatsSchema_<app>.bin (names, icons) and
+// UserGameStats_<account>_<app>.bin, where each achievement is one bit of a stat's "data".
+function steamAchievements(schema, user, appId, lang = 'english') {
+  const stats = Object.values(schema || {})[0]?.stats || {}, cache = user?.cache || {};
+  const pick = o => o && typeof o === 'object' ? o[lang] || o.english || '' : String(o ?? '');
+  const out = [];
+  for (const [sid, st] of Object.entries(stats)) {
+    if (!st?.bits || typeof st.bits !== 'object') continue;
+    const data = Number(cache[sid]?.data || 0) >>> 0, times = cache[sid]?.AchievementTimes || {};
+    for (const [bit, a] of Object.entries(st.bits)) {
+      const d = a?.display || {}, unlocked = ((data >>> Number(bit)) & 1) === 1;
+      out.push({
+        id: String(a?.name ?? `${sid}_${bit}`), name: pick(d.name), description: pick(d.desc), hidden: String(d.hidden) === '1', unlocked,
+        unlockedAt: unlocked && times[bit] ? Number(times[bit]) * 1000 : undefined,
+        icon: d.icon ? `https://cdn.akamai.steamstatic.com/steamcommunity/public/images/apps/${appId}/${d.icon}` : undefined,
+      });
+    }
+  }
+  return out;
+}
+
+// RPCS3's TROPUSR.DAT (big-endian): a 48-byte header, 32-byte table headers, then entries. Type 6 entries hold
+// each trophy's id, state (1 = unlocked) and unlock time in microseconds since year 1.
+function parseTropusr(bytes) {
+  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || []);
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength), out = {};
+  if (b.length < 48 || dv.getUint32(0) !== 0x818F54AD) return out;
+  const tables = Math.min(dv.getUint32(8), 16);
+  for (let t = 0; t < tables && 48 + t * 32 + 32 <= b.length; t++) {
+    const h = 48 + t * 32, count = Math.min(dv.getUint32(h + 12), 1000);
+    if (dv.getUint32(h) !== 6) continue;
+    let e = Number(dv.getBigUint64(h + 16));
+    for (let n = 0; n < count && e + 40 <= b.length; n++) {
+      const id = dv.getUint32(e + 16), unlocked = dv.getUint32(e + 20) === 1;
+      const ms = Number(dv.getBigUint64(e + 32) / 1000n) - 62135596800000;
+      out[id] = { unlocked, at: unlocked && ms > 946684800000 && ms < Date.now() + 864e5 ? ms : undefined };
+      e += 16 + dv.getUint32(e + 4);
+    }
+  }
+  return out;
+}
+
+// A PS3 trophy list (TROPCONF.SFM, TROP.SFM or TROP_xx.SFM): plain XML with one <trophy> per trophy.
+const GRADES = { P: 'platinum', G: 'gold', S: 'silver', B: 'bronze' };
+function parseTrophyXml(xml) {
+  const s = String(xml ?? ''), tag = (src, name) => decodeEntities(new RegExp(`<${name}>([\\s\\S]*?)</${name}>`).exec(src)?.[1]?.trim() || '');
+  const trophies = [...s.matchAll(/<trophy\b([^>]*)>([\s\S]*?)<\/trophy>/g)].map(([, attrs, body]) => ({
+    id: Number(/\bid="(\d+)"/.exec(attrs)?.[1]), name: tag(body, 'name'), description: tag(body, 'detail'),
+    hidden: /\bhidden="yes"/.test(attrs), grade: GRADES[/\bttype="(\w)"/.exec(attrs)?.[1]] || 'bronze',
+  })).filter(x => Number.isFinite(x.id));
+  return { title: tag(s, 'title-name'), npcommid: tag(s, 'npcommid'), trophies };
+}
+
+// A sync's fresh list replaces the synced achievements. Manual changes survive, labelled, until the platform agrees with them;
+// achievements the user added by hand always stay. "synced" and "syncedAt" keep what the platform said.
+function mergeAchievements(prev = [], fresh = []) {
+  const old = new Map(prev.map(a => [a.id, a])), ids = new Set(fresh.map(a => a.id));
+  const out = fresh.map(a => {
+    const o = old.get(a.id);
+    return o?.manual && !o.added && o.unlocked !== a.unlocked
+      ? { ...a, unlocked: o.unlocked, unlockedAt: o.unlockedAt, manual: true, synced: a.unlocked, syncedAt: a.unlockedAt }
+      : { ...a, synced: a.unlocked, syncedAt: a.unlockedAt };
+  });
+  return [...out, ...prev.filter(a => a.added && !ids.has(a.id))];
+}
+
+// Environment that asks a program for a language: 'pt-BR' gives LANG=pt_BR.UTF-8. Wine and Proton read it too.
+const REGIONS = { en: 'US', es: 'ES', fr: 'FR', de: 'DE', it: 'IT', pt: 'PT', ru: 'RU', ja: 'JP', ko: 'KR', zh: 'CN', pl: 'PL', tr: 'TR', nl: 'NL', sv: 'SE',
+  da: 'DK', fi: 'FI', no: 'NO', nb: 'NO', cs: 'CZ', hu: 'HU', uk: 'UA', ar: 'SA', th: 'TH', ro: 'RO', el: 'GR', bg: 'BG', vi: 'VN', id: 'ID', ca: 'ES', eu: 'ES', gl: 'ES' };
+function localeEnv(code) {
+  const m = /^([a-z]{2,3})(?:-([A-Za-z]{2}|\d{3}))?$/.exec(code || '');
+  if (!m) return {};
+  const region = m[2] && /^[A-Za-z]{2}$/.test(m[2]) ? m[2].toUpperCase() : REGIONS[m[1]] || m[1].toUpperCase();
+  const loc = `${m[1]}_${region}`;
+  return { LANG: `${loc}.UTF-8`, LC_ALL: `${loc}.UTF-8`, LANGUAGE: loc };
+}
+
+// Markup from language packs: a few text tags survive, links only to https or in-app pages; everything else is escaped.
+const SAFE_TAGS = new Set(['a', 'b', 'i', 'em', 'strong', 'code', 'kbd', 'small', 'br', 'p', 'h3', 'h4', 'ul', 'ol', 'li', 'dl', 'dt', 'dd', 's']);
+function safeHtml(text) {
+  return String(text ?? '').replace(/<(\/?)([a-z][a-z0-9]*)\b([^<>]*)>|[<>]/gi, (m, close, tag, attrs) => {
+    const name = tag?.toLowerCase();
+    if (!name || !SAFE_TAGS.has(name)) return m.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    if (close) return `</${name}>`;
+    const href = name === 'a' && /\bhref\s*=\s*"(https:\/\/[^"\s<>]*|#)"/i.exec(attrs)?.[1];
+    const page = name === 'a' && /\bdata-page\s*=\s*"([a-z]+)"/i.exec(attrs)?.[1];
+    const cls = /\bclass\s*=\s*"([a-z -]+)"/i.exec(attrs)?.[1];
+    return `<${name}${href ? ` href="${href}"` : ''}${page ? ` data-page="${page}"` : ''}${cls ? ` class="${cls}"` : ''}>`;
+  });
+}
+
 const LAYOUT = { sidebar: ['left', 'right', 'hidden'], panel: ['right', 'left', 'bottom'], toolbar: ['top', 'bottom'], density: ['comfortable', 'compact'] };
 const cssSafe = v => typeof v === 'string' && v.length < 300 && !/[;{}<>]|url\s*\(|expression|@import/i.test(v);
 
@@ -248,5 +372,5 @@ function dailyTotals(sessions, days, now = Date.now()) {
   return out;
 }
 
-const LW = { galleryBase, isNewer, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
+const LW = { parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, isNewer, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
 if (typeof module === 'object') module.exports = LW;

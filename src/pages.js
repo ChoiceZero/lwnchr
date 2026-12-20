@@ -1,5 +1,5 @@
 'use strict';
-/* global S, t, esc, svg, LW, renderPanel */
+/* global S, t, esc, svg, LW, renderPanel, languages */
 // Static pages for the side panel: About, Help, Legal and first-run Setup.
 
 const DEV = {
@@ -51,7 +51,11 @@ const PAGE = {
       <h3>Platform libraries</h3>
       <p>Click <b>Scan libraries</b> in the sidebar to find installed games from Steam, the Epic Games Launcher, GOG Galaxy, the Xbox app (Windows only) and Heroic. Tick the ones you want and press <b>Import</b>. The sidebar then filters your list by platform.</p>
       <h3>Themes and plugins</h3>
-      <p>Open <b>Plugins and themes</b> from the puzzle-piece button. Each platform scan is a plugin you can turn off, configure or edit. Themes change colors and the layout. Install more from the <b>Gallery</b> tab. If a theme breaks the window, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> to go back to Dark.</p>
+      <p>Open <b>Plugins, themes and languages</b> from the puzzle-piece button. Each platform scan is a plugin you can turn off, configure or edit. Themes change colors and the layout. Install more from the <b>Gallery</b> tab. If a theme breaks the window, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> to go back to Dark.</p>
+      <h3>Achievements and trophies</h3>
+      <p>The <b>Achievements</b> tab of a game syncs them from the first plugin that knows the game: Steam (from this computer, or with a Web API key), RetroAchievements, RPCS3 trophies or the Xbox network. Turn the ones that need an account on and fill in <b>Configure</b> in <b>Plugins, themes and languages</b>. You can also tick achievements yourself or add your own. Those are labelled <b>Manually set</b>, because no platform has verified them.</p>
+      <h3>Languages</h3>
+      <p>Pick the interface language in <b>Settings</b>, and install or write language packs in the <b>Languages</b> tab. A game's own <b>Language</b> field sets the language of programs lwnchr starts (Wine, Proton and emulators included) and of its achievement names.</p>
       <h3>Emulators</h3>
       <p>Add an emulator in <b>Settings → Emulators</b>. Pick a preset, browse to its executable, and adjust the arguments. <code>{rom}</code> is replaced by the shortcut's path. Then set a shortcut's path to the game file and choose the emulator under <b>Run with</b>. For Flatpak emulators, use <code>flatpak</code> as the executable and put <code>run &lt;app id&gt;</code> before the arguments.</p>
       <h3>Proton and Wine (Linux)</h3>
@@ -68,7 +72,7 @@ const PAGE = {
       <p>lwnchr is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.</p>
       <p>It is distributed in the hope that it will be useful, but <b>without any warranty</b>; without even the implied warranty of merchantability or fitness for a particular purpose. See the {gpl} for details.</p>
       <h3>Trademarks</h3>
-      <p>Steam is a trademark of Valve Corporation. Epic Games and Fortnite are trademarks of Epic Games, Inc. GOG.com is a trademark of CD PROJEKT S.A. Xbox is a trademark of the Microsoft group of companies. Game names, artwork and descriptions belong to their respective owners. lwnchr is not affiliated with or endorsed by any of them.</p>
+      <p>Steam is a trademark of Valve Corporation. Epic Games and Fortnite are trademarks of Epic Games, Inc. GOG.com is a trademark of CD PROJEKT S.A. Xbox is a trademark of the Microsoft group of companies. PlayStation is a trademark of Sony Interactive Entertainment Inc. Game names, artwork and descriptions belong to their respective owners. lwnchr is not affiliated with or endorsed by any of them.</p>
       <p>Platform logos come from Simple Icons (CC0 1.0) and are shown only to identify each store.</p>
       <h3>Data sources</h3>
       <dl class="kv">
@@ -77,6 +81,7 @@ const PAGE = {
         <dt>GOG</dt><dd>Trending, bestselling and search results from the GOG catalog.</dd>
         <dt>Epic Games</dt><dd>This week's free games.</dd>
         <dt>Wikipedia</dt><dd>Descriptions under CC BY-SA 4.0. Images keep their own licenses; see each article.</dd>
+        <dt>RetroAchievements, OpenXBL</dt><dd>Achievements, only when you turn on their plugins and enter your account details.</dd>
       </dl>
       <h3>Privacy</h3>
       <p>lwnchr has no account, analytics or telemetry. Your library stays on this computer. To fetch data, lwnchr sends a shortcut's name, a Steam app id or your store search to the services above. Their privacy policies apply.</p>
@@ -121,7 +126,11 @@ const PAGE = {
       <h3>Bibliotecas de plataformas</h3>
       <p>Pulsa <b>Buscar bibliotecas</b> en la barra lateral para encontrar juegos instalados con Steam, Epic Games Launcher, GOG Galaxy, la app de Xbox (solo Windows) y Heroic. Marca los que quieras y pulsa <b>Importar</b>. La barra lateral filtra tu lista por plataforma.</p>
       <h3>Temas y plugins</h3>
-      <p>Abre <b>Plugins y temas</b> con el botón de la pieza de puzle. Cada búsqueda de plataforma es un plugin que puedes desactivar, configurar o editar. Los temas cambian los colores y la disposición. Instala más desde la pestaña <b>Galería</b>. Si un tema rompe la ventana, pulsa <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>D</kbd> para volver al tema Dark.</p>
+      <p>Abre <b>Plugins, temas e idiomas</b> con el botón de la pieza de puzle. Cada búsqueda de plataforma es un plugin que puedes desactivar, configurar o editar. Los temas cambian los colores y la disposición. Instala más desde la pestaña <b>Galería</b>. Si un tema rompe la ventana, pulsa <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>D</kbd> para volver al tema Dark.</p>
+      <h3>Logros y trofeos</h3>
+      <p>La pestaña <b>Logros</b> de un juego los sincroniza desde el primer plugin que lo reconoce: Steam (desde este equipo o con una clave de la Web API), RetroAchievements, trofeos de RPCS3 o la red de Xbox. Activa los que necesitan cuenta y rellena <b>Configurar</b> en <b>Plugins, temas e idiomas</b>. También puedes marcar logros tú o añadir los tuyos. Esos llevan la etiqueta <b>Puesto a mano</b>, porque ninguna plataforma los ha verificado.</p>
+      <h3>Idiomas</h3>
+      <p>Elige el idioma de la interfaz en <b>Ajustes</b>, e instala o crea paquetes de idioma en la pestaña <b>Idiomas</b>. El campo <b>Idioma</b> de cada juego define el idioma de los programas que inicia lwnchr (incluidos Wine, Proton y emuladores) y el de sus logros.</p>
       <h3>Emuladores</h3>
       <p>Añade un emulador en <b>Ajustes → Emuladores</b>. Elige una plantilla, busca su ejecutable y ajusta los argumentos. <code>{rom}</code> se sustituye por la ruta del acceso. Luego pon como ruta del acceso el archivo del juego y elige el emulador en <b>Ejecutar con</b>. Para emuladores Flatpak, usa <code>flatpak</code> como ejecutable y pon <code>run &lt;id de la app&gt;</code> antes de los argumentos.</p>
       <h3>Proton y Wine (Linux)</h3>
@@ -138,7 +147,7 @@ const PAGE = {
       <p>lwnchr es software libre: puedes redistribuirlo y/o modificarlo según los términos de la Licencia Pública General GNU publicada por la Free Software Foundation, ya sea la versión 3 de la Licencia o (a tu elección) cualquier versión posterior.</p>
       <p>Se distribuye con la esperanza de que sea útil, pero <b>sin ninguna garantía</b>; ni siquiera la garantía implícita de comerciabilidad o idoneidad para un propósito particular. Consulta la {gpl} para más detalles.</p>
       <h3>Marcas</h3>
-      <p>Steam es una marca de Valve Corporation. Epic Games y Fortnite son marcas de Epic Games, Inc. GOG.com es una marca de CD PROJEKT S.A. Xbox es una marca del grupo de empresas Microsoft. Los nombres, imágenes y descripciones de los juegos pertenecen a sus respectivos dueños. lwnchr no está afiliado ni respaldado por ninguno de ellos.</p>
+      <p>Steam es una marca de Valve Corporation. Epic Games y Fortnite son marcas de Epic Games, Inc. GOG.com es una marca de CD PROJEKT S.A. Xbox es una marca del grupo de empresas Microsoft. PlayStation es una marca de Sony Interactive Entertainment Inc. Los nombres, imágenes y descripciones de los juegos pertenecen a sus respectivos dueños. lwnchr no está afiliado ni respaldado por ninguno de ellos.</p>
       <p>Los logotipos de plataformas vienen de Simple Icons (CC0 1.0) y solo se muestran para identificar cada tienda.</p>
       <h3>Fuentes de datos</h3>
       <dl class="kv">
@@ -147,6 +156,7 @@ const PAGE = {
         <dt>GOG</dt><dd>Tendencias, más vendidos y resultados de búsqueda del catálogo de GOG.</dd>
         <dt>Epic Games</dt><dd>Los juegos gratis de la semana.</dd>
         <dt>Wikipedia</dt><dd>Descripciones bajo CC BY-SA 4.0. Las imágenes mantienen su propia licencia; consulta cada artículo.</dd>
+        <dt>RetroAchievements, OpenXBL</dt><dd>Logros, solo si activas sus plugins e introduces los datos de tu cuenta.</dd>
       </dl>
       <h3>Privacidad</h3>
       <p>lwnchr no tiene cuentas, analíticas ni telemetría. Tu biblioteca se queda en este equipo. Para obtener datos, lwnchr envía el nombre del acceso, el id de Steam o tu búsqueda en la tienda a los servicios anteriores. Se aplican sus políticas de privacidad.</p>
@@ -200,8 +210,8 @@ function setupPage() {
     <p class="desc">${esc(pt('welcomeText'))}</p>
     <div class="form" style="margin-top:16px">
       <label for="s-lang">${t('language')}</label>
-      <select class="input" id="s-lang">${Object.keys(PAGE).map(l =>
-        `<option value="${l}" ${l === S.settings.lang ? 'selected' : ''}>${new Intl.DisplayNames([l], { type: 'language' }).of(l)}</option>`).join('')}</select>
+      <select class="input" id="s-lang">${languages().map(l =>
+        `<option value="${esc(l.id)}" ${l.id === S.settings.lang ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select>
       <label>${t('accent')}</label>
       <div class="field swatches">${ACCENTS.map(c =>
         `<button class="swatch ${c === S.settings.accent ? 'on' : ''}" data-act="swatch" data-color="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div>

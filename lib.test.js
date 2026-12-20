@@ -177,3 +177,106 @@ test('themeStyle validates values and builds the layout grid', () => {
   assert.equal(L.themeStyle({ css: '.a{background:url("https://t.co/p.gif")} .b{background:url(data:image/png;base64,AA)}' }).css,
     '.a{background:none} .b{background:url(data:image/png;base64,AA)}');
 });
+
+// Builds binary KeyValues the way Steam writes its appcache/stats files.
+function bkv(obj) {
+  const out = [];
+  const s = v => out.push(...Buffer.from(String(v)), 0);
+  const walk = o => {
+    for (const [k, v] of Object.entries(o)) {
+      if (v && typeof v === 'object') { out.push(0); s(k); walk(v); }
+      else if (typeof v === 'number') { out.push(2); s(k); const b = Buffer.alloc(4); b.writeInt32LE(v); out.push(...b); }
+      else { out.push(1); s(k); s(v); }
+    }
+    out.push(8);
+  };
+  walk(obj);
+  return new Uint8Array(out);
+}
+
+test('parseBinaryVdf reads nested maps, strings and ints', () => {
+  assert.deepEqual(L.parseBinaryVdf(bkv({ a: { b: 'x', n: -5 } })), { a: { b: 'x', n: -5 } });
+  assert.deepEqual(L.parseBinaryVdf(new Uint8Array([0, 0x61])), {});
+});
+
+test('steamAchievements joins the schema with the unlocked bits', () => {
+  const schema = L.parseBinaryVdf(bkv({ 10: { stats: {
+    1: { bits: {
+      0: { name: 'WIN', display: { name: { english: 'Win', french: 'Gagner', token: 'T' }, desc: { english: 'Win once' }, hidden: 0, icon: 'a.jpg', icon_gray: 'b.jpg' } },
+      31: { name: 'SECRET', display: { name: { english: 'Secret' }, desc: { english: 'Shh' }, hidden: '1', icon: 'c.jpg' } },
+    } },
+    2: { type: 1 },
+  } } }));
+  const user = L.parseBinaryVdf(bkv({ cache: { 1: { data: -2147483648, AchievementTimes: { 31: 1700000000 } } } }));
+  const list = L.steamAchievements(schema, user, '10', 'french');
+  assert.equal(list.length, 2);
+  assert.deepEqual(list[0], { id: 'WIN', name: 'Gagner', description: 'Win once', hidden: false, unlocked: false, unlockedAt: undefined,
+    icon: 'https://cdn.akamai.steamstatic.com/steamcommunity/public/images/apps/10/a.jpg' });
+  assert.equal(list[1].unlocked, true);
+  assert.equal(list[1].hidden, true);
+  assert.equal(list[1].unlockedAt, 1700000000000);
+  assert.deepEqual(L.steamAchievements(null, null, '10'), []);
+});
+
+test('RPCS3 trophies: TROPUSR.DAT and trophy XML', () => {
+  // Header (48 bytes), one table header (32 bytes), then two type-6 entries (16-byte header + 0x60 bytes).
+  const b = Buffer.alloc(48 + 32 + 2 * (16 + 0x60));
+  b.writeUInt32BE(0x818F54AD, 0); b.writeUInt32BE(1, 8);
+  b.writeUInt32BE(6, 48); b.writeUInt32BE(0x60, 52); b.writeUInt32BE(2, 60); b.writeBigUInt64BE(80n, 64);
+  const tick = BigInt(Date.UTC(2024, 0, 2) + 62135596800000) * 1000n;
+  for (const [i, id, state] of [[0, 0, 1], [1, 1, 0]]) {
+    const e = 80 + i * (16 + 0x60);
+    b.writeUInt32BE(6, e); b.writeUInt32BE(0x60, e + 4); b.writeUInt32BE(id, e + 16); b.writeUInt32BE(state, e + 20);
+    if (state) b.writeBigUInt64BE(tick, e + 32);
+  }
+  assert.deepEqual(L.parseTropusr(new Uint8Array(b)), { 0: { unlocked: true, at: Date.UTC(2024, 0, 2) }, 1: { unlocked: false, at: undefined } });
+  assert.deepEqual(L.parseTropusr(new Uint8Array(10)), {});
+  const xml = `<trophyconf><npcommid>NPWR1_00</npcommid><title-name>My &amp; Game</title-name>
+    <trophy id="000" hidden="no" ttype="P" pid="-1"><name>All</name><detail>Get all</detail></trophy>
+    <trophy id="001" hidden="yes" ttype="B" pid="000"><name>One</name><detail>Get one</detail></trophy></trophyconf>`;
+  assert.deepEqual(L.parseTrophyXml(xml), { title: 'My & Game', npcommid: 'NPWR1_00', trophies: [
+    { id: 0, name: 'All', description: 'Get all', hidden: false, grade: 'platinum' },
+    { id: 1, name: 'One', description: 'Get one', hidden: true, grade: 'bronze' },
+  ] });
+});
+
+test('mergeAchievements keeps manual changes until the platform agrees', () => {
+  const prev = [
+    { id: 'a', name: 'A', unlocked: true, manual: true, synced: false },
+    { id: 'b', name: 'B', unlocked: false, synced: false },
+    { id: 'm', name: 'Mine', unlocked: true, manual: true, added: true },
+    { id: 'c', name: 'C', unlocked: false, manual: true, synced: true },
+  ];
+  const fresh = [{ id: 'a', name: 'A', unlocked: false }, { id: 'b', name: 'B', unlocked: true, unlockedAt: 5 }, { id: 'c', name: 'C', unlocked: false }];
+  assert.deepEqual(L.mergeAchievements(prev, fresh), [
+    { id: 'a', name: 'A', unlocked: true, unlockedAt: undefined, manual: true, synced: false, syncedAt: undefined },
+    { id: 'b', name: 'B', unlocked: true, unlockedAt: 5, synced: true, syncedAt: 5 },
+    { id: 'c', name: 'C', unlocked: false, synced: false, syncedAt: undefined },
+    { id: 'm', name: 'Mine', unlocked: true, manual: true, added: true },
+  ]);
+});
+
+test('localeEnv and steamLang map language codes', () => {
+  assert.deepEqual(L.localeEnv('pt-BR'), { LANG: 'pt_BR.UTF-8', LC_ALL: 'pt_BR.UTF-8', LANGUAGE: 'pt_BR' });
+  assert.deepEqual(L.localeEnv('fr'), { LANG: 'fr_FR.UTF-8', LC_ALL: 'fr_FR.UTF-8', LANGUAGE: 'fr_FR' });
+  assert.deepEqual(L.localeEnv(''), {});
+  assert.equal(L.steamLang('pt-BR'), 'brazilian');
+  assert.equal(L.steamLang('zh-CN'), 'schinese');
+  assert.equal(L.steamLang('xx'), 'english');
+});
+
+test('safeHtml keeps simple markup and drops the rest', () => {
+  assert.equal(L.safeHtml('<p>Hi <b>there</b> <a href="https://x.y/z" onclick="e()">link</a></p>'), '<p>Hi <b>there</b> <a href="https://x.y/z">link</a></p>');
+  assert.equal(L.safeHtml('<img src=x onerror=alert(1)><script>x</script><a href="javascript:1">j</a>'),
+    '&lt;img src=x onerror=alert(1)&gt;&lt;script&gt;x&lt;/script&gt;<a>j</a>');
+  assert.equal(L.safeHtml('<dl class="kv"><dt>A</dt></dl> <a href="#" data-page="bug">b</a> 1 < 2'), '<dl class="kv"><dt>A</dt></dl> <a href="#" data-page="bug">b</a> 1 &lt; 2');
+});
+
+test('steamAchievements reads a real Steam cache when one is present', { skip: !require('fs').existsSync(`${process.env.HOME}/.local/share/Steam/appcache/stats/UserGameStatsSchema_553850.bin`) }, () => {
+  const fs = require('fs'), dir = `${process.env.HOME}/.local/share/Steam/appcache/stats`;
+  const user = fs.readdirSync(dir).find(f => /^UserGameStats_\d+_553850\.bin$/.test(f));
+  const list = L.steamAchievements(L.parseBinaryVdf(fs.readFileSync(`${dir}/UserGameStatsSchema_553850.bin`)), L.parseBinaryVdf(fs.readFileSync(`${dir}/${user}`)), '553850');
+  assert.ok(list.length > 20);
+  assert.ok(list.some(a => a.unlocked && a.unlockedAt > 1.6e12));
+  assert.equal(list[0].name, 'Hell Dive');
+});
