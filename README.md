@@ -44,10 +44,11 @@ Get the latest build from [**Releases**](https://github.com/ChoiceZero/lwnchr/re
 | Windows | `lwnchr_<version>_x64_portable.exe` | Runs without installing |
 | Linux | `lwnchr_<version>_amd64.AppImage` | Run `chmod +x` on it, then run it |
 | Linux | `lwnchr_<version>_amd64.deb` | Debian, Ubuntu and derivatives |
+| macOS | `lwnchr_<version>_universal.dmg` | Apple silicon and Intel, macOS 11 or newer |
 
 lwnchr is built with [Tauri](https://tauri.app), so it uses your system's web view instead of shipping a browser. The download is a few megabytes. On Windows it needs the WebView2 runtime, which Windows 10 and 11 already include. On Linux it needs WebKitGTK 4.1, which most desktops already have.
 
-Builds are not code-signed yet. Windows SmartScreen may warn you the first time: choose **More info → Run anyway**.
+Builds are not code-signed yet. Windows SmartScreen may warn you the first time: choose **More info → Run anyway**. On macOS, open the app once, then go to **System Settings → Privacy & Security** and choose **Open Anyway**.
 
 Releases whose version has a suffix, such as `v1.1.0-beta.1`, are **prereleases**. They are for testing and may be unstable.
 
@@ -101,7 +102,17 @@ lwnchr detects these compatibility tools:
 - Proton builds installed by Steam
 - tools in `compatibilitytools.d`, such as GE-Proton
 
-Choose a default in **Settings → Compatibility**, or override it in a shortcut's **Compatibility** field. Each shortcut gets its own Wine prefix under lwnchr's data folder. If [`umu-run`](https://github.com/Open-Wine-Components/umu-launcher) is installed, it runs Proton with the Steam runtime. Otherwise lwnchr calls `proton run` directly.
+Choose a default in **Settings → Compatibility**, or override it in a shortcut's **Compatibility** field. Each shortcut gets its own Wine prefix under lwnchr's data folder.
+
+**Proton profiles** (in **Settings**) save a Proton or Wine build together with how to run it:
+
+- switches for common options: FPS overlay, native Wayland, NVIDIA DLSS, OpenGL instead of Vulkan, esync and fsync, large address aware, logging
+- a wrapper such as `gamemoderun`, `mangohud` or `gamescope -f --`
+- extra game arguments
+- a shared prefix, by name or full path, instead of one per game
+- any other variables, as `KEY=value` lines
+
+Pick a profile wherever you pick a compatibility tool. **Duplicate** makes a variant of an existing profile. If [`umu-run`](https://github.com/Open-Wine-Components/umu-launcher) is installed, it runs Proton with the Steam runtime. Otherwise lwnchr calls `proton run` directly.
 
 The in-app **Help** page (the **?** button) covers troubleshooting.
 
@@ -137,7 +148,7 @@ npm test        # run the tests
 npm run build   # package into src-tauri/target/release/bundle/
 ```
 
-`npm run build` makes an AppImage and a .deb on Linux, and an NSIS installer on Windows.
+`npm run build` makes an AppImage and a .deb on Linux, an NSIS installer on Windows, and an .app and .dmg on macOS (needs the Xcode command line tools).
 
 ## Releasing
 
@@ -152,8 +163,10 @@ The workflow then does four things in order:
 
 1. Sets the app version from the tag.
 2. Runs the tests.
-3. Packages the app for both platforms.
+3. Packages the app for Windows (installer and portable .exe), Linux (AppImage and .deb) and macOS (universal .dmg).
 4. Publishes a GitHub release with generated notes. Tags with a `-` suffix are marked as prereleases.
+
+To test the packages without publishing, run the **Release** workflow by hand from the Actions tab. It uploads every package as a build artifact and skips the release.
 
 ## Contributing
 

@@ -135,3 +135,16 @@ test('dailyTotals buckets sessions by day', () => {
   const out = L.dailyTotals([{ t: now - 1000, ms: 60000 }, { t: now - 864e5, ms: 30000 }, { t: now - 30 * 864e5, ms: 1 }], 3, now);
   assert.deepEqual(out.map(o => o.ms), [0, 30000, 60000]);
 });
+
+test('parseEnv reads KEY=value lines and skips the rest', () => {
+  assert.deepEqual(L.parseEnv('DXVK_HUD=fps\n# comment\n\n PROTON_LOG = 1\nBAD-NAME=x\nWINEDLLOVERRIDES=d3d9=n,b\nEMPTY='),
+    { DXVK_HUD: 'fps', WINEDLLOVERRIDES: 'd3d9=n,b', EMPTY: '' });
+});
+
+test('fitEncoded keeps the encoded length under the limit', () => {
+  const s = 'ñ'.repeat(5000);
+  const out = L.fitEncoded(s, 6000);
+  assert.ok(encodeURIComponent(out).length <= 6000);
+  assert.ok(out.length > 900);
+  assert.equal(L.fitEncoded('short', 6000), 'short');
+});

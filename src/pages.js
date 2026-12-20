@@ -77,7 +77,7 @@ const PAGE = {
       <h3>Privacy</h3>
       <p>lwnchr has no account, analytics or telemetry. Your library stays on this computer. To fetch data, lwnchr sends a shortcut's name or Steam app id to the services above. Their privacy policies apply.</p>
       <h3>Open-source components</h3>
-      <p>Built with Tauri (MIT or Apache-2.0) and Rust crates under their own open-source licenses. Pages are drawn by your system's web view: WebKitGTK on Linux, Microsoft Edge WebView2 on Windows.</p>`,
+      <p>Built with Tauri (MIT or Apache-2.0) and Rust crates under their own open-source licenses. Pages are drawn by your system's web view: WebKitGTK on Linux, Microsoft Edge WebView2 on Windows, WKWebView on macOS.</p>`,
   },
   es: {
     about: 'Acerca de', help: 'Ayuda', legal: 'Legal', setup: 'Configuración inicial',
@@ -143,7 +143,7 @@ const PAGE = {
       <h3>Privacidad</h3>
       <p>lwnchr no tiene cuentas, analíticas ni telemetría. Tu biblioteca se queda en este equipo. Para obtener datos, lwnchr envía el nombre del acceso o el id de Steam a los servicios anteriores. Se aplican sus políticas de privacidad.</p>
       <h3>Componentes de código abierto</h3>
-      <p>Hecho con Tauri (MIT o Apache-2.0) y crates de Rust bajo sus propias licencias de código abierto. Las páginas las dibuja la vista web del sistema: WebKitGTK en Linux, Microsoft Edge WebView2 en Windows.</p>`,
+      <p>Hecho con Tauri (MIT o Apache-2.0) y crates de Rust bajo sus propias licencias de código abierto. Las páginas las dibuja la vista web del sistema: WebKitGTK en Linux, Microsoft Edge WebView2 en Windows, WKWebView en macOS.</p>`,
   },
 };
 const pt = k => (PAGE[S.settings.lang] || PAGE.en)[k] ?? PAGE.en[k];

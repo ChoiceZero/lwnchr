@@ -8,8 +8,11 @@ const T = window.__TAURI__;
 const invoke = (cmd, args) => T.core.invoke(cmd, args);
 let INFO, infoP; // filled by api.info()
 const WIN = () => INFO?.platform === 'windows';
+const MAC = () => INFO?.platform === 'macos';
 const join = (...parts) => parts.filter(Boolean).join(WIN() ? '\\' : '/').replace(/([^:])[\\/]{2,}/g, '$1' + (WIN() ? '\\' : '/'));
 const basename = p => p.split(/[\\/]/).pop();
+const dirname = p => p.replace(/[\\/][^\\/]*$/, '');
+const isAbs = p => /^([a-z]:[\\/]|\\\\|\/)/i.test(p);
 
 const fsRead = path => invoke('fs_read', { path });
 const fsList = path => invoke('fs_list', { path });
@@ -93,6 +96,7 @@ async function steamRoots() {
   const h = INFO.home;
   const list = WIN()
     ? [LW.parseRegQuery(await invoke('win_query', { kind: 'reg', args: ['HKCU\\Software\\Valve\\Steam', '/v', 'SteamPath'] }))[0]?.SteamPath?.replace(/\//g, '\\'), 'C:\\Program Files (x86)\\Steam']
+    : MAC() ? [`${h}/Library/Application Support/Steam`]
     : [`${h}/.local/share/Steam`, `${h}/.steam/steam`, `${h}/.var/app/com.valvesoftware.Steam/.local/share/Steam`];
   const out = [];
   for (const p of list) if (p && await exists(p)) out.push(p);
@@ -117,14 +121,15 @@ async function scanSteam() {
 }
 
 // Heroic Games Launcher covers Epic (legendary) and GOG on Linux, and on Windows too.
-const heroicRoots = () => WIN()
+const heroicRoots = () => WIN() || MAC()
   ? [join(INFO.appdata, 'heroic')]
   : [`${INFO.home}/.config/heroic`, `${INFO.home}/.var/app/com.heroicgameslauncher.hgl/config/heroic`];
 
 async function scanEpic() {
   const out = [];
-  if (WIN()) {
-    const dir = join(INFO.programdata, 'Epic', 'EpicGamesLauncher', 'Data', 'Manifests');
+  if (WIN() || MAC()) {
+    const dir = WIN() ? join(INFO.programdata, 'Epic', 'EpicGamesLauncher', 'Data', 'Manifests')
+      : `${INFO.home}/Library/Application Support/Epic/EpicGamesLauncher/Data/Manifests`;
     for (const f of await fsList(dir)) {
       if (!f.endsWith('.item')) continue;
       const m = await readJSON(join(dir, f));
@@ -190,17 +195,31 @@ async function compatTools() {
   return { tools, umu: !!await which('umu-run') };
 }
 
-// Wrap a command in the chosen compatibility layer. Each shortcut gets its own prefix.
-async function withCompat(cmd, args, compat, id) {
-  if (INFO.platform !== 'linux' || !compat || compat === 'native') return { cmd, args, env: {} };
-  const prefix = join(INFO.data_dir, 'prefixes', String(id).replace(/[^\w-]/g, ''));
-  if (compat === 'wine') return { cmd: 'wine', args: [cmd, ...args], env: { WINEPREFIX: prefix }, prefix };
-  const dir = compat.startsWith('proton:') && compat.slice(7);
-  if (!dir || !await exists(join(dir, 'proton'))) return { error: 'Compatibility tool not found' };
-  // umu-run sets up the Steam runtime Proton expects; plain `proton run` is the fallback.
-  if (await which('umu-run')) return { cmd: 'umu-run', args: [cmd, ...args], env: { WINEPREFIX: prefix, PROTONPATH: dir, GAMEID: 'umu-default' }, prefix };
-  const [steam] = await steamRoots();
-  return { cmd: join(dir, 'proton'), args: ['run', cmd, ...args], env: { STEAM_COMPAT_DATA_PATH: prefix, STEAM_COMPAT_CLIENT_INSTALL_PATH: steam || '' }, prefix };
+// Wrap a command in the chosen compatibility layer.
+// c: { tool: 'native' | 'wine' | 'proton:<dir>', env?, wrapper?: argv, args?: argv, prefix? } (a Proton profile, or just a tool).
+// Each shortcut gets its own prefix unless the profile names a shared one (a name, or an absolute path).
+async function withCompat(cmd, args, c, id) {
+  const tool = c?.tool;
+  if (INFO.platform !== 'linux' || !tool || tool === 'native') return { cmd, args, env: {} };
+  const prefix = c.prefix && isAbs(c.prefix) ? c.prefix
+    : join(INFO.data_dir, 'prefixes', String(c.prefix || id).replace(/[^\w-]/g, '') || String(id));
+  args = [...args, ...(c.args || [])];
+  let run;
+  if (tool === 'wine') run = { cmd: 'wine', args: [cmd, ...args], env: { WINEPREFIX: prefix } };
+  else {
+    const dir = tool.startsWith('proton:') && tool.slice(7);
+    if (!dir || !await exists(join(dir, 'proton'))) return { error: 'Compatibility tool not found' };
+    // umu-run sets up the Steam runtime Proton expects; plain `proton run` is the fallback.
+    if (await which('umu-run')) run = { cmd: 'umu-run', args: [cmd, ...args], env: { WINEPREFIX: prefix, PROTONPATH: dir, GAMEID: 'umu-default' } };
+    else {
+      const [steam] = await steamRoots();
+      run = { cmd: join(dir, 'proton'), args: ['run', cmd, ...args], env: { STEAM_COMPAT_DATA_PATH: prefix, STEAM_COMPAT_CLIENT_INSTALL_PATH: steam || '' } };
+    }
+  }
+  // A wrapper such as `gamemoderun` or `gamescope -f --` goes in front; the profile's variables win.
+  const [w, ...wargs] = c.wrapper || [];
+  if (w) run = { ...run, cmd: w, args: [...wargs, run.cmd, ...run.args] };
+  return { ...run, env: { ...run.env, ...c.env }, prefix };
 }
 
 const win = () => T.window.getCurrentWindow();
@@ -209,8 +228,9 @@ let onFull = () => {};
 window.api = {
   async load() {
     const empty = { games: [], settings: { accent: '#5e6ad2', lang: 'en' } };
-    const text = await invoke('store_load');
-    return text ? { ...empty, ...JSON.parse(text) } : empty;
+    const data = JSON.parse(await invoke('store_load') || 'null') || {};
+    // Fill in missing settings so a hand-edited or older file can't break the UI.
+    return { games: Array.isArray(data.games) ? data.games : [], settings: { ...empty.settings, ...data.settings } };
   },
   save: data => invoke('store_save', { data: JSON.stringify(data, null, 2) }),
 
@@ -221,22 +241,26 @@ window.api = {
     return (await T.dialog.open({ multiple: false, directory: false, filters })) || null;
   },
 
-  // g: { id, path, emulator?: { path, args }, compat?: 'native' | 'wine' | 'proton:<dir>' }
+  // g: { id, path, emulator?: { path, args }, compat?: see withCompat }
   async launch({ id, path, emulator, compat }) {
     try {
       if (!path) return { error: 'No path set' };
       if (WIN() && /^shell:AppsFolder\\/i.test(path)) {
-        await invoke('launch', { req: { id, cmd: 'explorer.exe', args: [path], env: {}, prefix: null, open_fallback: false } });
+        await invoke('open_uri', { uri: path });
         return { tracked: false };
       }
       if (!emulator && LW.isUri(path)) { await invoke('open_uri', { uri: path }); return { tracked: false }; }
       if (emulator && !emulator.path) return { error: 'Emulator path not set' };
       const cmd = emulator ? emulator.path : path;
       const args = emulator ? LW.splitArgs(emulator.args || '"{rom}"', { rom: path }) : [];
-      const run = await withCompat(cmd, args, compat, id);
+      let run = await withCompat(cmd, args, compat, id);
       if (run.error) return run;
+      // A macOS .app is a folder: `open -W` starts it and waits, so playtime is still tracked.
+      if (MAC() && /\.app\/?$/i.test(run.cmd)) run = { ...run, cmd: '/usr/bin/open', args: ['-W', '-a', run.cmd, ...(run.args.length ? ['--args', ...run.args] : [])] };
+      // Games expect to start in their own folder, even when Wine, Proton or a wrapper is the program.
+      const cwd = isAbs(cmd) ? dirname(cmd) : null;
       // Only a plain file falls back to "open with the default app"; emulators and Proton report errors.
-      const tracked = await invoke('launch', { req: { id, cmd: run.cmd, args: run.args, env: run.env, prefix: run.prefix || null, open_fallback: !emulator && run.cmd === path } });
+      const tracked = await invoke('launch', { req: { id, cmd: run.cmd, args: run.args, env: run.env, cwd, prefix: run.prefix || null, open_fallback: !emulator && run.cmd === path } });
       return { tracked };
     } catch (e) {
       return { error: String(e) };

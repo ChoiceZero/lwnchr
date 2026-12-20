@@ -305,3 +305,12 @@ code.sys { font-size: 11.5px; color: var(--muted); }
 .changelog h4 { margin: 10px 0 4px; font-size: 12px; font-weight: 500; color: var(--muted); }
 .changelog ul { margin: 0 0 6px; padding-left: 18px; color: #c9cbcf; line-height: 1.6; }
 .changelog code { white-space: nowrap; }
+
+/* Proton profiles */
+.pp-grid { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 6px 8px; align-items: center; margin-top: 4px; }
+.pp-l { font-size: 11.5px; color: var(--muted); align-self: start; padding-top: 7px; }
+.pp-flags { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; padding-bottom: 4px; }
+.pp-l.wide, .pp-flags { grid-column: 1 / -1; }
+.pp-l.wide { padding-top: 2px; }
+label.check { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--text); cursor: pointer; }
+.pp-grid textarea { min-height: 56px; resize: vertical; }

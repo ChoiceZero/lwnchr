@@ -28,6 +28,13 @@ const STR = {
     addExe: 'Add program', addExeLong: 'Add a program manually', viewList: 'List', viewGrid: 'Grid', groupBy: 'Group by',
     groupNone: 'No grouping', groupPlatform: 'By platform', groupTag: 'By collection', collections: 'Collections', tags: 'Collections',
     tagsPh: 'Comma-separated, e.g. Favorites, Co-op', noTag: 'No collection',
+    profiles: 'Proton profiles', addProfile: 'New profile', newProfile: 'Proton profile', duplicate: 'Duplicate', profilesGroup: 'Profiles',
+    ppName: 'Profile name', ppTool: 'Runs with', ppOptions: 'Options', ppWrapper: 'Wrapper', ppArgs: 'Game arguments', ppPrefix: 'Prefix', ppEnv: 'Variables',
+    ppPrefixPh: 'Empty: one per game. A name or full path: shared', noTools: 'No Wine or Proton found. Install one, then restart lwnchr.',
+    ppHint: 'Choose a profile as the default above, or for one shortcut in its Compatibility field. Variables are KEY=value, one per line.',
+    profileMissing: 'its Proton profile was removed',
+    ppHud: 'Show FPS (DXVK HUD)', ppWayland: 'Native Wayland', ppNvapi: 'NVIDIA DLSS (NVAPI)', ppWined3d: 'OpenGL (WineD3D)',
+    ppNoEsync: 'Turn off esync', ppNoFsync: 'Turn off fsync', ppLaa: 'Large address aware', ppLog: 'Proton log in your home folder',
     noMatch: 'No games match “{0}”.', openStore: 'Open in {0} store', minimize: 'Minimize', fullscreen: 'Fullscreen', exitFullscreen: 'Exit fullscreen',
     plat: { steam: 'Steam', epic: 'Epic', gog: 'GOG', xbox: 'Xbox', emulator: 'Emulator', link: 'Link', local: 'Local' },
   },
@@ -57,6 +64,13 @@ const STR = {
     addExe: 'Añadir programa', addExeLong: 'Añadir un programa manualmente', viewList: 'Lista', viewGrid: 'Cuadrícula', groupBy: 'Agrupar por',
     groupNone: 'Sin agrupar', groupPlatform: 'Por plataforma', groupTag: 'Por colección', collections: 'Colecciones', tags: 'Colecciones',
     tagsPh: 'Separadas por comas, p. ej. Favoritos, Cooperativo', noTag: 'Sin colección',
+    profiles: 'Perfiles de Proton', addProfile: 'Nuevo perfil', newProfile: 'Perfil de Proton', duplicate: 'Duplicar', profilesGroup: 'Perfiles',
+    ppName: 'Nombre del perfil', ppTool: 'Se ejecuta con', ppOptions: 'Opciones', ppWrapper: 'Envoltorio', ppArgs: 'Argumentos del juego', ppPrefix: 'Prefijo', ppEnv: 'Variables',
+    ppPrefixPh: 'Vacío: uno por juego. Un nombre o ruta: compartido', noTools: 'No se encontró Wine ni Proton. Instala uno y reinicia lwnchr.',
+    ppHint: 'Elige un perfil como predeterminado arriba, o para un acceso directo en su campo Compatibilidad. Las variables son CLAVE=valor, una por línea.',
+    profileMissing: 'se eliminó su perfil de Proton',
+    ppHud: 'Mostrar FPS (DXVK HUD)', ppWayland: 'Wayland nativo', ppNvapi: 'NVIDIA DLSS (NVAPI)', ppWined3d: 'OpenGL (WineD3D)',
+    ppNoEsync: 'Desactivar esync', ppNoFsync: 'Desactivar fsync', ppLaa: 'Large address aware', ppLog: 'Registro de Proton en tu carpeta',
     noMatch: 'Ningún juego coincide con «{0}».', openStore: 'Abrir en la tienda de {0}', minimize: 'Minimizar', fullscreen: 'Pantalla completa', exitFullscreen: 'Salir de pantalla completa',
     plat: { steam: 'Steam', epic: 'Epic', gog: 'GOG', xbox: 'Xbox', emulator: 'Emulador', link: 'Enlace', local: 'Local' },
   },
@@ -88,6 +102,7 @@ const ICON = {
   about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>',
   legal: '<path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/>',
   github: '<path d="M9 19c-4 1.5-4-2-6-2.5M15 21v-3.5a3 3 0 0 0-.9-2.4c3-.3 6-1.4 6-6.6a5 5 0 0 0-1.4-3.6 4.7 4.7 0 0 0-.1-3.5s-1.1-.3-3.6 1.4a12.4 12.4 0 0 0-6.5 0C6 1.1 4.9 1.4 4.9 1.4a4.7 4.7 0 0 0-.1 3.5A5 5 0 0 0 3.4 8.5c0 5.2 3 6.3 6 6.6a3 3 0 0 0-.9 2.4V21"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
   coffee: '<path d="M5 8h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2M11 3v2M14 3v2"/>',
 };
 const svg = k => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
@@ -100,9 +115,24 @@ const EMU_PRESETS = [
   ['DuckStation', '-batch "{rom}"'], ['PPSSPP', '"{rom}"'], ['RPCS3', '--no-gui "{rom}"'], ['Ryujinx', '"{rom}"'],
   ['Cemu', '-g "{rom}"'], ['mGBA', '"{rom}"'], ['melonDS', '"{rom}"'], ['Custom', '"{rom}"'],
 ];
+// Proton profile switches: [variable, value when on, label key].
+const PROTON_FLAGS = [
+  ['DXVK_HUD', 'fps', 'ppHud'], ['PROTON_ENABLE_WAYLAND', '1', 'ppWayland'], ['PROTON_ENABLE_NVAPI', '1', 'ppNvapi'],
+  ['PROTON_USE_WINED3D', '1', 'ppWined3d'], ['PROTON_NO_ESYNC', '1', 'ppNoEsync'], ['PROTON_NO_FSYNC', '1', 'ppNoFsync'],
+  ['PROTON_FORCE_LARGE_ADDRESS_AWARE', '1', 'ppLaa'], ['PROTON_LOG', '1', 'ppLog'],
+];
 const PLATS = ['steam', 'epic', 'gog', 'xbox', 'emulator', 'link', 'local'];
 const platLabel = p => (STR[S.settings.lang] || STR.en).plat[p] || p;
 const emus = () => S.settings.emulators || [];
+const profiles = () => S.settings.protonProfiles || [];
+// A compatibility choice ('native', 'wine', 'proton:<dir>' or 'profile:<id>') as withCompat's input; null if the profile is gone.
+function compatFor(sel) {
+  if (!sel?.startsWith('profile:')) return { tool: sel };
+  const p = profiles().find(x => x.id === sel.slice(8));
+  if (!p) return null;
+  const flags = Object.fromEntries(PROTON_FLAGS.filter(([k]) => p.flags?.includes(k)).map(([k, v]) => [k, v]));
+  return { tool: p.tool, env: { ...flags, ...LW.parseEnv(p.env) }, wrapper: LW.splitArgs(p.wrapper), args: LW.splitArgs(p.args), prefix: (p.prefix || '').trim() };
+}
 // S.filter: 'all', a platform id, or 'tag:<collection>'.
 const inFilter = g => S.filter === 'all' || (S.filter.startsWith('tag:') ? (g.tags || []).includes(S.filter.slice(4)) : (LW.platformOf(g) || 'local') === S.filter);
 const visible = () => LW.sortGames(S.games.filter(g => inFilter(g) && LW.matches(g, S.query)), S.settings.sort);
@@ -112,7 +142,9 @@ const filterLabel = f => f.startsWith('tag:') ? f.slice(4) : platLabel(f);
 const GLYPH = { xbox: 'store', emulator: 'gamepad', link: 'link', local: 'monitor' };
 const platIcon = p => LOGO[p] ? `<svg class="i logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${LOGO[p]}"/></svg>` : GLYPH[p] ? svg(GLYPH[p]) : '';
 const LINUX = () => S.info.platform === 'linux';
-const compatLabel = id => !id || id === 'native' ? t('native') : S.compat.tools.find(x => x.id === id)?.label || id.split('/').pop();
+const compatLabel = id => !id || id === 'native' ? t('native')
+  : id.startsWith('profile:') ? profiles().find(p => p.id === id.slice(8))?.name || t('newProfile')
+  : S.compat.tools.find(x => x.id === id)?.label || id.split('/').pop();
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -388,7 +420,13 @@ function settingsHtml() {
       ${LINUX() ? `<hr>
       <label for="s-compat">${t('compat')}</label>
       <div><select class="input" id="s-compat" aria-label="${esc(t('compatDefault'))}">${compatOptions(S.settings.compatDefault || 'native')}</select>
-        <div class="note">${t('compatDefault')}. ${t('compatNote')}</div></div>` : ''}
+        <div class="note">${t('compatDefault')}. ${t('compatNote')}</div></div>
+      <hr>
+      <label class="full">${t('profiles')}</label>
+      <div class="emu-list full">${profiles().map(profileHtml).join('')}
+        <div class="field"><button class="btn" data-act="pp-add">${svg('new')}${t('addProfile')}</button></div>
+        <div class="note">${esc(S.compat.tools.length ? t('ppHint') : t('noTools'))}</div>
+      </div>` : ''}
       <hr>
       <label>${t('emulators')}</label>
       <div class="emu-list">${emus().map((m, i) => `<div class="emu" data-i="${i}">
@@ -425,7 +463,7 @@ function renderSide() {
   const counts = {};
   for (const g of S.games) { const p = LW.platformOf(g) || 'local'; counts[p] = (counts[p] || 0) + 1; }
   const tags = allTags();
-  if (S.filter !== 'all' && !counts[S.filter] && !tags.includes(S.filter.slice(4))) S.filter = 'all';
+  if (S.filter.startsWith('tag:') ? !tags.includes(S.filter.slice(4)) : S.filter !== 'all' && !counts[S.filter]) S.filter = 'all';
   const item = (id, label, n) => `<button class="side-item ${S.filter === id ? 'on' : ''}" data-act="filter" data-filter="${esc(id)}">${id === 'all' ? svg('gamepad') : id.startsWith('tag:') ? svg('tag') : platIcon(id)}<span>${esc(label)}</span><span class="n">${n}</span></button>`;
   $('#side').innerHTML = `<div class="side-h">${t('libraries')}</div>
     ${item('all', t('all'), S.games.length)}
@@ -435,8 +473,29 @@ function renderSide() {
     <button class="side-item scan ${S.mode === 'libraries' ? 'on' : ''}" data-act="libraries">${svg('refresh')}<span>${t('scanLibs')}</span></button>`;
 }
 
-const compatOptions = sel => [`<option value="native" ${sel === 'native' ? 'selected' : ''}>${t('native')}</option>`,
-  ...S.compat.tools.map(x => `<option value="${esc(x.id)}" ${sel === x.id ? 'selected' : ''}>${esc(x.label)}</option>`)].join('');
+const opt = (v, label, sel) => `<option value="${esc(v)}" ${sel === v ? 'selected' : ''}>${esc(label)}</option>`;
+const compatOptions = sel => opt('native', t('native'), sel) + S.compat.tools.map(x => opt(x.id, x.label, sel)).join('') +
+  (profiles().length ? `<optgroup label="${esc(t('profilesGroup'))}">${profiles().map(p => opt('profile:' + p.id, p.name || t('newProfile'), sel)).join('')}</optgroup>` : '');
+
+// One Proton profile in Settings. Edits save as you type (see the input handler).
+function profileHtml(p, i) {
+  const row = (label, field) => `<span class="pp-l">${esc(t(label))}</span>${field}`;
+  const input = (key, ph) => `<input class="input mono" data-pp="${key}" value="${esc(p[key])}" placeholder="${esc(ph)}" aria-label="${esc(t('pp' + key[0].toUpperCase() + key.slice(1)))}">`;
+  return `<div class="emu" data-i="${i}">
+    <div class="field"><input class="input" data-pp="name" value="${esc(p.name)}" placeholder="${esc(t('ppName'))}" aria-label="${esc(t('ppName'))}">
+      <button class="btn" data-act="pp-dup" title="${esc(t('duplicate'))}" aria-label="${esc(t('duplicate'))}">${svg('copy')}</button>
+      <button class="btn" data-act="pp-remove" title="${esc(t('remove'))}" aria-label="${esc(t('remove'))}">${svg('deleting')}</button></div>
+    <div class="pp-grid">
+      ${row('ppTool', `<select class="input" data-pp="tool" aria-label="${esc(t('ppTool'))}">${S.compat.tools.map(x => opt(x.id, x.label, p.tool)).join('')}</select>`)}
+      <span class="pp-l wide">${esc(t('ppOptions'))}</span><div class="pp-flags">${PROTON_FLAGS.map(([k, , l]) =>
+        `<label class="check"><input type="checkbox" data-flag="${k}" ${p.flags?.includes(k) ? 'checked' : ''}>${esc(t(l))}</label>`).join('')}</div>
+      ${row('ppWrapper', input('wrapper', 'gamemoderun mangohud'))}
+      ${row('ppArgs', input('args', '-dx11 -skipintro'))}
+      ${row('ppPrefix', input('prefix', t('ppPrefixPh')))}
+      ${row('ppEnv', `<textarea class="input mono" data-pp="env" rows="3" placeholder="DXVK_FRAME_RATE=60&#10;WINEDLLOVERRIDES=dinput8=n,b" aria-label="${esc(t('ppEnv'))}">${esc(p.env)}</textarea>`)}
+    </div>
+  </div>`;
+}
 
 async function scanLibraries() {
   S.scan = { pending: true };
@@ -531,7 +590,9 @@ async function launch(g) {
   if (!g) return;
   const emu = g.emulator && emus().find(m => m.id === g.emulator);
   if (g.emulator && !emu) return flash(esc(t('launchFail', t('emuMissing'))), true);
-  const r = await api.launch({ id: g.id, path: g.path, emulator: emu ? { path: emu.path, args: emu.args } : null, compat: g.compat || S.settings.compatDefault || 'native' });
+  const compat = compatFor(g.compat || S.settings.compatDefault || 'native');
+  if (!compat) return flash(esc(t('launchFail', t('profileMissing'))), true);
+  const r = await api.launch({ id: g.id, path: g.path, emulator: emu ? { path: emu.path, args: emu.args } : null, compat });
   if (r.error) return flash(esc(t('launchFail', r.error)), true);
   g.stats = { ...g.stats, launches: (g.stats?.launches || 0) + 1, last: Date.now() };
   save(); flash(esc(t('launched', g.name))); renderList();
@@ -648,7 +709,7 @@ document.addEventListener('click', async e => {
       const r = bugReport();
       if (!r.title) { $('#b-title').classList.add('bad'); return $('#b-title').focus(); }
       // GitHub prefills the issue; the user reviews it there before anything is posted.
-      return api.open(`${DEV.repo}/issues/new?labels=bug&title=${encodeURIComponent(r.title)}&body=${encodeURIComponent(r.body.slice(0, 6000))}`);
+      return api.open(`${DEV.repo}/issues/new?labels=bug&title=${encodeURIComponent(r.title)}&body=${encodeURIComponent(LW.fitEncoded(r.body, 6000))}`);
     }
     case 'swatch': S.settings.accent = b.dataset.color; applyAccent(b.dataset.color); save(); return renderPanel();
     case 'setup-done': return select(S.sel);
@@ -661,6 +722,21 @@ document.addEventListener('click', async e => {
     case 'emu-add': {
       const [name, args] = EMU_PRESETS[$('#emu-preset').value];
       S.settings.emulators = [...emus(), { id: crypto.randomUUID(), name, path: '', args }];
+      save(); return renderPanel();
+    }
+    case 'pp-add': case 'pp-dup': {
+      const from = act === 'pp-dup' ? profiles()[+b.closest('.emu').dataset.i] : null;
+      const tool = S.compat.tools.find(x => x.id.startsWith('proton:'))?.id || S.compat.tools[0]?.id || '';
+      const p = from ? { ...from, flags: [...(from.flags || [])], name: `${from.name} (2)` } : { name: t('newProfile'), tool, flags: [], wrapper: '', args: '', prefix: '', env: '' };
+      S.settings.protonProfiles = [...profiles(), { ...p, id: crypto.randomUUID() }];
+      save(); return renderPanel();
+    }
+    case 'pp-remove': {
+      const gone = profiles()[+b.closest('.emu').dataset.i];
+      S.settings.protonProfiles = profiles().filter(p => p !== gone);
+      // Shortcuts that used it go back to the default instead of failing to launch.
+      for (const g of S.games) if (g.compat === 'profile:' + gone.id) g.compat = '';
+      if (S.settings.compatDefault === 'profile:' + gone.id) S.settings.compatDefault = 'native';
       save(); return renderPanel();
     }
     case 'emu-remove': S.settings.emulators = emus().filter((_, i) => i !== +b.closest('.emu').dataset.i); save(); return renderPanel();
@@ -724,6 +800,12 @@ document.addEventListener('input', e => {
   if (el.id === 'f-name' || el.id === 'b-title') el.classList.remove('bad');
   if (el.id === 'q') { S.query = el.value; renderList(); }
   if (el.dataset.emu) { emus()[+el.closest('.emu').dataset.i][el.dataset.emu] = el.value; saveSoon(); }
+  if (el.dataset.pp) { profiles()[+el.closest('.emu').dataset.i][el.dataset.pp] = el.value; saveSoon(); }
+  if (el.dataset.flag) {
+    const p = profiles()[+el.closest('.emu').dataset.i];
+    p.flags = (p.flags || []).filter(k => k !== el.dataset.flag).concat(el.checked ? [el.dataset.flag] : []);
+    saveSoon();
+  }
   // Keep color picker, hex and RGB fields in sync; Apply commits.
   let hex;
   if (el.id === 's-color') hex = el.value;

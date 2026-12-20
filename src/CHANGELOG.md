@@ -2,6 +2,19 @@
 
 All notable changes to lwnchr. Versions follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+### Added
+- Proton profiles: save a Proton or Wine build with switches, a wrapper, game arguments, a shared prefix and variables, then pick it as the default or for one shortcut.
+- macOS builds (universal .dmg). Steam, Epic and Heroic libraries are found on macOS, and playtime is tracked for .app bundles.
+
+### Fixed
+- Wine and Proton games now start in their own folder, not lwnchr's.
+- Games and links opened from the AppImage no longer inherit its bundled library paths.
+- A library file with missing settings no longer breaks the Settings page.
+- Long bug reports no longer make the GitHub link too long.
+- The Xbox library scan no longer freezes the window while it runs.
+
 ## 1.0.0
 
 ### Added

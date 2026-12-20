@@ -128,8 +128,9 @@ fn hidden(cmd: &mut Command) -> &mut Command {
 }
 
 /// Windows-only queries with fixed programs: `reg query <key> [/v value] [/s]`, or the Xbox scan.
+/// Async so the PowerShell scan (several seconds) runs off the UI thread.
 #[tauri::command]
-fn win_query(kind: String, args: Vec<String>) -> String {
+async fn win_query(kind: String, args: Vec<String>) -> String {
     #[cfg(windows)]
     {
         const XBOX_PS: &str = r#"
@@ -169,10 +170,50 @@ Get-AppxPackage | Where-Object { $_.InstallLocation -and (Test-Path (Join-Path $
     }
 }
 
-/// Opens a URI with the system handler: steam://, heroic://, com.epicgames.launcher://, https://.
+/// Inside an AppImage, AppRun points GTK, GIO and XDG paths at lwnchr's bundled libraries.
+/// Programs lwnchr starts must not inherit that, or they load the wrong modules.
+fn clean_env(cmd: &mut Command) {
+    let Some(appdir) = std::env::var_os("APPDIR").filter(|_| std::env::var_os("APPIMAGE").is_some()) else {
+        return;
+    };
+    for k in [
+        "APPDIR", "APPIMAGE", "ARGV0", "OWD", "GDK_BACKEND", "GDK_PIXBUF_MODULE_FILE", "GIO_MODULE_DIR",
+        "GIO_EXTRA_MODULES", "GI_TYPELIB_PATH", "GSETTINGS_SCHEMA_DIR", "GTK_DATA_PREFIX", "GTK_EXE_PREFIX",
+        "GTK_IM_MODULE_FILE", "GTK_PATH", "GTK_THEME", "GST_PLUGIN_SYSTEM_PATH", "GST_PLUGIN_SYSTEM_PATH_1_0",
+        "GST_PLUGIN_SCANNER", "GST_PLUGIN_SCANNER_1_0", "PYTHONHOME", "PYTHONPATH", "PERLLIB", "QT_PLUGIN_PATH",
+    ] {
+        cmd.env_remove(k);
+    }
+    // Path lists keep the user's own entries and drop the AppImage's.
+    for k in ["PATH", "XDG_DATA_DIRS", "LD_LIBRARY_PATH"] {
+        let Some(v) = std::env::var_os(k) else { continue };
+        let kept: Vec<PathBuf> = std::env::split_paths(&v).filter(|p| !p.starts_with(&appdir)).collect();
+        match std::env::join_paths(kept) {
+            Ok(j) if !j.is_empty() => cmd.env(k, j),
+            _ => cmd.env_remove(k),
+        };
+    }
+}
+
+/// Hands a URI or file to the system handler. In an AppImage it runs xdg-open with a clean environment.
+fn open_external(target: &str) -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("APPIMAGE").is_some() {
+        let mut cmd = Command::new("xdg-open");
+        cmd.arg(target).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+        clean_env(&mut cmd);
+        let mut child = cmd.spawn().map_err(|e| e.to_string())?;
+        std::thread::spawn(move || child.wait());
+        return Ok(());
+    }
+    tauri_plugin_opener::open_url(target, None::<&str>).map_err(|e| e.to_string())
+}
+
+/// Opens a URI with the system handler: steam://, heroic://, com.epicgames.launcher://, https://,
+/// and shell:AppsFolder\… for Xbox games on Windows.
 #[tauri::command]
 fn open_uri(uri: String) -> Result<(), String> {
-    tauri_plugin_opener::open_url(uri, None::<&str>).map_err(|e| e.to_string())
+    open_external(&uri)
 }
 
 /// Opens a web link from the UI. Only https:// leaves the app.
@@ -190,6 +231,8 @@ struct LaunchReq {
     cmd: String,
     args: Vec<String>,
     env: HashMap<String, String>,
+    /// Folder to start in. Defaults to the program's own folder.
+    cwd: Option<String>,
     /// Wine prefix to create first, for Wine/Proton launches.
     prefix: Option<String>,
     /// If the program can't be started, hand the file to the OS instead (documents, .lnk, .desktop).
@@ -213,12 +256,12 @@ fn launch(app: AppHandle, req: LaunchReq) -> Result<bool, String> {
         fs::create_dir_all(prefix).map_err(|e| e.to_string())?;
     }
     let mut cmd = Command::new(&req.cmd);
+    clean_env(&mut cmd);
     cmd.args(&req.args).envs(&req.env).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
     let program = Path::new(&req.cmd);
-    if program.is_absolute() {
-        if let Some(dir) = program.parent() {
-            cmd.current_dir(dir);
-        }
+    let dir = req.cwd.as_deref().map(Path::new).or_else(|| program.is_absolute().then(|| program.parent()).flatten());
+    if let Some(dir) = dir.filter(|d| d.is_dir()) {
+        cmd.current_dir(dir);
     }
     // Own process group / detached process, so closing lwnchr never takes the game down.
     #[cfg(unix)]
@@ -242,7 +285,7 @@ fn launch(app: AppHandle, req: LaunchReq) -> Result<bool, String> {
             Ok(true)
         }
         Err(_) if req.open_fallback => {
-            tauri_plugin_opener::open_path(&req.cmd, None::<&str>).map_err(|e| e.to_string())?;
+            open_external(&req.cmd)?;
             Ok(false)
         }
         Err(e) => Err(e.to_string()),

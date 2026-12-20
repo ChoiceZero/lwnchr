@@ -142,6 +142,24 @@ function splitArgs(template, vars = {}) {
   return out;
 }
 
+// "KEY=value" lines (a Proton profile's variables) to an object. Blank lines and # comments are skipped,
+// and so is anything that is not a valid variable name.
+function parseEnv(text) {
+  const env = {};
+  for (const line of String(text ?? '').split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Za-z_]\w*)=(.*)$/);
+    if (m) env[m[1]] = m[2].trim();
+  }
+  return env;
+}
+
+// GitHub rejects very long URLs, so cut text until its URL-encoded form fits in `max` characters.
+function fitEncoded(text, max) {
+  let s = String(text ?? '');
+  while (encodeURIComponent(s).length > max) s = s.slice(0, Math.floor(s.length * 0.9));
+  return s;
+}
+
 function fmtDuration(ms) {
   const m = Math.round((ms || 0) / 6e4);
   return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`;
@@ -174,5 +192,5 @@ function dailyTotals(sessions, days, now = Date.now()) {
   return out;
 }
 
-const LW = { markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
+const LW = { parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
 if (typeof module === 'object') module.exports = LW;
