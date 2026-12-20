@@ -72,10 +72,12 @@ const PAGE = {
       <dl class="kv">
         <dt>Steam</dt><dd>Artwork, descriptions, prices and player counts from the Steam Store and Steam Web API (Valve).</dd>
         <dt>CheapShark</dt><dd>Store prices and lowest recorded price.</dd>
+        <dt>GOG</dt><dd>Trending, bestselling and search results from the GOG catalog.</dd>
+        <dt>Epic Games</dt><dd>This week's free games.</dd>
         <dt>Wikipedia</dt><dd>Descriptions under CC BY-SA 4.0. Images keep their own licenses; see each article.</dd>
       </dl>
       <h3>Privacy</h3>
-      <p>lwnchr has no account, analytics or telemetry. Your library stays on this computer. To fetch data, lwnchr sends a shortcut's name or Steam app id to the services above. Their privacy policies apply.</p>
+      <p>lwnchr has no account, analytics or telemetry. Your library stays on this computer. To fetch data, lwnchr sends a shortcut's name, a Steam app id or your store search to the services above. Their privacy policies apply.</p>
       <h3>Open-source components</h3>
       <p>Built with Tauri (MIT or Apache-2.0) and Rust crates under their own open-source licenses. Pages are drawn by your system's web view: WebKitGTK on Linux, Microsoft Edge WebView2 on Windows, WKWebView on macOS.</p>`,
   },
@@ -138,10 +140,12 @@ const PAGE = {
       <dl class="kv">
         <dt>Steam</dt><dd>Imágenes, descripciones, precios y jugadores de la Steam Store y la Steam Web API (Valve).</dd>
         <dt>CheapShark</dt><dd>Precios por tienda y mínimo histórico.</dd>
+        <dt>GOG</dt><dd>Tendencias, más vendidos y resultados de búsqueda del catálogo de GOG.</dd>
+        <dt>Epic Games</dt><dd>Los juegos gratis de la semana.</dd>
         <dt>Wikipedia</dt><dd>Descripciones bajo CC BY-SA 4.0. Las imágenes mantienen su propia licencia; consulta cada artículo.</dd>
       </dl>
       <h3>Privacidad</h3>
-      <p>lwnchr no tiene cuentas, analíticas ni telemetría. Tu biblioteca se queda en este equipo. Para obtener datos, lwnchr envía el nombre del acceso o el id de Steam a los servicios anteriores. Se aplican sus políticas de privacidad.</p>
+      <p>lwnchr no tiene cuentas, analíticas ni telemetría. Tu biblioteca se queda en este equipo. Para obtener datos, lwnchr envía el nombre del acceso, el id de Steam o tu búsqueda en la tienda a los servicios anteriores. Se aplican sus políticas de privacidad.</p>
       <h3>Componentes de código abierto</h3>
       <p>Hecho con Tauri (MIT o Apache-2.0) y crates de Rust bajo sus propias licencias de código abierto. Las páginas las dibuja la vista web del sistema: WebKitGTK en Linux, Microsoft Edge WebView2 en Windows, WKWebView en macOS.</p>`,
   },

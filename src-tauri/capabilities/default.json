@@ -17,7 +17,9 @@
         { "url": "https://store.steampowered.com/*" },
         { "url": "https://api.steampowered.com/*" },
         { "url": "https://www.cheapshark.com/*" },
-        { "url": "https://en.wikipedia.org/*" }
+        { "url": "https://en.wikipedia.org/*" },
+        { "url": "https://catalog.gog.com/*" },
+        { "url": "https://store-site-backend-static-ipv4.ak.epicgames.com/*" }
       ]
     }
   ]

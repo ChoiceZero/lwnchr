@@ -24,6 +24,8 @@
   - **Stats:** playtime, launch count, last played, live Steam player count, Metacritic score, and a 14-day playtime chart.
   - **Price:** current price, lowest price ever, price history and prices by store, for Steam titles.
 - **Platform libraries:** scan for installed games from Steam, Epic, GOG, Xbox (Windows) and Heroic, and import them in one go. A sidebar filters your list by platform.
+- **Not installed:** an app-store view of the games you own but haven't installed. It covers Steam on this computer, plus Epic and GOG through Heroic. It has a trending banner, search, a store filter and a grid. Click a game to open its store page, or the **ⓘ** button for details in the side panel.
+- **Explore:** the same store view for trending and most-played games, whether you own them or not. It uses Steam's weekly top sellers and most-played charts, GOG's catalog and Epic's free games. Search reaches the whole Steam and GOG stores, and games you own are marked.
 - **Emulators:** set up emulator profiles (RetroArch, Dolphin, PCSX2, DuckStation, RPCS3, Ryujinx, Cemu and more), then launch ROMs with them.
 - **Proton and Wine on Linux:** run Windows programs with Wine, Steam's Proton, or GE-Proton. Set a default, or choose per shortcut. lwnchr uses `umu-run` when it's installed.
 - **Search, filter and sort:** search with <kbd>/</kbd>, filter by platform in the sidebar, and sort by name, recently played or most played.
@@ -133,6 +135,10 @@ lwnchr has no account, analytics or telemetry. To fetch artwork and stats, it se
 
 - [Steam Store and Steam Web API](https://store.steampowered.com/) (Valve): artwork, descriptions, prices, player counts.
 - [CheapShark](https://www.cheapshark.com/): prices by store and the lowest recorded price.
+- [GOG catalog](https://www.gog.com/): trending, bestselling and search results for **Explore**.
+- [Epic Games Store](https://store.epicgames.com/): the week's free games for **Explore**.
+
+**Not installed** reads only local files: Steam's library cache and `localconfig.vdf`, and Heroic's Epic and GOG library caches. Steam has no offline list of owned games, so the Steam list can include free games you've played and miss games you never opened on this computer. **Explore** searches send your search text to Steam and GOG.
 - [Wikipedia](https://www.wikipedia.org/): descriptions (CC BY-SA 4.0) and images. Each image keeps its own license.
 
 ## Build from source

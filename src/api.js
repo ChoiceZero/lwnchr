@@ -173,6 +173,144 @@ async function scanXbox() {
     .map(g => ({ name: g.name, path: `shell:AppsFolder\\${g.pfn}!${g.app}`, platform: 'xbox' }));
 }
 
+/* ---------- store: owned and trending games ---------- */
+// Store items share one shape: { key, service, name, image, hero, url, steamAppId?, description, meta, price?, owned?, installed?, players?, badge? }
+const STEAM_CDN = 'https://shared.akamai.steamstatic.com/store_item_assets/';
+const steamAsset = (it, k) => it.assets?.[k] ? STEAM_CDN + it.assets.asset_url_format.replace('${FILENAME}', it.assets[k]) : '';
+const names = list => list?.map(x => x.name).join(', ') || undefined;
+
+function steamItem(it) {
+  const bp = it.best_purchase_option, rv = it.reviews?.summary_filtered;
+  return {
+    key: `steam:${it.appid}`, service: 'steam', steamAppId: String(it.appid), name: it.name,
+    image: steamAsset(it, 'header') || `${STEAM_CDN}steam/apps/${it.appid}/header.jpg`,
+    hero: steamAsset(it, 'library_hero') || steamAsset(it, 'header'),
+    url: `https://store.steampowered.com/app/${it.appid}/`,
+    description: LW.decodeEntities(it.basic_info?.short_description),
+    meta: {
+      developer: names(it.basic_info?.developers), publisher: names(it.basic_info?.publishers),
+      release: it.release?.steam_release_date ? new Date(it.release.steam_release_date * 1000).toISOString().slice(0, 10) : undefined,
+      reviews: rv?.review_score_label ? `${rv.review_score_label} · ${rv.percent_positive}%` : undefined,
+    },
+    price: it.is_free ? { cents: 0, currency: 'USD' }
+      : bp ? { cents: +bp.final_price_in_cents, base: +bp.original_price_in_cents, discount: bp.discount_pct || 0, currency: 'USD' } : null,
+  };
+}
+
+const STEAM_REQ = { include_assets: true, include_basic_info: true, include_release: true, include_reviews: true };
+const steamGet = (method, input) =>
+  getJSON(`https://api.steampowered.com/${method}/v1/?input_json=${encodeURIComponent(JSON.stringify(input))}`);
+
+// Store details for many Steam apps, 100 per request, in the order given. Only games (type 0) are kept.
+async function steamItems(ids) {
+  const out = new Map();
+  for (let i = 0; i < ids.length; i += 100) {
+    const r = await steamGet('IStoreBrowseService/GetItems', {
+      ids: ids.slice(i, i + 100).map(appid => ({ appid: +appid })),
+      context: { language: 'english', country_code: 'US' }, data_request: STEAM_REQ,
+    });
+    for (const it of r.response?.store_items || []) if (it.success === 1 && it.type === 0 && it.name) out.set(String(it.appid), steamItem(it));
+  }
+  return ids.map(id => out.get(String(id))).filter(Boolean);
+}
+
+function gogItem(p) {
+  const money = m => m ? Math.round(+m.amount * 100) : 0;
+  return {
+    key: `gog:${p.id}`, service: 'gog', name: p.title, image: p.coverHorizontal, hero: p.coverHorizontal, url: p.storeLink,
+    meta: { developer: p.developers?.join(', '), genres: p.genres?.map(g => g.name).join(', '), release: p.releaseDate?.replace(/\./g, '-') },
+    price: p.price?.finalMoney ? { cents: money(p.price.finalMoney), base: money(p.price.baseMoney), discount: Math.abs(parseInt(p.price.discount, 10)) || 0, currency: p.price.finalMoney.currency } : null,
+  };
+}
+const gogCatalog = async params => ((await getJSON(`https://catalog.gog.com/v1/catalog?limit=48&productType=in:game,pack&countryCode=US&locale=en-US&currencyCode=USD&${params}`)).products || []).map(gogItem);
+
+// Epic's weekly free games: the only Epic list available without signing in.
+async function epicFree() {
+  const j = await getJSON('https://store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions?locale=en-US&country=US&allowCountries=US');
+  return (j.data?.Catalog?.searchStore?.elements || [])
+    .filter(e => e.promotions?.promotionalOffers?.[0]?.promotionalOffers?.length)
+    .map(e => {
+      const img = type => e.keyImages?.find(k => k.type === type)?.url;
+      const slug = e.catalogNs?.mappings?.[0]?.pageSlug || e.productSlug || e.urlSlug;
+      return {
+        key: `epic:${e.id}`, service: 'epic', name: e.title, description: e.description, badge: 'freeNow',
+        image: img('OfferImageWide') || img('DieselStoreFrontWide') || e.keyImages?.[0]?.url, hero: img('DieselStoreFrontWide') || img('OfferImageWide'),
+        url: slug ? `https://store.epicgames.com/p/${slug}` : `https://store.epicgames.com/browse?q=${encodeURIComponent(e.title)}`,
+        meta: { publisher: e.seller?.name }, price: { cents: 0, currency: e.price?.totalPrice?.currencyCode || 'USD' },
+      };
+    });
+}
+
+// Steam games in this account's library. Without a Web API key Steam has no offline list of owned games, so this
+// combines the apps Steam cached library art for with the apps the most recent account has played.
+// shortcut: can include family-shared or once-played free games; use GetOwnedGames with a user key if that matters.
+async function steamOwnedIds() {
+  const ids = new Set();
+  for (const root of await steamRoots()) {
+    for (const f of await fsList(join(root, 'appcache', 'librarycache'))) if (/^\d+$/.test(f)) ids.add(f);
+    const users = LW.parseVdf(await fsRead(join(root, 'config', 'loginusers.vdf'))).users || {};
+    const recent = Object.keys(users).find(id => users[id].MostRecent === '1') || Object.keys(users)[0];
+    if (!recent) continue;
+    const account = String(BigInt(recent) - 76561197960265728n);
+    const cfg = LW.parseVdf(await fsRead(join(root, 'userdata', account, 'config', 'localconfig.vdf')));
+    const steam = cfg.UserLocalConfigStore?.Software?.Valve?.Steam || cfg.UserLocalConfigStore?.Software?.valve?.Steam || {};
+    for (const [id, a] of Object.entries(steam.apps || steam.Apps || {})) if (a?.LastPlayed || a?.Playtime) ids.add(id);
+  }
+  return [...ids];
+}
+
+// Every owned game lwnchr can see, each marked installed or not.
+async function ownedGames() {
+  const installedSteam = new Set((await scanSteam()).map(g => g.steamAppId));
+  const steam = (await steamItems(await steamOwnedIds()))
+    .filter(g => !LW.isSteamTool(g.name))
+    .map(g => ({ ...g, owned: true, installed: installedSteam.has(g.steamAppId) }));
+  const heroic = [];
+  for (const root of heroicRoots()) {
+    const epic = (await readJSON(join(root, 'store_cache', 'legendary_library.json')))?.library || [];
+    const gog = (await readJSON(join(root, 'store_cache', 'gog_library.json')))?.games || [];
+    for (const [service, list] of [['epic', epic], ['gog', gog]]) {
+      for (const g of list) {
+        if (!g?.app_name || !g.title || g.install?.is_dlc || g.app_name === 'gog-redist') continue;
+        heroic.push({
+          key: `${service}:${g.app_name}`, service, name: g.title, owned: true, installed: !!g.is_installed,
+          image: g.art_cover || g.art_square, hero: g.art_cover,
+          url: /^https:/.test(g.store_url || '') ? g.store_url : service === 'gog' ? `https://www.gog.com/en/games?query=${encodeURIComponent(g.title)}` : `https://store.epicgames.com/browse?q=${encodeURIComponent(g.title)}`,
+          description: g.extra?.about?.shortDescription || g.extra?.about?.description || '', meta: { developer: g.developer || undefined },
+        });
+      }
+    }
+  }
+  // Heroic can list a game under both roots (native and Flatpak).
+  const seen = new Set();
+  return [...steam, ...heroic].filter(g => !seen.has(g.key) && seen.add(g.key));
+}
+
+async function trendingGames(kind) {
+  const settle = async p => { try { return await p; } catch { return []; } };
+  if (kind === 'popular') {
+    const ranks = (await getJSON('https://api.steampowered.com/ISteamChartsService/GetMostPlayedGames/v1/')).response?.ranks || [];
+    const peak = Object.fromEntries(ranks.map(r => [String(r.appid), r.peak_in_game]));
+    const [steam, gog] = await Promise.all([steamItems(ranks.slice(0, 100).map(r => r.appid)), settle(gogCatalog('order=desc:bestselling'))]);
+    return [...steam.map(g => ({ ...g, players: peak[g.steamAppId] })), ...gog];
+  }
+  const top = await steamGet('IStoreTopSellersService/GetWeeklyTopSellers', {
+    country_code: 'US', context: { language: 'english', country_code: 'US' }, data_request: STEAM_REQ, page_count: 100,
+  });
+  const steam = (top.response?.ranks || []).map(r => r.item).filter(it => it?.success === 1 && it.type === 0 && it.name).map(steamItem);
+  const [gog, epic] = await Promise.all([settle(gogCatalog('order=desc:trending')), settle(epicFree())]);
+  return [...epic, ...steam, ...gog];
+}
+
+async function storeSearch(q) {
+  const s = await getJSON(`https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(q)}&l=english&cc=us`);
+  const [steam, gog] = await Promise.all([
+    steamItems((s.items || []).filter(i => i.type === 'app').map(i => i.id)),
+    gogCatalog(`query=like:${encodeURIComponent(q)}&order=desc:score`).catch(() => []),
+  ]);
+  return [...steam, ...gog];
+}
+
 /* ---------- Wine / Proton (Linux) ---------- */
 // Wine and every Proton build Steam or the user installed (including GE-Proton in compatibilitytools.d).
 async function compatTools() {
@@ -311,6 +449,9 @@ window.api = {
     }));
   },
   compat: () => api.info().then(compatTools),
+  owned: () => ownedGames(),
+  trending: kind => trendingGames(kind),
+  storeSearch: q => storeSearch(q),
 
   fileSrc: path => T.core.convertFileSrc(path),
   open: url => invoke('open_link', { url }),

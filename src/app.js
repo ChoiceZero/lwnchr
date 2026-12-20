@@ -28,6 +28,12 @@ const STR = {
     addExe: 'Add program', addExeLong: 'Add a program manually', viewList: 'List', viewGrid: 'Grid', groupBy: 'Group by',
     groupNone: 'No grouping', groupPlatform: 'By platform', groupTag: 'By collection', collections: 'Collections', tags: 'Collections',
     tagsPh: 'Comma-separated, e.g. Favorites, Co-op', noTag: 'No collection',
+    tabLibrary: 'Library', tabOwned: 'Not installed', tabExplore: 'Explore', trendingSteam: 'Trending on Steam', details: 'Details',
+    searchStore: 'Search Steam and GOG', searchOwned: 'Search your games', svcAll: 'All', sortTrending: 'Trending', sortPopular: 'Most played',
+    owned: 'Owned', installed: 'Installed', notOwned: 'Not owned', freeNow: 'Free now', peak: 'peak', status: 'Status',
+    storeError: 'Store data unavailable', storeNone: 'No games match.', storeSearching: 'Searching the stores…',
+    ownedEmpty: 'No uninstalled games found. lwnchr reads the Steam library on this computer and Heroic\'s Epic and GOG libraries.',
+    storeSource: 'Charts come from Steam (weekly top sellers and most played), the GOG catalog and Epic\'s free games. Prices in USD.',
     profiles: 'Proton profiles', addProfile: 'New profile', newProfile: 'Proton profile', duplicate: 'Duplicate', profilesGroup: 'Profiles',
     ppName: 'Profile name', ppTool: 'Runs with', ppOptions: 'Options', ppWrapper: 'Wrapper', ppArgs: 'Game arguments', ppPrefix: 'Prefix', ppEnv: 'Variables',
     ppPrefixPh: 'Empty: one per game. A name or full path: shared', noTools: 'No Wine or Proton found. Install one, then restart lwnchr.',
@@ -64,6 +70,12 @@ const STR = {
     addExe: 'Añadir programa', addExeLong: 'Añadir un programa manualmente', viewList: 'Lista', viewGrid: 'Cuadrícula', groupBy: 'Agrupar por',
     groupNone: 'Sin agrupar', groupPlatform: 'Por plataforma', groupTag: 'Por colección', collections: 'Colecciones', tags: 'Colecciones',
     tagsPh: 'Separadas por comas, p. ej. Favoritos, Cooperativo', noTag: 'Sin colección',
+    tabLibrary: 'Biblioteca', tabOwned: 'No instalados', tabExplore: 'Explorar', trendingSteam: 'Tendencia en Steam', details: 'Detalles',
+    searchStore: 'Buscar en Steam y GOG', searchOwned: 'Buscar en tus juegos', svcAll: 'Todas', sortTrending: 'Tendencias', sortPopular: 'Más jugados',
+    owned: 'Comprado', installed: 'Instalado', notOwned: 'No comprado', freeNow: 'Gratis ahora', peak: 'pico', status: 'Estado',
+    storeError: 'Datos de la tienda no disponibles', storeNone: 'Ningún juego coincide.', storeSearching: 'Buscando en las tiendas…',
+    ownedEmpty: 'No hay juegos sin instalar. lwnchr lee la biblioteca de Steam de este equipo y las bibliotecas de Epic y GOG de Heroic.',
+    storeSource: 'Las listas vienen de Steam (más vendidos de la semana y más jugados), el catálogo de GOG y los juegos gratis de Epic. Precios en USD.',
     profiles: 'Perfiles de Proton', addProfile: 'Nuevo perfil', newProfile: 'Perfil de Proton', duplicate: 'Duplicar', profilesGroup: 'Perfiles',
     ppName: 'Nombre del perfil', ppTool: 'Se ejecuta con', ppOptions: 'Opciones', ppWrapper: 'Envoltorio', ppArgs: 'Argumentos del juego', ppPrefix: 'Prefijo', ppEnv: 'Variables',
     ppPrefixPh: 'Vacío: uno por juego. Un nombre o ruta: compartido', noTools: 'No se encontró Wine ni Proton. Instala uno y reinicia lwnchr.',
@@ -102,12 +114,13 @@ const ICON = {
   about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>',
   legal: '<path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/>',
   github: '<path d="M9 19c-4 1.5-4-2-6-2.5M15 21v-3.5a3 3 0 0 0-.9-2.4c3-.3 6-1.4 6-6.6a5 5 0 0 0-1.4-3.6 4.7 4.7 0 0 0-.1-3.5s-1.1-.3-3.6 1.4a12.4 12.4 0 0 0-6.5 0C6 1.1 4.9 1.4 4.9 1.4a4.7 4.7 0 0 0-.1 3.5A5 5 0 0 0 3.4 8.5c0 5.2 3 6.3 6 6.6a3 3 0 0 0-.9 2.4V21"/>',
+  trend: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
   coffee: '<path d="M5 8h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2M11 3v2M14 3v2"/>',
 };
 const svg = k => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
 
-const S = { query: '', full: false, games: [], settings: {}, sel: null, mode: 'view', tab: 'about', deleting: false, countdown: null, draft: null, live: {}, info: {}, filter: 'all', scan: null, compat: { tools: [] } };
+const S = { main: 'library', store: { owned: null, trending: null, popular: null, q: '', svc: 'all', sort: 'trending', search: null, sel: null }, query: '', full: false, games: [], settings: {}, sel: null, mode: 'view', tab: 'about', deleting: false, countdown: null, draft: null, live: {}, info: {}, filter: 'all', scan: null, compat: { tools: [] } };
 
 // Starting points; users fix paths and cores in Settings → Emulators.
 const EMU_PRESETS = [
@@ -452,11 +465,199 @@ function renderPanel() {
   const g = cur();
   const page = { settings: settingsHtml, libraries: librariesPage, about: aboutPage, help: helpPage, legal: legalPage, setup: setupPage, bug: bugPage, changelog: changelogPage }[S.mode];
   $('#panel').innerHTML = page ? page()
+    : S.mode === 'store' ? storeInfoHtml(findStoreItem(S.store.sel))
     : S.mode === 'edit' ? editHtml(S.draft)
     : g ? viewHtml(g) : '';
   if (S.mode === 'view' && g?.steamAppId && S.tab !== 'about') loadLive(g);
 }
-function render() { renderBar(); renderList(); renderPanel(); }
+function render() { renderBar(); renderTabs(); renderList(); renderPanel(); }
+
+/* ---------- store tabs: Not installed, Explore ---------- */
+const MAIN_TABS = [['library', 'tabLibrary'], ['owned', 'tabOwned'], ['explore', 'tabExplore']];
+const listOf = v => Array.isArray(v) ? v : [];
+let bannerI = 0, storeSearchTimer;
+
+function renderTabs() {
+  $('#tabs').innerHTML = MAIN_TABS.map(([k, l]) =>
+    `<button class="mtab ${S.main === k ? 'on' : ''}" role="tab" aria-selected="${S.main === k}" data-act="main-tab" data-main="${k}">${t(l)}</button>`).join('');
+  const store = S.main !== 'library';
+  $('.list-head').hidden = $('#list').hidden = store;
+  $('#store').hidden = !store;
+}
+
+// Fetch one store list once per session: 'owned', 'trending' or 'popular'.
+async function loadStore(which) {
+  if (S.store[which] !== null) return;
+  S.store[which] = 'loading';
+  try { S.store[which] = which === 'owned' ? await api.owned() : await api.trending(which); }
+  catch (e) { S.store[which] = { error: String(e?.message || e) }; }
+  if (S.main !== 'library') renderStore();
+}
+
+// A store item is "in the library" when a shortcut points at the same game.
+function inLibrary(g) {
+  const n = LW.norm(g.name), app = g.key.split(':')[1];
+  return S.games.some(x => (g.steamAppId && (x.steamAppId || LW.steamIdFromPath(x.path)) === g.steamAppId)
+    || x.path === `heroic://launch/${g.service === 'epic' ? 'legendary' : 'gog'}/${app}` || LW.norm(x.name) === n);
+}
+
+// Mark Explore results the user owns, using the owned list (Steam by app id, Epic and GOG by name).
+function withOwnership(list) {
+  const owned = listOf(S.store.owned);
+  const byKey = new Map(owned.map(g => [g.key, g]));
+  const byId = new Map(owned.filter(g => g.steamAppId).map(g => [g.steamAppId, g]));
+  const byName = new Map(owned.map(g => [`${g.service}:${LW.norm(g.name)}`, g]));
+  return list.map(g => {
+    const o = byKey.get(g.key) || (g.steamAppId && byId.get(g.steamAppId)) || byName.get(`${g.service}:${LW.norm(g.name)}`);
+    const lib = inLibrary(g);
+    return o || lib ? { ...g, owned: true, installed: !!o?.installed || lib } : g;
+  });
+}
+
+// What the grid shows: { items } once loaded, or { state } while loading or after an error.
+function storeSource() {
+  const st = S.store, q = st.q.trim();
+  if (S.main === 'owned') {
+    if (!Array.isArray(st.owned)) return { state: st.owned?.error ? 'error' : 'loading' };
+    return { items: st.owned.filter(g => !g.installed && !inLibrary(g)), empty: 'ownedEmpty' };
+  }
+  if (q.length > 1 && st.search?.q === q) return st.search.pending ? { state: 'searching' } : { items: withOwnership(st.search.items) };
+  const list = st[st.sort];
+  if (!Array.isArray(list)) return { state: list?.error ? 'error' : 'loading' };
+  return { items: withOwnership(list) };
+}
+
+const findStoreItem = key => [listOf(S.store.owned), listOf(S.store.trending), listOf(S.store.popular), listOf(S.store.search?.items)]
+  .flat().find(g => g.key === key);
+const priceHtml = g => !g.price ? '' : g.price.discount && g.price.base
+  ? `<s>${esc(money(g.price.base, g.price.currency))}</s> <b>${esc(money(g.price.cents, g.price.currency))}</b> <span class="disc">−${g.price.discount}%</span>`
+  : esc(money(g.price.cents, g.price.currency));
+
+function storeCard(g) {
+  // Everything in Not installed is owned, so the badge only marks ownership in Explore.
+  const badge = g.installed ? 'installed' : g.owned && S.main === 'explore' ? 'owned' : g.badge;
+  return `<div class="scard" data-act="store-open" data-key="${esc(g.key)}" role="link" tabindex="0" title="${esc(t('openStore', platLabel(g.service)))}">
+    <div class="cover"><img src="${esc(g.image)}" alt="" loading="lazy">
+      ${badge ? `<span class="badge ${badge}">${esc(t(badge))}</span>` : ''}
+      <button class="icon-btn info" data-act="store-info" data-key="${esc(g.key)}" title="${esc(t('details'))}" aria-label="${esc(`${t('details')}: ${g.name}`)}">${svg('about')}</button></div>
+    <div class="smeta"><div class="name">${esc(g.name)}</div>
+      <div class="sub">${platIcon(g.service)}<span>${esc(platLabel(g.service))}</span>${g.players ? `<span>· ${esc(num(g.players))} ${esc(t('peak'))}</span>` : ''}
+        ${g.owned ? '' : `<span class="price">${priceHtml(g)}</span>`}</div></div>
+  </div>`;
+}
+
+const bannerItems = () => listOf(S.store.trending).filter(g => g.service === 'steam').slice(0, 5);
+function bannerHtml() {
+  const items = bannerItems();
+  if (!items.length) return `<div class="banner ph">${esc(S.store.trending?.error ? t('storeError') : t('loading'))}</div>`;
+  bannerI %= items.length;
+  return `<div class="banner" aria-roledescription="carousel">${items.map((g, i) => `
+    <div class="slide ${i === bannerI ? 'on' : ''}" data-act="store-open" data-key="${esc(g.key)}" aria-hidden="${i !== bannerI}">
+      <img src="${esc(g.hero || g.image)}" data-fallback="${esc(g.image)}" alt="">
+      <div class="slide-txt"><div class="kicker">${svg('trend')}${esc(t('trendingSteam'))} · #${i + 1}</div>
+        <h2>${esc(g.name)}</h2><p>${esc(g.description)}</p>
+        <div class="slide-meta"><span class="price">${priceHtml(g)}</span>
+          <button class="btn" data-act="store-info" data-key="${esc(g.key)}">${svg('about')}${esc(t('details'))}</button></div></div>
+    </div>`).join('')}
+    <div class="dots">${items.map((g, i) => `<button class="dot ${i === bannerI ? 'on' : ''}" data-act="banner-go" data-i="${i}" aria-label="${esc(g.name)}"></button>`).join('')}</div>
+  </div>`;
+}
+function showSlide() {
+  document.querySelectorAll('.banner .slide').forEach((el, i) => { el.classList.toggle('on', i === bannerI); el.ariaHidden = i !== bannerI; });
+  document.querySelectorAll('.banner .dot').forEach((el, i) => el.classList.toggle('on', i === bannerI));
+}
+// Rotate the banner unless the pointer is on it or the store is hidden.
+setInterval(() => {
+  const n = bannerItems().length;
+  if (S.main === 'library' || !n || document.hidden || $('.banner:hover')) return;
+  bannerI = (bannerI + 1) % n; showSlide();
+}, 7000);
+
+function renderStore() {
+  const explore = S.main === 'explore', st = S.store;
+  const typing = document.activeElement?.id === 'sq';
+  const src = storeSource();
+  const services = PLATS.filter(p => (src.items || []).some(g => g.service === p));
+  if (st.svc !== 'all' && !services.includes(st.svc)) st.svc = 'all';
+  const chipBtn = (act, key, val, label, icon = '') => `<button class="chip-btn ${val === key ? 'on' : ''}" data-act="${act}" data-v="${key}" aria-pressed="${val === key}">${icon}${esc(label)}</button>`;
+  $('#store').innerHTML = `${bannerHtml()}
+    <div class="store-tools">
+      <label class="search">${svg('search')}<input id="sq" type="search" autocomplete="off" spellcheck="false" value="${esc(st.q)}" placeholder="${esc(t(explore ? 'searchStore' : 'searchOwned'))}" aria-label="${esc(t(explore ? 'searchStore' : 'searchOwned'))}"></label>
+      <div class="chips" role="group">${chipBtn('store-svc', 'all', st.svc, t('svcAll'))}${services.map(s => chipBtn('store-svc', s, st.svc, platLabel(s), platIcon(s))).join('')}</div>
+      ${explore ? `<div class="chips" role="group">${chipBtn('store-sort', 'trending', st.sort, t('sortTrending'), svg('trend'))}${chipBtn('store-sort', 'popular', st.sort, t('sortPopular'))}</div>` : ''}
+    </div>
+    <div id="store-grid"></div>
+    ${explore ? `<p class="note">${esc(t('storeSource'))}</p>` : ''}`;
+  renderStoreGrid();
+  if (typing) { const q = $('#sq'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+}
+
+function renderStoreGrid() {
+  const grid = $('#store-grid');
+  if (!grid) return;
+  const src = storeSource();
+  if (src.state) { grid.className = 'store-empty'; grid.textContent = t(src.state === 'error' ? 'storeError' : src.state === 'searching' ? 'storeSearching' : 'loading'); return; }
+  const q = S.store.q.trim();
+  const items = src.items.filter(g => (S.store.svc === 'all' || g.service === S.store.svc) && LW.matches(g, q));
+  grid.className = items.length ? 'store-grid' : 'store-empty';
+  if (!items.length) { grid.textContent = t(!q && src.empty ? src.empty : 'storeNone'); return; }
+  grid.innerHTML = items.map(storeCard).join('');
+}
+
+// Explore searches Steam and GOG as you type; Not installed only filters what is loaded.
+function searchStoreSoon() {
+  clearTimeout(storeSearchTimer);
+  const q = S.store.q.trim();
+  if (S.main !== 'explore' || q.length < 2) return;
+  storeSearchTimer = setTimeout(async () => {
+    S.store.search = { q, pending: true, items: [] };
+    renderStoreGrid();
+    let items;
+    try { items = await api.storeSearch(q); } catch { items = []; }
+    if (S.store.search?.q !== q) return;
+    S.store.search = { q, items };
+    renderStore();
+  }, 450);
+}
+
+function openMain(tab) {
+  S.main = tab;
+  Object.assign(S.store, { q: '', svc: 'all', search: null });
+  if (S.mode === 'store') S.mode = 'view';
+  renderTabs(); renderPanel();
+  if (tab === 'library') return renderList();
+  loadStore('owned'); loadStore('trending');
+  if (tab === 'explore') loadStore(S.store.sort);
+  renderStore();
+}
+
+function storeInfoHtml(g) {
+  if (!g) return '';
+  const m = g.meta || {}, live = g.steamAppId && S.live['store:' + g.steamAppId];
+  const loading = `<small>${esc(t('loading'))}</small>`;
+  const rows = [['developer', m.developer], ['publisher', m.publisher], ['release', m.release], ['genres', m.genres], ['reviews', m.reviews]].filter(r => r[1]);
+  return `<div class="hero"><img src="${esc(g.hero || g.image)}" data-fallback="${esc(g.image)}" alt=""><span class="chip">${platIcon(g.service)}${esc(platLabel(g.service))}</span></div>
+    <div class="card">
+      <div class="card-head"><h2>${esc(g.name)}</h2></div>
+      <div class="tiles">
+        ${tile(t('price'), g.price ? `<span class="price">${priceHtml(g)}</span>` : '—')}
+        ${tile(t('status'), esc(t(g.installed ? 'installed' : g.owned ? 'owned' : 'notOwned')))}
+        ${g.steamAppId ? tile(t('playersNow'), live && !live.pending ? esc(num(live.players)) : loading) : ''}
+        ${g.steamAppId ? tile(t('lowest'), live && !live.pending ? (live.lowest ? `${esc(money(live.lowest.cents))} <small>${esc(day(live.lowest.t))}</small>` : '—') : loading) : ''}
+      </div>
+      ${g.description ? `<p class="desc store-desc">${esc(g.description)}</p>` : ''}
+      ${rows.length ? `<dl class="kv">${rows.map(([k, v]) => `<dt>${t(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
+      <div class="actions"><a class="btn primary" href="${esc(g.url)}">${svg('external')}${esc(t('openStore', platLabel(g.service)))}</a></div>
+    </div>`;
+}
+
+async function loadStoreLive(g) {
+  const k = 'store:' + g.steamAppId;
+  if (!g.steamAppId || S.live[k]) return;
+  S.live[k] = { pending: true };
+  try { S.live[k] = await api.live(g.steamAppId); } catch { S.live[k] = { players: null }; }
+  if (S.mode === 'store' && S.store.sel === g.key) renderPanel();
+}
 
 /* ---------- sidebar + platform libraries ---------- */
 function renderSide() {
@@ -714,7 +915,18 @@ document.addEventListener('click', async e => {
     case 'swatch': S.settings.accent = b.dataset.color; applyAccent(b.dataset.color); save(); return renderPanel();
     case 'setup-done': return select(S.sel);
     case 'setup-add': return startEdit();
-    case 'filter': S.filter = b.dataset.filter; return renderList();
+    case 'filter': S.filter = b.dataset.filter; return S.main === 'library' ? renderList() : openMain('library');
+    case 'main-tab': return openMain(b.dataset.main);
+    case 'store-open': { const g = findStoreItem(b.dataset.key); return g && api.open(g.url); }
+    case 'store-info': {
+      const g = findStoreItem(b.dataset.key);
+      if (!g) return;
+      Object.assign(S, { mode: 'store', draft: null }); S.store.sel = g.key;
+      renderBar(); renderPanel(); return loadStoreLive(g);
+    }
+    case 'store-svc': S.store.svc = b.dataset.v; return renderStore();
+    case 'store-sort': S.store.sort = b.dataset.v; loadStore(S.store.sort); return renderStore();
+    case 'banner-go': bannerI = +b.dataset.i; return showSlide();
     case 'libraries': S.mode = 'libraries'; S.draft = null; render(); if (!S.scan) scanLibraries(); return;
     case 'lib-scan': return scanLibraries();
     case 'lib-all': document.querySelectorAll(`input[name=imp][data-lib="${b.dataset.lib}"]`).forEach(c => { c.checked = true; }); return updateImportBtn();
@@ -799,6 +1011,7 @@ document.addEventListener('input', e => {
   }
   if (el.id === 'f-name' || el.id === 'b-title') el.classList.remove('bad');
   if (el.id === 'q') { S.query = el.value; renderList(); }
+  if (el.id === 'sq') { S.store.q = el.value; renderStoreGrid(); searchStoreSoon(); }
   if (el.dataset.emu) { emus()[+el.closest('.emu').dataset.i][el.dataset.emu] = el.value; saveSoon(); }
   if (el.dataset.pp) { profiles()[+el.closest('.emu').dataset.i][el.dataset.pp] = el.value; saveSoon(); }
   if (el.dataset.flag) {
@@ -824,7 +1037,7 @@ document.addEventListener('change', e => {
   if (e.target.id === 'sort') { S.settings.sort = e.target.value; save(); renderList(); }
   if (e.target.id === 's-compat') { S.settings.compatDefault = e.target.value; save(); }
   if (e.target.name === 'imp') updateImportBtn();
-  if (e.target.id === 's-lang') { S.settings.lang = e.target.value; document.documentElement.lang = e.target.value; save(); render(); }
+  if (e.target.id === 's-lang') { S.settings.lang = e.target.value; document.documentElement.lang = e.target.value; save(); render(); if (S.main !== 'library') renderStore(); }
 });
 
 document.addEventListener('keydown', e => {
@@ -834,7 +1047,10 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Escape') { e.target.value = S.query = ''; e.target.blur(); return renderList(); }
     if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); e.target.blur(); const first = visible()[0]; if (first) select(first.id); return; }
   }
-  if (!typing && (e.key === '/' || (e.key.toLowerCase() === 'f' && (e.ctrlKey || e.metaKey)))) { e.preventDefault(); return $('#q').focus(); }
+  if (e.target.id === 'sq' && e.key === 'Escape') { e.target.value = S.store.q = ''; e.target.blur(); return renderStoreGrid(); }
+  if (!typing && (e.key === '/' || (e.key.toLowerCase() === 'f' && (e.ctrlKey || e.metaKey)))) { e.preventDefault(); return $(S.main === 'library' ? '#q' : '#sq').focus(); }
+  // Store cards are links: Enter or Space opens the store page.
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset?.act === 'store-open') { e.preventDefault(); return e.target.click(); }
   if (e.key === 'Escape') {
     if (S.countdown) return cancelLaunch();
     if (S.mode !== 'view') return select(S.sel);
@@ -844,6 +1060,7 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Enter' && e.target.tagName === 'INPUT' && S.mode === 'edit') { e.preventDefault(); saveDraft($('[data-act=save]')); }
     return;
   }
+  if (S.main !== 'library') return;
   // Move through what is on screen, so grouping and grid layout are respected.
   const ids = [...new Set([...document.querySelectorAll('#list [data-id]')].map(el => el.dataset.id))].filter(game);
   const i = ids.indexOf(S.sel);
