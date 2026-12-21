@@ -41,7 +41,7 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - `npm run smoke` runs every library plugin against the real system; CI runs it on Linux, Windows and macOS.
 
 ### Fixed
-- Plugins with file access can no longer read lwnchr's data folder, where the library and every plugin's saved keys are. A failed import puts the library and files back as they were.
+- Plugins with file access can no longer read lwnchr's data folder, where the library and every plugin's saved keys are. A failed import tries to put the library and files back as they were; if the disk is full, that can fail too. Plugins whose code an import replaces stay off until their files are written. A plugin update that asks for new access (files, registry, network) installs turned off until you turn it on.
 - Saving a game in the editor no longer drops playtime recorded while the editor was open, and a failed save keeps the editor open with the error.
 - When the plugin that last synced a game's achievements fails, the saved list stays instead of being replaced by another plugin's. An older price snapshot no longer replaces a newer one, and a plugin blocked by a conflict cycle says which plugin it conflicts with.
 - Epic achievements no longer mark everything locked when a private profile returns no records; itch.io on Linux no longer picks a LICENSE or README file as the game; PlayStation trophy requests encode the service name.

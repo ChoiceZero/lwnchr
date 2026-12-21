@@ -1098,7 +1098,15 @@ async function saveDraft(btn) {
   try { await persist(); } catch (e) {
     // Put back what this save changed, so a retry compares the form against what is really saved;
     // fields a scan or merge wrote meanwhile stay.
-    if (g) LW.revertEdits(g, undo, applied, keys);
+    const restored = g ? LW.revertEdits(g, undo, applied, keys) : [];
+    // An editor for the same game opened while this save was pending started from the saved values: its baseline
+    // takes the restored ones (its form stays), so saving it writes what it shows.
+    if (S.draft !== draft && S.draft?.id === d.id && S.draftBase) {
+      for (const [k, f] of restored) {
+        const o = f ? (S.draftBase.meta ??= {}) : S.draftBase, key = f ?? k, v = f ? g.meta?.[f] : g[k];
+        if (v === undefined) delete o[key]; else o[key] = JSON.parse(JSON.stringify(v));
+      }
+    }
     btn.disabled = false;
     return flash(esc(t('saveFail', e?.message || e)), true);
   }

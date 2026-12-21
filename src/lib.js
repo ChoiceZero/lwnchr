@@ -388,12 +388,15 @@ const updateKeepsKeys = (from, url, oldHosts, newHosts) => !!from && from === ur
 // since `after` was taken (a scan or merge wrote it while the save was pending).
 function revertEdits(g, before, after, keys) {
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), obj = v => v && typeof v === 'object' && !Array.isArray(v);
-  const put = (o, k, v) => v === undefined ? delete o[k] : (o[k] = v);
+  const put = (o, k, v) => v === undefined ? delete o[k] : (o[k] = v), restored = [];
   for (const k of keys) {
     if (k === 'meta' && obj(g.meta) && obj(after.meta)) {
-      for (const f of new Set([...Object.keys(before.meta || {}), ...Object.keys(after.meta)])) if (same(g.meta[f], after.meta[f])) put(g.meta, f, before.meta?.[f]);
-    } else if (same(g[k], after[k])) put(g, k, before[k]);
+      for (const f of new Set([...Object.keys(before.meta || {}), ...Object.keys(after.meta)])) {
+        if (same(g.meta[f], after.meta[f]) && !same(g.meta[f], before.meta?.[f])) { put(g.meta, f, before.meta?.[f]); restored.push(['meta', f]); }
+      }
+    } else if (same(g[k], after[k]) && !same(g[k], before[k])) { put(g, k, before[k]); restored.push([k]); }
   }
+  return restored; // [[key]] or [['meta', field]]: what was put back
 }
 
 // Total playtime per local day for the last `days` days, oldest first.
@@ -612,19 +615,23 @@ function pluginConflicts(list) {
   const reset = ids => { blocked.clear(); for (const id of ids) blocked.add(id); };
   let conf = new Set();
   const history = [''];
+  let settled = false;
   for (let round = 0; round <= on.length + 1; round++) {
     reset(conf); settle();
     reset([...blocked].filter(id => !conf.has(id))); // blocked by requires only
     const next = new Set();
     for (const p of on) if (!blocked.has(p.id) && clash(p).length) { blocked.add(p.id); next.add(p.id); }
     const key = [...next].sort().join();
-    if (key === [...conf].sort().join()) break;
+    if (key === [...conf].sort().join()) { settled = true; break; }
     // A cycle (a conflicts with b, b requires a) never settles: every plugin in it is blocked.
     const seen = history.indexOf(key);
-    if (seen >= 0) { conf = new Set(history.slice(seen).flatMap(k => k ? k.split(',') : [])); break; }
+    if (seen >= 0) { conf = new Set(history.slice(seen).flatMap(k => k ? k.split(',') : [])); settled = true; break; }
     history.push(key);
     conf = next;
   }
+  // No answer within the round limit: every plugin a round blocked for a conflict stays blocked, so no two
+  // conflicting plugins run together.
+  if (!settled) conf = new Set(history.flatMap(k => k ? k.split(',') : []));
   reset(conf); settle();
   for (const p of on) {
     for (const x of reqs(p)) {

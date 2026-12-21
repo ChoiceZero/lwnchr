@@ -28,7 +28,7 @@ const XS = {
     themeNote: 'Themes set colors, fonts, corners and the layout: where the sidebar, details panel and toolbar go, and how dense lists are. If a theme breaks the window, press Ctrl+Shift+D to go back to Dark.',
     galleries: 'Gallery links', addGallery: 'Add', galleryPh: 'https://github.com/owner/repo', badGallery: 'Use a GitHub repository link, like https://github.com/owner/repo, or an https link to a folder with a gallery.json file.',
     galleryEmpty: 'This gallery lists nothing yet.', galleryError: "Couldn't load this gallery: {0}", galleryNote: 'A gallery is a GitHub repository or a web folder with a gallery.json file. The format is described in the default gallery\'s README.',
-    editTitle: 'Edit {0}', newTitle: 'New {0}', save: 'Save', cancel: 'Cancel', saved: 'Saved {0}', installedMsg: 'Installed {0}', removed: 'Removed {0}',
+    editTitle: 'Edit {0}', newTitle: 'New {0}', save: 'Save', cancel: 'Cancel', saved: 'Saved {0}', installedMsg: 'Installed {0}', newPermsOff: 'Installed {0}. It asks for new access ({1}), so it is off until you turn it on.', removed: 'Removed {0}',
     notOnSystem: 'Not available on this system', needsApp: 'Needs lwnchr {0} or newer', broken: 'Unsupported: {0}', idTaken: 'Something else already uses the id "{0}".',
     idChanged: 'The id can\'t change while editing. Duplicate it to make a copy with a new id.', loading: 'Loading…', reloadNote: 'Changes apply to the next library scan or achievements sync.',
     check: 'Check', checking: 'Checking…', noIssues: 'No problems found', issErrors: 'Errors: {0}', issWarnings: 'Warnings: {0}', issFound: 'Its check found {0} errors and {1} warnings.',
@@ -71,7 +71,7 @@ const XS = {
     themeNote: 'Los temas definen colores, fuentes, esquinas y la disposición: dónde van la barra lateral, el panel de detalles y la barra de herramientas, y la densidad de las listas. Si un tema rompe la ventana, pulsa Ctrl+Mayús+D para volver al tema Dark.',
     galleries: 'Enlaces de galerías', addGallery: 'Añadir', galleryPh: 'https://github.com/usuario/repo', badGallery: 'Usa un enlace a un repositorio de GitHub, como https://github.com/usuario/repo, o un enlace https a una carpeta con un archivo gallery.json.',
     galleryEmpty: 'Esta galería aún no tiene nada.', galleryError: 'No se pudo cargar esta galería: {0}', galleryNote: 'Una galería es un repositorio de GitHub o una carpeta web con un archivo gallery.json. El formato está descrito en el README de la galería predeterminada.',
-    editTitle: 'Editar {0}', newTitle: 'Nuevo: {0}', save: 'Guardar', cancel: 'Cancelar', saved: 'Guardado: {0}', installedMsg: 'Instalado: {0}', removed: 'Quitado: {0}',
+    editTitle: 'Editar {0}', newTitle: 'Nuevo: {0}', save: 'Guardar', cancel: 'Cancelar', saved: 'Guardado: {0}', installedMsg: 'Instalado: {0}', newPermsOff: 'Instalado: {0}. Pide accesos nuevos ({1}), así que queda apagado hasta que lo actives.', removed: 'Quitado: {0}',
     notOnSystem: 'No disponible en este sistema', needsApp: 'Requiere lwnchr {0} o posterior', broken: 'No compatible: {0}', idTaken: 'Otro elemento ya usa el id "{0}".',
     idChanged: 'El id no puede cambiar al editar. Duplícalo para hacer una copia con otro id.', loading: 'Cargando…', reloadNote: 'Los cambios se aplican en el próximo escaneo de la biblioteca o sincronización de logros.',
     check: 'Comprobar', checking: 'Comprobando…', noIssues: 'No se encontraron problemas', issErrors: 'Errores: {0}', issWarnings: 'Avisos: {0}', issFound: 'La comprobación encontró {0} errores y {1} avisos.',
@@ -684,21 +684,46 @@ async function install(url, kind, id) {
       const { manifest } = LW.upgradeManifest(JSON.parse(await api.getText(`${g.base}${e.path}/plugin.json`)));
       const err = manifestError(manifest) || (manifest.id !== id ? `the gallery lists "${id}" but plugin.json says "${manifest.id}"` : '');
       if (err) throw new Error(err);
-      const code = await api.getText(`${g.base}${e.path}/${manifest.entry}`);
+      const code = await api.getText(`${g.base}${e.path}/${manifest.entry}`), json = JSON.stringify(manifest, null, 2);
+      if (Math.max(new Blob([code]).size, new Blob([json]).size) > 1 << 20) throw new Error('a plugin file is larger than 1 MiB');
+      const rec = Ext.plugins.find(x => x.id === id), old = rec?.manifest, st = pluginState(id), cfg = st.config ??= {};
       // Saved keys only go to an update from the same gallery that reaches no new hosts. Code from another gallery,
       // or code that adds hosts, asks for them again.
-      const old = Ext.plugins.find(x => x.id === id)?.manifest, st = pluginState(id), cfg = st.config;
-      const from = st.gallery ?? (Ext.plugins.find(x => x.id === id)?.source === 'builtin' ? DEFAULT_GALLERY : undefined); // built-ins ship from the default gallery
-      const keep = LW.updateKeepsKeys(from, url, old?.hosts, manifest.hosts);
-      await api.user.write('plugins', `${id}/${manifest.entry}`, code);
-      await api.user.write('plugins', `${id}/plugin.json`, JSON.stringify(manifest, null, 2));
-      // Only once the new code is in place: if a write failed, the old plugin and its keys stay.
-      if (cfg && !keep) for (const k of secretOf(old, cfg)) delete cfg[k];
+      const from = st.gallery ?? (rec?.source === 'builtin' ? DEFAULT_GALLERY : undefined); // built-ins ship from the default gallery
+      const dropped = LW.updateKeepsKeys(from, url, old?.hosts, manifest.hosts) ? [] : secretOf(old, cfg).map(k => [k, cfg[k]]);
+      // An update that asks for access the old version didn't have (files, registry, network) stays off until the user
+      // turns it on.
+      const added = old ? (manifest.permissions || []).filter(x => !(old.permissions || []).includes(x)) : [];
+      const wasOn = st.enabled;
+      const isUser = rec?.source === 'user', oldJson = isUser ? await api.user.read('plugins', `${id}/plugin.json`) : null;
+      const oldCode = isUser && old?.entry ? await api.user.read('plugins', `${id}/${old.entry}`) : null;
+      // Both decisions are saved before the new code is written, so a restart in between can't run it with them undone.
+      for (const [k] of dropped) delete cfg[k];
+      if (added.length) st.enabled = false;
+      try {
+        if (dropped.length || added.length) await persist();
+        await api.user.write('plugins', `${id}/${manifest.entry}`, code);
+        await api.user.write('plugins', `${id}/plugin.json`, json);
+      } catch (x) {
+        // Put the old plugin back as it was (or take the half-installed copy away), with its keys and state.
+        if (!isUser) await api.user.remove('plugins', id).catch(() => {});
+        else {
+          if (oldCode != null) await api.user.write('plugins', `${id}/${old.entry}`, oldCode).catch(() => {});
+          if (oldCode == null || manifest.entry !== old.entry) await api.user.remove('plugins', `${id}/${manifest.entry}`).catch(() => {});
+          if (oldJson != null) await api.user.write('plugins', `${id}/plugin.json`, oldJson).catch(() => {});
+        }
+        for (const [k, v] of dropped) cfg[k] = v;
+        st.enabled = wasOn;
+        await persist().catch(() => {});
+        throw x;
+      }
       st.gallery = url;
-      st.enabled = true;
+      if (!added.length) st.enabled = true;
       await loadPlugins();
+      stopRuns();
       invalidateScans();
-      return done(xt('installedMsg', e.name) + await checkSummary(id));
+      const perms = added.map(x => ({ fs: xt('permFs'), registry: xt('permRegistry'), network: xt('permNetwork', (manifest.hosts || []).join(', ') || '—') })[x] || x);
+      return done((added.length ? xt('newPermsOff', e.name, perms.join(', ')) : xt('installedMsg', e.name)) + await checkSummary(id));
     } else {
       const data = JSON.parse(await api.getText(`${g.base}${e.path}`));
       const err = FILES[kind].check(data) || (data.id !== id ? `the gallery lists "${id}" but the file says "${data.id}"` : '');
@@ -820,7 +845,9 @@ const permsLine = m => {
   const parts = [p.includes('fs') && xt('permFs'), p.includes('registry') && xt('permRegistry'), p.includes('network') && xt('permNetwork', (m.hosts || []).join(', ') || '—')].filter(Boolean);
   return `<div class="ext-perms">${svg('legal')}${esc(parts.length ? parts.join(' · ') : xt('noPerms'))}</div>`;
 };
-const galleryVersion = (kind, id) => Object.values(Ext.galleries).flatMap(g => g?.[kind + 's'] || []).find(e => e.id === id);
+// The gallery an item updates from: for a plugin, the one it was installed from while that gallery still lists it.
+const updateSource = (kind, id) => [kind === 'plugin' && pluginState(id).gallery, ...Object.keys(Ext.galleries)].find(u => u && Ext.galleries[u]?.[kind + 's']?.some(x => x.id === id));
+const galleryVersion = (kind, id) => { const u = updateSource(kind, id); return u && Ext.galleries[u][kind + 's'].find(e => e.id === id); };
 
 function configForm(p) {
   const cfg = pluginConfig(p);
@@ -983,7 +1010,7 @@ function offerHtml(o) {
 /* ---------- export and import ---------- */
 // Saved settings of a plugin that may be secret: those its manifest marks secret, and any it doesn't declare (left
 // by a removed override or an older version). Without a manifest, all of them.
-const secretOf = (manifest, config) => Object.keys(config || {}).filter(k => { const f = manifest?.settings?.find(x => x?.key === k); return !f || f.secret; });
+const secretOf = (manifest, config) => Object.keys(config || {}).filter(k => { const fs = (manifest?.settings || []).filter(x => x?.key === k); return !fs.length || fs.some(f => f.secret); });
 // Secret plugin settings by plugin: { id: [keys] }.
 const secretKeys = () => Object.fromEntries(Object.entries(S.settings.plugins || {}).filter(([, st]) => st?.config)
   .map(([id, st]) => [id, secretOf(Ext.plugins.find(p => p.id === id)?.manifest, st.config)]));
@@ -1045,8 +1072,12 @@ async function applyImport(mode) {
     if (mode === 'merge') for (const id of LW.backupIds(b.files, 'plugins')) if (!have.plugins.has(id)) delete settingsHere.plugins[id];
     // Settings first, so a plugin the backup turns off is off before its files exist.
     const r = LW.applyBackup({ games: S.games, settings: settingsHere }, b, mode, keys);
+    // Until their files are written, plugins whose code comes from the backup are off: a restart in between can't
+    // hand the backup's settings (keys too) to the code that was here.
+    const staged = { ...r.settings, plugins: { ...r.settings.plugins } };
+    for (const id of LW.backupIds(b.files, 'plugins')) if (mode === 'replace' || !have.plugins.has(id)) staged.plugins[id] = { ...staged.plugins[id], enabled: false };
     S.games = r.games;
-    S.settings = r.settings;
+    S.settings = staged;
     await persist();
     for (const kind of ['plugins', 'themes', 'langs']) {
       // plugin.json goes last, so a plugin cut short has no manifest and doesn't run.
@@ -1059,6 +1090,8 @@ async function applyImport(mode) {
         await api.user.write(kind, path, text);
       }
     }
+    S.settings = r.settings;
+    await persist();
     location.reload();
   } catch (e) {
     for (const u of undo.reverse()) {
@@ -1119,8 +1152,7 @@ document.addEventListener('click', async e => {
     case 'ext-use': return kind === 'lang' ? setLang(id) : setTheme(id);
     case 'ext-install': return install(url, kind, id);
     case 'ext-update': {
-      // A plugin updates from the gallery it came from when that gallery still lists it.
-      const src = [kind === 'plugin' && pluginState(id).gallery, ...Object.keys(Ext.galleries)].find(u => u && Ext.galleries[u]?.[kind + 's']?.some(x => x.id === id));
+      const src = updateSource(kind, id);
       return src && install(src, kind, id);
     }
     case 'ext-gal-add': {

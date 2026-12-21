@@ -430,6 +430,10 @@ test('pluginConflicts checks requires, conflicts and overlaps, and blocks what c
   assert.deepEqual(cycle.blocked.sort(), ['a', 'b']);
   assert.ok(cycle.issues.a.some(i => i.key === 'conflicts' && i.args[0] === 'B'));
   assert.ok(cycle.issues.b.some(i => i.key === 'conflictedBy' && i.args[0] === 'A'));
+  // A long chain that doesn't settle within the round limit: a and c (which conflict) never both run.
+  const long = L.pluginConflicts([m('a', { conflicts: ['b', 'c'] }), m('b', { requires: ['c', 'g'], conflicts: ['c'] }), m('c', { requires: ['a'], conflicts: ['f'] }),
+    m('d', { requires: ['e'], conflicts: ['a'] }), m('e', { conflicts: ['d'] }), m('f', { requires: ['a'], conflicts: ['d'] }), m('g', { conflicts: ['a'] })]);
+  assert.ok(long.blocked.includes('a') || long.blocked.includes('c'));
 });
 
 test('applyEdits writes only what the editor changed', () => {
@@ -448,7 +452,7 @@ test('revertEdits undoes a save but keeps what changed meanwhile', () => {
   const after = JSON.parse(JSON.stringify(g));
   // While the save was pending a merge set new artwork and a publisher.
   g.image = 'new'; g.meta.publisher = 'P';
-  L.revertEdits(g, before, after, keys);
+  assert.deepEqual(L.revertEdits(g, before, after, keys), [['name'], ['meta', 'developer']]);
   assert.deepEqual(g, { name: 'A', image: 'new', meta: { source: 'S', publisher: 'P' } });
 });
 
