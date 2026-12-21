@@ -322,7 +322,7 @@ function validList(p, hook, raw, clean, max) {
 // The '__describe' hook only loads the code, to learn its hooks.
 async function runPlugin(p, hook, extra = {}) {
   if (!hasHook(p, hook) && hook !== '__describe') return null;
-  const code = await pluginCode(p), started = Date.now();
+  const gen = codeGen[p.id], code = await pluginCode(p), started = Date.now();
   const ctx = { platform: S.info.platform, arch: S.info.arch, home: S.info.home, appdata: S.info.appdata, programdata: S.info.programdata, appVersion: S.info.version,
     lang: S.settings.lang || 'en', region: LW.STORE_REGIONS[S.settings.region] ? S.settings.region : 'us', currency: LW.STORE_REGIONS[S.settings.region] || 'USD', config: pluginConfig(p), ...extra };
   return new Promise((resolve, reject) => {
@@ -345,7 +345,7 @@ async function runPlugin(p, hook, extra = {}) {
       if (e.source !== frame.contentWindow) return;
       const m = e.data || {};
       // Checked again here: the plugin may have been turned off while its code was read.
-      if (m.t === 'ready') { if (!mayRun(p)) return run.stop(); reply({ t: 'run', hook, code, ctx }); }
+      if (m.t === 'ready') { if (!mayRun(p) || codeGen[p.id] !== gen) return run.stop(); reply({ t: 'run', hook, code, ctx }); }
       else if (m.t === 'call') {
         try { reply({ t: 'reply', id: m.id, value: await hostCall(p, m.fn, m.args, ac.signal) }); } catch (x) {
           if (x?.refused) noteIssue(p, 'error', 'denied', x.message);
@@ -366,6 +366,8 @@ const runs = new Set();
 const stopRuns = () => { for (const r of runs) if (!mayRun(r.p)) r.stop(); };
 // Plugins whose files an update is writing: nothing of theirs runs until it is done.
 const replacing = new Set();
+// Bumped when an update starts and ends: a run whose code was read in between doesn't start.
+const codeGen = Object.create(null);
 // A record replaced by a reload or a removal is no longer in Ext.plugins, so its runs stop too.
 const mayRun = p => Ext.plugins.includes(p) && pluginEnabled(p) && !pluginBlocked(p) && !replacing.has(p.id);
 
@@ -702,10 +704,12 @@ async function install(url, kind, id) {
       // Both decisions are saved before the new code is written, so a restart in between can't run it with them undone.
       for (const [k] of dropped) delete cfg[k];
       if (added.length) st.enabled = false;
-      // Runs in progress stop, and none start while the files change. A run that read the code meanwhile belongs to
-      // the old record, which the reload below replaces, so it stops too.
+      // Runs in progress stop, and none start until the plugins are reloaded. A run that read the code meanwhile saw
+      // another code generation, so it stops at its start even if the reload fails.
       replacing.add(id);
+      codeGen[id] = (codeGen[id] || 0) + 1;
       stopRuns();
+      let failed;
       try {
         if (dropped.length || added.length) await persist();
         await api.user.write('plugins', `${id}/${manifest.entry}`, code);
@@ -723,14 +727,11 @@ async function install(url, kind, id) {
         }
         if (ok) { for (const [k, v] of dropped) cfg[k] = v; st.enabled = wasOn; } else st.enabled = false;
         await persist().catch(() => {});
-        await loadPlugins().catch(() => {});
-        throw x;
-      } finally {
-        replacing.delete(id);
+        failed = x;
       }
-      st.gallery = url;
-      if (!added.length) st.enabled = true;
-      await loadPlugins();
+      if (!failed) { st.gallery = url; if (!added.length) st.enabled = true; }
+      try { await loadPlugins(); } finally { codeGen[id]++; replacing.delete(id); }
+      if (failed) throw failed;
       invalidateScans();
       const perms = added.map(x => ({ fs: xt('permFs'), registry: xt('permRegistry'), network: xt('permNetwork', (manifest.hosts || []).join(', ') || '—') })[x] || x);
       return done((added.length ? xt('newPermsOff', e.name, perms.join(', ')) : xt('installedMsg', e.name)) + await checkSummary(id));
