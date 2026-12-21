@@ -745,13 +745,19 @@ async function openEditor(kind, id, copy) {
   } else {
     // A new language starts as a full copy of English, so every string is there to translate.
     const src = (Ext.langs.find(x => x.id === (id || 'en'))).lang;
-    let n = 1, dup;
-    do dup = `${src.id.split('-')[0]}-copy${n++ > 1 ? n - 1 : ''}`; while (Ext.langs.some(x => x.id === dup)); // en-copy, en-copy2: valid LANG_IDs
-    const lang = copy ? { ...src, id: id ? dup : 'xx', name: id ? `${src.name} (copy)` : 'New language', version: '1.0.0', author: '', repository: '', description: '' } : src;
+    const lang = copy ? { ...src, id: id ? freeLangId(src.id.split('-')[0], 'copy') : freeLangId('xx', 'new'), name: id ? `${src.name} (copy)` : 'New language', version: '1.0.0', author: '', repository: '', description: '' } : src;
     files = [[`${lang.id}.json`, JSON.stringify(lang, null, 2)]];
   }
   Ext.ui.edit = { kind, id: copy ? null : id, files: files.map(([name, text]) => ({ name, text })), error: '' };
   renderPanel();
+}
+
+// A language id no pack has yet that LANG_ID accepts: en-copy, en-copy2… (or xx, xx-new, xx-new2… for a new one).
+function freeLangId(base, tag) {
+  for (let n = 0; ; n++) {
+    const id = n === 0 && tag === 'new' ? base : `${base}-${tag}${n > 1 ? n : ''}`;
+    if (!Ext.langs.some(x => x.id === id)) return id;
+  }
 }
 
 async function saveEditor() {
@@ -1007,6 +1013,8 @@ async function pickImport() {
 async function applyImport(mode) {
   const b = Ext.ui.import?.backup;
   if (!b) return;
+  // What a failed import puts back: the library as it was, and each file as it was (or gone, if it is new).
+  const before = { games: S.games, settings: S.settings }, undo = [];
   try {
     if (mode === 'replace') {
       const sep = S.info.platform === 'windows' ? '\\' : '/';
@@ -1026,12 +1034,20 @@ async function applyImport(mode) {
       // plugin.json goes last, so a plugin cut short has no manifest and doesn't run.
       const files = Object.entries(b.files[kind] || {}).sort(([a], [z]) => a.endsWith('/plugin.json') - z.endsWith('/plugin.json'));
       for (const [path, text] of files) {
-        if (mode === 'merge' && have[kind].has(kind === 'plugins' ? path.split('/')[0] : path)) continue;
+        const top = kind === 'plugins' ? path.split('/')[0] : path;
+        if (mode === 'merge' && have[kind].has(top)) continue;
+        if (!have[kind].has(top)) { if (!undo.some(u => u.kind === kind && u.remove === top)) undo.push({ kind, remove: top }); }
+        else undo.push({ kind, path, text: await api.user.read(kind, path) });
         await api.user.write(kind, path, text);
       }
     }
     location.reload();
   } catch (e) {
+    for (const u of undo.reverse()) {
+      try { if (u.remove) await api.user.remove(u.kind, u.remove); else if (u.text != null) await api.user.write(u.kind, u.path, u.text); } catch { /* best effort */ }
+    }
+    S.games = before.games; S.settings = before.settings;
+    await persist().catch(() => {});
     Ext.ui.import = { ...Ext.ui.import, failed: String(e?.message || e) };
     renderPanel();
   }
