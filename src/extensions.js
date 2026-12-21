@@ -689,7 +689,7 @@ async function install(url, kind, id) {
       // or code that adds hosts, asks for them again.
       const old = Ext.plugins.find(x => x.id === id)?.manifest, st = pluginState(id), cfg = st.config;
       const from = st.gallery ?? (Ext.plugins.find(x => x.id === id)?.source === 'builtin' ? DEFAULT_GALLERY : undefined); // built-ins ship from the default gallery
-      const keep = from === url && !(manifest.hosts || []).some(h => !(old?.hosts || []).includes(h));
+      const keep = LW.updateKeepsKeys(from, url, old?.hosts, manifest.hosts);
       await api.user.write('plugins', `${id}/${manifest.entry}`, code);
       await api.user.write('plugins', `${id}/plugin.json`, JSON.stringify(manifest, null, 2));
       // Only once the new code is in place: if a write failed, the old plugin and its keys stay.

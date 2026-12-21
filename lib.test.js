@@ -452,6 +452,14 @@ test('revertEdits undoes a save but keeps what changed meanwhile', () => {
   assert.deepEqual(g, { name: 'A', image: 'new', meta: { source: 'S', publisher: 'P' } });
 });
 
+test('updateKeepsKeys keeps keys only for same-gallery updates with no new hosts', () => {
+  const g = 'https://github.com/a/gallery', other = 'https://github.com/b/gallery';
+  assert.equal(L.updateKeepsKeys(g, g, ['api.x.com'], ['api.x.com']), true);
+  assert.equal(L.updateKeepsKeys(g, other, ['api.x.com'], ['api.x.com']), false); // another publisher
+  assert.equal(L.updateKeepsKeys(g, g, ['api.x.com'], ['api.x.com', 'evil.example']), false); // new host
+  assert.equal(L.updateKeepsKeys(undefined, g, ['api.x.com'], ['api.x.com']), false); // provenance unknown
+});
+
 test('anySignal fires when any signal does', () => {
   const a = new AbortController(), b = new AbortController(), s = L.anySignal([a.signal, b.signal]);
   assert.equal(s.aborted, false);

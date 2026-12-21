@@ -380,6 +380,10 @@ function appendPrice(prices, snap) {
   return list.slice(-365);
 }
 
+// Whether a gallery update keeps the plugin's saved keys: only for code from the gallery the plugin came from
+// (from is undefined when that isn't known) that reaches no new hosts.
+const updateKeepsKeys = (from, url, oldHosts, newHosts) => !!from && from === url && (newHosts || []).every(h => (oldHosts || []).includes(h));
+
 // Undoes applyEdits after a failed save: each field (meta per key) goes back to `before` unless it changed again
 // since `after` was taken (a scan or merge wrote it while the save was pending).
 function revertEdits(g, before, after, keys) {
@@ -756,5 +760,5 @@ function applyBackup(cur, b, mode, secretKeys) {
   return { games: [...cur.games, ...clone(add)], settings, added: add.length };
 }
 
-const LW = { applyEdits, revertEdits, anySignal, pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, isNewer, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
+const LW = { applyEdits, updateKeepsKeys, revertEdits, anySignal, pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, isNewer, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
 if (typeof module === 'object') module.exports = LW;
