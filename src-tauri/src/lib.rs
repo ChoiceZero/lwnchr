@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Instant;
 use tauri::{AppHandle, Emitter, Manager};
+use tauri_plugin_deep_link::DeepLinkExt;
 
 fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
     let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
@@ -219,8 +220,8 @@ fn hidden(cmd: &mut Command) -> &mut Command {
     cmd.creation_flags(0x0800_0000) // CREATE_NO_WINDOW
 }
 
-/// Windows-only queries with fixed programs: `reg query <key> [/v value] [/s]`, or the Xbox scan.
-/// Async so the PowerShell scan (several seconds) runs off the UI thread.
+/// Windows-only queries with fixed programs: `reg query <key> [/v value] [/s]`, the Xbox scan, or the icons of
+/// shortcuts and programs (`icons`, paths in args). Async so PowerShell (several seconds) runs off the UI thread.
 #[tauri::command]
 async fn win_query(kind: String, args: Vec<String>) -> String {
     #[cfg(windows)]
@@ -241,6 +242,27 @@ Get-AppxPackage | Where-Object { $_.InstallLocation -and -not $_.IsFramework -an
   if (-not $n -or $n -like 'ms-resource:*') { $n = $_.Name }
   [pscustomobject]@{ name = $n; pfn = $_.PackageFamilyName; app = $app }
 } | ConvertTo-Json -Compress"#;
+        // Paths come on stdin as JSON, never in the script. A shortcut's icon is its target's when the target is a file.
+        const ICONS_PS: &str = r#"
+[Console]::InputEncoding = [Text.Encoding]::UTF8
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+Add-Type -AssemblyName System.Drawing
+$sh = New-Object -ComObject WScript.Shell
+$out = @{}
+foreach ($p in ([Console]::In.ReadToEnd() | ConvertFrom-Json)) {
+  $target = ''
+  if ($p -like '*.lnk') { try { $target = $sh.CreateShortcut($p).TargetPath } catch {} }
+  $src = if ($target -and (Test-Path -LiteralPath $target -PathType Leaf)) { $target } else { $p }
+  $png = ''
+  try {
+    $ms = New-Object IO.MemoryStream
+    [System.Drawing.Icon]::ExtractAssociatedIcon($src).ToBitmap().Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
+    $png = [Convert]::ToBase64String($ms.ToArray())
+  } catch {}
+  $out[$p] = @{ target = $target; png = $png }
+}
+$out | ConvertTo-Json -Compress"#;
+        let mut input = None;
         let mut cmd = match kind.as_str() {
             // Only `reg query` with a key and the /v or /s switches: never reg add/delete.
             "reg" if args.len() <= 4 && args.iter().skip(1).all(|a| a == "/s" || a == "/v" || !a.starts_with('/')) => {
@@ -253,10 +275,23 @@ Get-AppxPackage | Where-Object { $_.InstallLocation -and -not $_.IsFramework -an
                 c.args(["-NoProfile", "-NonInteractive", "-Command", XBOX_PS]);
                 c
             }
+            // Only shortcuts and programs, and a bounded list.
+            "icons" if args.len() <= 2000 && args.iter().all(|a| a.len() < 1024 && [".lnk", ".exe"].iter().any(|x| a.to_ascii_lowercase().ends_with(x))) => {
+                input = serde_json::to_string(&args).ok();
+                let mut c = Command::new("powershell.exe");
+                c.args(["-NoProfile", "-NonInteractive", "-Command", ICONS_PS]);
+                c
+            }
             _ => return String::new(),
         };
-        hidden(&mut cmd)
-            .output()
+        hidden(&mut cmd).stdin(if input.is_some() { Stdio::piped() } else { Stdio::null() }).stdout(Stdio::piped()).stderr(Stdio::null());
+        let Ok(mut child) = cmd.spawn() else { return String::new() };
+        if let (Some(text), Some(mut stdin)) = (input, child.stdin.take()) {
+            use std::io::Write;
+            let _ = stdin.write_all(text.as_bytes()); // dropped here, which closes stdin
+        }
+        child
+            .wait_with_output()
             .ok()
             .filter(|o| o.status.success())
             .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
@@ -267,6 +302,35 @@ Get-AppxPackage | Where-Object { $_.InstallLocation -and -not $_.IsFramework -an
         let _ = (kind, args);
         String::new()
     }
+}
+
+/// Linux desktop facts a plugin can't read from files: the desktop's name, the XDG data folders, and the icon theme
+/// GNOME, Cinnamon and MATE keep in GSettings (`gsettings get <schema> icon-theme`, fixed arguments). Empty elsewhere.
+#[tauri::command]
+async fn desktop_query() -> HashMap<String, String> {
+    let mut out = HashMap::new();
+    #[cfg(target_os = "linux")]
+    {
+        let var = |k: &str| std::env::var(k).unwrap_or_default();
+        out.insert("desktop".into(), var("XDG_CURRENT_DESKTOP"));
+        out.insert("dataHome".into(), var("XDG_DATA_HOME"));
+        // Inside an AppImage, its own folders aren't the user's.
+        let appdir = std::env::var_os("APPDIR").filter(|_| std::env::var_os("APPIMAGE").is_some());
+        let all = var("XDG_DATA_DIRS");
+        let dirs: Vec<&str> = all.split(':')
+            .filter(|d| !d.is_empty() && appdir.as_ref().is_none_or(|a| !Path::new(d).starts_with(a)))
+            .collect();
+        out.insert("dataDirs".into(), dirs.join(":"));
+        for (key, schema) in [("gnome", "org.gnome.desktop.interface"), ("cinnamon", "org.cinnamon.desktop.interface"), ("mate", "org.mate.interface")] {
+            let mut cmd = Command::new("gsettings");
+            cmd.args(["get", schema, "icon-theme"]).stdin(Stdio::null());
+            clean_env(&mut cmd);
+            if let Some(o) = cmd.output().ok().filter(|o| o.status.success()) {
+                out.insert(key.into(), String::from_utf8_lossy(&o.stdout).trim().trim_matches('\'').to_string());
+            }
+        }
+    }
+    out
 }
 
 /// Inside an AppImage, AppRun points GTK, GIO and XDG paths at lwnchr's bundled libraries.
@@ -391,17 +455,59 @@ fn launch(app: AppHandle, req: LaunchReq) -> Result<bool, String> {
     }
 }
 
+/// The last lwnchr:// link that opened the app, until the page takes it (see Ext.takeLink in extensions.js).
+#[derive(Default)]
+struct Link(std::sync::Mutex<Option<String>>);
+
+fn keep_link(app: &AppHandle, url: Option<String>) {
+    if url.is_some() {
+        *app.state::<Link>().0.lock().unwrap() = url;
+        let _ = app.emit("link", ());
+    }
+}
+
+fn show_window(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+}
+
+#[tauri::command]
+fn link_take(link: tauri::State<Link>) -> Option<String> {
+    link.0.lock().unwrap().take()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // First, so a second start hands its lwnchr:// link to the running window and exits.
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| show_window(app)))
+        .plugin(tauri_plugin_deep_link::init())
+        .manage(Link::default())
+        .setup(|app| {
+            let handle = app.handle().clone();
+            app.deep_link().on_open_url(move |event| {
+                keep_link(&handle, event.urls().first().map(|u| u.to_string()));
+                show_window(&handle);
+            });
+            keep_link(app.handle(), app.deep_link().get_current()?.and_then(|u| u.first().map(|u| u.to_string())));
+            // Installers register the scheme; an AppImage has none, so it registers itself. Links are optional: ignore errors.
+            #[cfg(target_os = "linux")]
+            if std::env::var_os("APPIMAGE").is_some() {
+                let _ = app.deep_link().register_all();
+            }
+            Ok(())
+        })
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             store_load, store_save,
             export_write, sys_info, fs_read,
-            fs_read_bytes, fs_list, fs_exists, fs_realpath, which, win_query,
-            open_uri, open_link, launch, user_list, user_read, user_write, user_remove
+            fs_read_bytes, fs_list, fs_exists, fs_realpath, which, win_query, desktop_query,
+            open_uri, open_link, launch, link_take, user_list, user_read, user_write, user_remove
         ])
         .run(tauri::generate_context!())
         .expect("error while running lwnchr");

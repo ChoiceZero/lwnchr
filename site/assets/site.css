@@ -81,6 +81,13 @@ pre code { background: none; border: 0; padding: 0; font-size: 1em; }
 .shot { margin: 56px auto 0; max-width: 1040px; border-radius: 14px; border: 1px solid var(--line2); background: var(--panel); padding: 6px; box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .7), 0 0 0 1px rgba(0, 0, 0, .4); }
 .shot img { border-radius: 9px; }
 
+.shots { margin-top: 40px; display: grid; grid-template-columns: 1fr 1fr; gap: 32px 24px; }
+.shots figure { margin: 0; }
+.shots figure:first-child { grid-column: 1 / -1; }
+.shots img { border: 1px solid var(--line2); border-radius: var(--radius); }
+.shots figcaption { margin-top: 12px; max-width: 60ch; color: var(--muted); font-size: 15px; }
+.shots strong { color: var(--text); font-weight: 600; }
+
 .stores { margin: 72px 0 0; padding: 22px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .stores p { margin: 0; text-align: center; color: var(--muted); font-size: 15px; }
 .stores strong { color: var(--text2); font-weight: 500; }
@@ -187,6 +194,7 @@ pre code { background: none; border: 0; padding: 0; font-size: 1em; }
   .top nav a.hide-sm { display: none; }
   .hero { padding-top: 56px; }
   .grid { grid-template-columns: 1fr; }
+  .shots { grid-template-columns: 1fr; }
   .foot .in { grid-template-columns: 1fr; }
   .doc h1 { font-size: 1.9rem; }
   .doc .cards { grid-template-columns: 1fr; }

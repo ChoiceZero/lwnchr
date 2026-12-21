@@ -30,8 +30,8 @@
 
 <div class="callout" role="note"><p><strong>Third-party plugins.</strong> Plugins, themes and language packs that don't ship with lwnchr are made by third parties. The lwnchr developers don't review, control or endorse them. They are not responsible for any damage, data loss, malware, security problem or legal issue that comes from installing or using them. lwnchr does not endorse piracy: don't use lwnchr or its plugins to get, run or share games or software you have no right to use. Install and use third-party plugins at your own risk.</p></div>
 
-<h2>Three kinds of plugin</h2>
-<div class="table"><table><thead><tr><th scope="col">Type</th><th scope="col">What it does</th><th scope="col">Built-in examples</th></tr></thead><tbody><tr><td><code>library</code></td><td>Finds installed games for <strong>Scan libraries</strong>, owned games for <strong>Not installed</strong>, and the playtime a platform recorded.</td><td>Steam, Epic Games, GOG, Heroic, Lutris, itch.io, Battle.net, Xbox</td></tr><tr><td><code>metadata</code></td><td>Artwork and details, the <strong>Explore</strong> charts and search, player counts and prices.</td><td>Steam Store, Epic Games Store, GOG catalog, CheapShark, SteamGridDB, IGDB, RAWG, Wikipedia</td></tr><tr><td><code>achievements</code></td><td>Achievements and trophies for a game.</td><td>Steam Web API, Epic Games, PlayStation Network, RetroAchievements, RPCS3, Xbox network</td></tr></tbody></table></div>
+<h2>Kinds of plugin</h2>
+<div class="table"><table><thead><tr><th scope="col">Type</th><th scope="col">What it does</th><th scope="col">Built-in examples</th></tr></thead><tbody><tr><td><code>library</code></td><td>Finds installed games for <strong>Scan libraries</strong>, owned games for <strong>Not installed</strong>, and the playtime a platform recorded.</td><td>Steam, Epic Games, GOG, Heroic, Lutris, itch.io, Battle.net, Xbox</td></tr><tr><td><code>metadata</code></td><td>Artwork and details, the <strong>Explore</strong> charts and search, player counts and prices.</td><td>Steam Store, Epic Games Store, GOG catalog, CheapShark, SteamGridDB, IGDB, RAWG, Wikipedia</td></tr><tr><td><code>achievements</code></td><td>Achievements and trophies for a game.</td><td>Steam Web API, Epic Games, PlayStation Network, RetroAchievements, RPCS3, Xbox network</td></tr><tr><td><code>apps</code></td><td>The apps installed on the computer, with categories and icons, for the <strong>Apps</strong> tab.</td><td>Installed apps</td></tr><tr><td><code>stats</code></td><td>The <strong>Statistics</strong> tab and the yearly Wrapped.</td><td>None: add <a href="https://choicezero.github.io/lwnchr-plugins/plugins/advanced-stats.html">Advanced statistics</a> from the gallery</td></tr><tr><td><code>database</code></td><td>The <strong>Database</strong> tab, and the facts shown with a game's description.</td><td>Steam data</td></tr></tbody></table></div>
 <p>Manage them in <strong>Settings → Plugins</strong>: turn them on or off, <strong>Configure</strong> them, <strong>Edit</strong> their code, or start a <strong>New plugin</strong>. Turn a metadata provider off and lwnchr stops contacting its service.</p>
 
 <h2>What a plugin can reach</h2>
@@ -40,8 +40,9 @@
   <li><code>fs</code>: read files and folders, except lwnchr's own data folder (your library and every plugin's saved keys) and the folder older Electron builds used.</li>
   <li><code>registry</code>: read the Windows registry.</li>
   <li><code>network</code>: fetch data from the host names it lists, and no others.</li>
+  <li><code>library</code>: read your games, playtime, sessions and owned games. Such a plugin must state a data usage policy, and doesn't install or run until you accept it.</li>
 </ul>
-<p>There is no permission to write files, run programs or reach lwnchr's own data.</p>
+<p>There is no permission to write files, run programs or read other plugins' settings and keys.</p>
 
 <h2 id="sandbox">The sandbox</h2>
 <ul>

@@ -25,11 +25,18 @@ const PAGE = {
     bugCopy: 'Copy report', bugCopied: 'Copied to the clipboard', bugOpen: 'Open on GitHub',
     bugPrivacy: 'Nothing is sent automatically. You review the issue on GitHub, and you need a GitHub account to submit it.',
     license: 'Licensed under GPL-3.0-or-later.', runSetup: 'Run setup again',
-    welcome: 'Welcome to lwnchr', welcomeText: 'Pick a language and an accent color. You can change both later in Settings.',
-    skip: 'Skip', addFirst: 'Add first shortcut', next: 'Next', back: 'Back', finish: 'Done', stepOf: 'Step {0} of {1}',
+    welcome: 'Welcome to lwnchr', welcomeText: 'Pick a language, a theme and an accent color. You can change them later in Settings.',
+    skip: 'Skip', addFirst: 'Add first shortcut', next: 'Next', back: 'Back', finish: 'Done',
     servicesTitle: 'Game services', servicesText: 'Game services find the games you installed and the ones you own. Turn on the ones you use. They read files on this computer and send nothing.',
     metaTitle: 'Metadata providers', metaText: 'Metadata providers fetch artwork, descriptions, prices and the store charts. Without one, new shortcuts get no artwork and Explore stays empty.',
     metaPrivacy: 'Each provider gets the names of your shortcuts and your store searches. Turn them all off to keep lwnchr offline.',
+    tourTitle: 'Find your way', tourText: 'Six things worth knowing before you start.',
+    tourLibrary: 'Library', tourLibraryText: 'Your games and shortcuts. Press <kbd>N</kbd> or drop a file on the window to add one, and <kbd>Enter</kbd> to start the selected one.',
+    tourApps: 'Apps', tourAppsText: 'The programs installed on this computer, by category or by your own tags.',
+    tourStore: 'Not installed and Explore', tourStoreText: 'Games you own but haven\'t installed, and what is popular in the stores right now.',
+    tourTags: 'Collections', tourTagsText: 'Type collection names while you edit a game. They show up in the sidebar and in <b>Group by</b>.',
+    tourPlugins: 'Themes and plugins', tourPluginsText: 'Themes change colors and layout. Plugins add stores and services. Get more of both in <b>Settings → Gallery</b>.',
+    tourKeys: 'Search', tourKeysText: 'Press <kbd>/</kbd> to search, the arrow keys to move and <kbd>Esc</kbd> to go back. <b>Help</b> lists every key.',
     readyTitle: 'All set', readyText: 'Scan your game services to import what you have, or add a game or app by hand. Everything here is also under Settings.',
     helpBody: `
       <h3>Getting started</h3>
@@ -47,6 +54,8 @@ const PAGE = {
         <dt><kbd>Enter</kbd></dt><dd>Launch it after a 3-second countdown</dd>
         <dt><kbd>N</kbd></dt><dd>New shortcut</dd>
         <dt><kbd>/</kbd> <kbd>Ctrl</kbd>+<kbd>F</kbd></dt><dd>Search. <kbd>Esc</kbd> clears it, <kbd>Enter</kbd> selects the first match.</dd>
+        <dt><kbd>F</kbd></dt><dd>Add the selected game to favorites, or remove it</dd>
+        <dt><kbd>B</kbd></dt><dd>Big screen, for a TV or handheld. Works with a controller, the arrow keys or the mouse.</dd>
         <dt><kbd>F11</kbd></dt><dd>Fullscreen</dd>
         <dt><kbd>Esc</kbd></dt><dd>Cancel a launch, close the panel or leave delete mode</dd>
       </dl>
@@ -84,13 +93,14 @@ const PAGE = {
       <dl class="kv">
         <dt>Steam</dt><dd>Artwork, descriptions, prices and player counts from the Steam Store and Steam Web API (Valve).</dd>
         <dt>CheapShark</dt><dd>Store prices and lowest recorded price.</dd>
+        <dt>SteamCMD API, SteamSpy</dt><dd>Depots, branches and owner estimates for Steam games, from the Steam data plugin. lwnchr isn't affiliated with SteamDB and requests nothing from it.</dd>
         <dt>GOG</dt><dd>Trending, bestselling and search results from the GOG catalog.</dd>
         <dt>Epic Games</dt><dd>This week's free games.</dd>
         <dt>Wikipedia</dt><dd>Descriptions under CC BY-SA 4.0. Images keep their own licenses; see each article.</dd>
         <dt>RetroAchievements, OpenXBL</dt><dd>Achievements, only when you turn on their plugins and enter your account details.</dd>
       </dl>
       <h3>Privacy</h3>
-      <p>lwnchr has no account, analytics or telemetry. Your library stays on this computer. To fetch data, lwnchr sends a shortcut's name, a Steam app id or your store search to the services above. Their privacy policies apply.</p>
+      <p>lwnchr has no account, analytics or telemetry. Your library stays on this computer. To fetch data, lwnchr sends a shortcut's name, a Steam app id or your store search to the services above. Their privacy policies apply. The update check asks GitHub which releases exist; turn it off in Settings. Statistics are only recorded, on this computer, if you add a statistics plugin and accept its data usage policy.</p>
       <h3>Open-source components</h3>
       <p>Built with Tauri (MIT or Apache-2.0) and Rust crates under their own open-source licenses. Pages are drawn by your system's web view: WebKitGTK on Linux, Microsoft Edge WebView2 on Windows, WKWebView on macOS.</p>`,
   },
@@ -106,11 +116,18 @@ const PAGE = {
     bugCopy: 'Copiar informe', bugCopied: 'Copiado al portapapeles', bugOpen: 'Abrir en GitHub',
     bugPrivacy: 'No se envía nada automáticamente. Revisas la incidencia en GitHub y necesitas una cuenta de GitHub para enviarla.',
     license: 'Con licencia GPL-3.0-or-later.', runSetup: 'Repetir configuración inicial',
-    welcome: 'Bienvenido a lwnchr', welcomeText: 'Elige un idioma y un color de acento. Puedes cambiar ambos más tarde en Ajustes.',
-    skip: 'Omitir', addFirst: 'Añadir primer acceso', next: 'Siguiente', back: 'Atrás', finish: 'Listo', stepOf: 'Paso {0} de {1}',
+    welcome: 'Bienvenido a lwnchr', welcomeText: 'Elige un idioma, un tema y un color de acento. Puedes cambiarlos más tarde en Ajustes.',
+    skip: 'Omitir', addFirst: 'Añadir primer acceso', next: 'Siguiente', back: 'Atrás', finish: 'Listo',
     servicesTitle: 'Servicios de juegos', servicesText: 'Los servicios de juegos encuentran los juegos que tienes instalados y los que posees. Activa los que uses. Leen archivos de este equipo y no envían nada.',
     metaTitle: 'Proveedores de metadatos', metaText: 'Los proveedores de metadatos obtienen imágenes, descripciones, precios y las listas de las tiendas. Sin ninguno, los accesos nuevos no tienen imagen y Explorar queda vacío.',
     metaPrivacy: 'Cada proveedor recibe los nombres de tus accesos y tus búsquedas en tiendas. Desactívalos todos para usar lwnchr sin conexión.',
+    tourTitle: 'Oriéntate', tourText: 'Seis cosas que conviene saber antes de empezar.',
+    tourLibrary: 'Biblioteca', tourLibraryText: 'Tus juegos y accesos. Pulsa <kbd>N</kbd> o suelta un archivo en la ventana para añadir uno, y <kbd>Enter</kbd> para iniciar el seleccionado.',
+    tourApps: 'Aplicaciones', tourAppsText: 'Los programas instalados en este equipo, por categoría o por tus propias etiquetas.',
+    tourStore: 'No instalados y Explorar', tourStoreText: 'Los juegos que tienes pero no has instalado, y lo más popular en las tiendas ahora mismo.',
+    tourTags: 'Colecciones', tourTagsText: 'Escribe nombres de colecciones al editar un juego. Aparecen en la barra lateral y en <b>Agrupar por</b>.',
+    tourPlugins: 'Temas y plugins', tourPluginsText: 'Los temas cambian los colores y la disposición. Los plugins añaden tiendas y servicios. Consigue más en <b>Ajustes → Galería</b>.',
+    tourKeys: 'Buscar', tourKeysText: 'Pulsa <kbd>/</kbd> para buscar, las flechas para moverte y <kbd>Esc</kbd> para volver. <b>Ayuda</b> muestra todas las teclas.',
     readyTitle: 'Todo listo', readyText: 'Escanea tus servicios de juegos para importar lo que tienes, o añade un juego o app a mano. Todo esto también está en Ajustes.',
     helpBody: `
       <h3>Primeros pasos</h3>
@@ -128,6 +145,8 @@ const PAGE = {
         <dt><kbd>Enter</kbd></dt><dd>Iniciarlo tras una cuenta atrás de 3 segundos</dd>
         <dt><kbd>N</kbd></dt><dd>Nuevo acceso</dd>
         <dt><kbd>/</kbd> <kbd>Ctrl</kbd>+<kbd>F</kbd></dt><dd>Buscar. <kbd>Esc</kbd> lo borra, <kbd>Enter</kbd> selecciona el primer resultado.</dd>
+        <dt><kbd>F</kbd></dt><dd>Añadir el juego seleccionado a favoritos, o quitarlo</dd>
+        <dt><kbd>B</kbd></dt><dd>Pantalla grande, para la tele o una consola portátil. Funciona con mando, flechas o ratón.</dd>
         <dt><kbd>F11</kbd></dt><dd>Pantalla completa</dd>
         <dt><kbd>Esc</kbd></dt><dd>Cancelar un inicio, cerrar el panel o salir del modo borrar</dd>
       </dl>
@@ -165,13 +184,14 @@ const PAGE = {
       <dl class="kv">
         <dt>Steam</dt><dd>Imágenes, descripciones, precios y jugadores de la Steam Store y la Steam Web API (Valve).</dd>
         <dt>CheapShark</dt><dd>Precios por tienda y mínimo histórico.</dd>
+        <dt>SteamCMD API, SteamSpy</dt><dd>Depots, ramas y estimaciones de propietarios de juegos de Steam, del plugin Steam data. lwnchr no está afiliado a SteamDB ni le pide nada.</dd>
         <dt>GOG</dt><dd>Tendencias, más vendidos y resultados de búsqueda del catálogo de GOG.</dd>
         <dt>Epic Games</dt><dd>Los juegos gratis de la semana.</dd>
         <dt>Wikipedia</dt><dd>Descripciones bajo CC BY-SA 4.0. Las imágenes mantienen su propia licencia; consulta cada artículo.</dd>
         <dt>RetroAchievements, OpenXBL</dt><dd>Logros, solo si activas sus plugins e introduces los datos de tu cuenta.</dd>
       </dl>
       <h3>Privacidad</h3>
-      <p>lwnchr no tiene cuentas, analíticas ni telemetría. Tu biblioteca se queda en este equipo. Para obtener datos, lwnchr envía el nombre del acceso, el id de Steam o tu búsqueda en la tienda a los servicios anteriores. Se aplican sus políticas de privacidad.</p>
+      <p>lwnchr no tiene cuentas, analíticas ni telemetría. Tu biblioteca se queda en este equipo. Para obtener datos, lwnchr envía el nombre del acceso, el id de Steam o tu búsqueda en la tienda a los servicios anteriores. Se aplican sus políticas de privacidad. La comprobación de actualizaciones pregunta a GitHub qué versiones hay; puedes desactivarla en Ajustes. Solo se registran estadísticas, en este equipo, si añades un plugin de estadísticas y aceptas su política de uso de datos.</p>
       <h3>Componentes de código abierto</h3>
       <p>Hecho con Tauri (MIT o Apache-2.0) y crates de Rust bajo sus propias licencias de código abierto. Las páginas las dibuja la vista web del sistema: WebKitGTK en Linux, Microsoft Edge WebView2 en Windows, WKWebView en macOS.</p>`,
   },
@@ -216,37 +236,47 @@ function legalPage() {
     .replace('{gpl}', link('https://www.gnu.org/licenses/gpl-3.0.html', 'GNU GPL v3'))}</div>`;
 }
 
-// First-run setup, in steps: look, game services, metadata providers, then a first shortcut.
-const SETUP_STEPS = ['welcome', 'servicesTitle', 'metaTitle', 'readyTitle'];
+// First-run setup, in steps: look, game services, metadata providers, a tour, then a first shortcut.
+// It floats over the app; see renderOverlay in app.js.
+const SETUP_STEPS = ['welcome', 'servicesTitle', 'metaTitle', 'tourTitle', 'readyTitle'];
+const TOUR = [['gamepad', 'tourLibrary'], ['grid', 'tourApps'], ['store', 'tourStore'], ['tag', 'tourTags'], ['plugins', 'tourPlugins'], ['search', 'tourKeys']];
 function setupPage() {
   const step = Math.min(S.setupStep || 0, SETUP_STEPS.length - 1), last = step === SETUP_STEPS.length - 1;
   const warn = key => `<p class="note warn">${svg('warn')}<span>${esc(t(key))}</span></p>`;
   const body = [
     () => `<p class="desc">${esc(pt('welcomeText'))}</p>
-      <div class="form" style="margin-top:16px">
+      <div class="form setup-form">
         <label for="s-lang">${t('language')}</label>
         <select class="input" id="s-lang">${languages().map(l =>
           `<option value="${esc(l.id)}" ${l.id === S.settings.lang ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select>
+      </div>
+      <h3>${esc(t('theme'))}</h3>${Ext.themePicks()}
+      <div class="form setup-form">
         <label>${t('accent')}</label>
         <div class="field swatches">${ACCENTS.map(c =>
           `<button class="swatch ${c === S.settings.accent ? 'on' : ''}" data-act="swatch" data-color="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div>
       </div>`,
     () => `<p class="desc">${esc(pt('servicesText'))}</p>${Ext.hasServices() ? '' : warn('noServices')}<div class="setup-list">${Ext.setupList('library')}</div>`,
-    () => `<p class="desc">${esc(pt('metaText'))}</p>${Ext.hasProvider('details') || Ext.hasProvider('trending') ? '' : warn('noMeta')}<div class="setup-list">${Ext.setupList('metadata')}</div>
-      <p class="note">${esc(pt('metaPrivacy'))}</p>`,
+    () => `<p class="desc">${esc(pt('metaText'))}</p><p class="note">${esc(pt('metaPrivacy'))}</p>${Ext.hasProvider('details') || Ext.hasProvider('trending') ? '' : warn('noMeta')}<div class="setup-list">${Ext.setupList('metadata')}</div>`,
+    () => `<p class="desc">${esc(pt('tourText'))}</p>
+      <div class="tour">${TOUR.map(([icon, k]) => `<div>${svg(icon)}<h3>${esc(pt(k))}</h3><p>${pt(`${k}Text`)}</p></div>`).join('')}</div>`,
     () => `<p class="desc">${esc(pt('readyText'))}</p>
-      <div class="field" style="margin-top:12px"><button class="btn" data-act="libraries">${svg('refresh')}${esc(t('scanLibs'))}</button>
+      <div class="field setup-start"><button class="btn primary" data-act="libraries">${svg('refresh')}${esc(t('scanLibs'))}</button>
         <button class="btn" data-act="setup-add">${svg('new')}${esc(pt('addFirst'))}</button></div>`,
   ][step]();
-  return `<div class="card page">
-    <div class="about-head"><img src="assets/icon.svg" alt="" width="40" height="40"><div><h2>${esc(pt(SETUP_STEPS[step]))}</h2>
-      <span class="note">${esc(pt('stepOf').replace('{0}', step + 1).replace('{1}', SETUP_STEPS.length))}</span></div></div>
-    ${body}
-    <div class="actions setup-acts">
-      ${last ? '' : `<button class="btn" data-act="setup-done" style="margin-right:auto">${esc(pt('skip'))}</button>`}
-      ${step ? `<button class="btn" data-act="setup-step" data-step="${step - 1}">${esc(pt('back'))}</button>` : ''}
-      ${last ? `<button class="btn primary" data-act="setup-done">${esc(pt('finish'))}</button>`
-      : `<button class="btn primary" data-act="setup-step" data-step="${step + 1}">${esc(pt('next'))}</button>`}
+  const goTo = i => `data-act="setup-step" data-step="${i}"`;
+  return `<div class="island" role="dialog" aria-modal="true" aria-labelledby="ov-title" tabindex="-1">
+    <nav class="island-nav" aria-label="${esc(pt('setup'))}"><img src="assets/icon.svg" alt="" width="36" height="36">
+      <ol>${SETUP_STEPS.map((k, i) => `<li><button class="${i === step ? 'on' : i < step ? 'done' : ''}" ${goTo(i)} ${i === step ? 'aria-current="step"' : ''}><span>${i + 1}</span>${esc(pt(k))}</button></li>`).join('')}</ol></nav>
+    <div class="island-main">
+      <h2 id="ov-title">${esc(pt(SETUP_STEPS[step]))}</h2>
+      <div class="island-body page">${body}</div>
+      <div class="island-acts">
+        ${last ? '' : `<button class="btn" data-act="setup-done" style="margin-right:auto">${esc(pt('skip'))}</button>`}
+        ${step ? `<button class="btn" ${goTo(step - 1)}>${esc(pt('back'))}</button>` : ''}
+        ${last ? `<button class="btn" data-act="setup-done">${esc(pt('finish'))}</button>`
+      : `<button class="btn primary" ${goTo(step + 1)}>${esc(pt('next'))}</button>`}
+      </div>
     </div>
   </div>`;
 }

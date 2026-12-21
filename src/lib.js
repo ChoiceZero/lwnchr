@@ -72,18 +72,98 @@ function parseTags(text) {
   return String(text ?? '').split(',').map(s => s.trim()).filter(s => s && !seen.has(fold(s)) && seen.add(fold(s)));
 }
 
-// Split a list into labelled groups. by: 'platform' | 'tag' | anything else (one group).
+// Split a list into labelled groups. by: 'platform' | 'category' | 'tag' | anything else (one group).
 // A game with several tags appears under each; untagged games go under ''.
 function groupGames(list, by) {
-  if (by !== 'platform' && by !== 'tag') return [{ key: null, games: list }];
+  if (by !== 'platform' && by !== 'tag' && by !== 'category') return [{ key: null, games: list }];
   const groups = new Map();
   for (const g of list) {
-    const keys = by === 'platform' ? [platformOf(g) || 'local'] : (g.tags?.length ? g.tags : ['']);
+    const keys = by === 'platform' ? [platformOf(g) || 'local'] : by === 'category' ? [g.category || ''] : (g.tags?.length ? g.tags : ['']);
     for (const k of keys) (groups.get(k) || groups.set(k, []).get(k)).push(g);
   }
   return [...groups].map(([key, games]) => ({ key, games }))
     .sort((a, b) => (a.key === '') - (b.key === '') || fold(a.key).localeCompare(fold(b.key)));
 }
+
+/* ---------- installed apps (the Apps tab) ---------- */
+// String escapes of the Desktop Entry spec: \s \n \t \r \\.
+const unescapeDesktop = s => s.replace(/\\([sntr\\])/g, (_, c) => ({ s: ' ', n: '\n', t: '\t', r: '\r', '\\': '\\' })[c]);
+
+// The [Desktop Entry] group of a .desktop file: { name, exec, icon, categories }, or null when the menu
+// doesn't show it (not an application, NoDisplay, Hidden) or it needs a terminal.
+// lang ('pt-BR') picks Name[pt_BR], then Name[pt], then Name.
+function parseDesktopEntry(text, lang = 'en') {
+  const e = {};
+  let inEntry = false;
+  for (const line of String(text ?? '').split(/\r?\n/)) {
+    if (/^\s*\[/.test(line)) { inEntry = line.trim() === '[Desktop Entry]'; continue; }
+    const m = inEntry && line.match(/^([\w-]+(?:\[[^\]]+\])?)\s*=\s*(.*)$/);
+    if (m && !(m[1] in e)) e[m[1]] = m[2].trim();
+  }
+  const loc = String(lang || 'en').replace('-', '_');
+  const name = e[`Name[${loc}]`] || e[`Name[${loc.split('_')[0]}]`] || e.Name;
+  if (e.Type !== 'Application' || !name || !e.Exec || [e.NoDisplay, e.Hidden, e.Terminal].includes('true')) return null;
+  return { name: unescapeDesktop(name), exec: unescapeDesktop(e.Exec), icon: e.Icon || '', categories: (e.Categories || '').split(';').filter(Boolean) };
+}
+
+// Exec= as argv, split the way GLib's launcher does: "double quotes" with \" \\ \$ \` escapes, 'single quotes',
+// backslash escapes, adjacent parts joined. Field codes (%f, %U, %i…) are dropped, %% is kept as %.
+function desktopExec(exec) {
+  const out = [];
+  let cur = null, quoted = false;
+  const end = () => { if (cur !== null && (cur || quoted)) out.push(cur); cur = null; quoted = false; };
+  for (const [, dq, sq, bs, ws, bare] of String(exec ?? '').matchAll(/"((?:[^"\\]|\\.)*)"|'([^']*)'|\\(.)|(\s+)|([^\s"'\\]+)/g)) {
+    if (ws !== undefined) { end(); continue; }
+    if (bare === undefined) quoted = true;
+    cur = (cur ?? '') + (dq !== undefined ? dq.replace(/\\(.)/g, '$1') : sq ?? bs ?? bare.replace(/%([%fFuUdDnNickvm])/g, (_, c) => c === '%' ? '%' : ''));
+  }
+  end();
+  return out;
+}
+
+// The menu's main categories (freedesktop.org). An app goes under the first one it lists, or Other.
+const APP_CATS = ['AudioVideo', 'Development', 'Education', 'Game', 'Graphics', 'Network', 'Office', 'Science', 'Settings', 'System', 'Utility'];
+const appCategory = cats => (cats || []).map(c => c === 'Audio' || c === 'Video' ? 'AudioVideo' : c).find(c => APP_CATS.includes(c)) || 'Other';
+// One value from an INI-style file (kdeglobals, settings.ini, lxqt.conf): key in [section], or ''. KDE's [$e] suffix is allowed.
+function iniValue(text, section, key) {
+  let inSec = false;
+  for (const line of String(text ?? '').split(/\r?\n/)) {
+    const h = /^\s*\[(.+)\]\s*$/.exec(line);
+    if (h) { inSec = h[1] === section; continue; }
+    const m = inSec && /^\s*([^=\[]+?)(\[\$\w+\])?\s*=\s*(.*?)\s*$/.exec(line);
+    if (m && m[1] === key) return m[3].replace(/^"(.*)"$/, '$1');
+  }
+  return '';
+}
+
+// A freedesktop icon theme's index.theme: { inherits, dirs } where dirs are its application icon folders, best first:
+// scalable, then the sizes nearest 64 px, then those under 48 px (larger first). Symbolic (one-color) folders are left out.
+function parseIconTheme(text) {
+  const sec = {};
+  let cur = null;
+  for (const line of String(text ?? '').split(/\r?\n/)) {
+    const h = /^\s*\[(.+)\]\s*$/.exec(line);
+    if (h) { cur = sec[h[1]] ??= {}; continue; }
+    const m = cur && /^\s*([\w-]+)\s*=\s*(.*?)\s*$/.exec(line);
+    if (m) cur[m[1]] = m[2];
+  }
+  const head = sec['Icon Theme'] || {}, list = v => String(v || '').split(',').map(x => x.trim()).filter(Boolean);
+  const rank = d => d.scalable ? -1 : d.size >= 48 ? Math.abs(d.size - 64) : 1000 - d.size;
+  const dirs = [...new Set([...list(head.Directories), ...list(head.ScaledDirectories)])].map(path => {
+    const d = sec[path] || {};
+    return { path, size: (+d.Size || 0) * (+d.Scale || 1), scalable: d.Type === 'Scalable', context: d.Context || '' };
+  }).filter(d => !/symbolic/i.test(d.path) && (!d.context || d.context === 'Applications' || d.context === 'Apps'));
+  return { inherits: list(head.Inherits), dirs: dirs.sort((a, b) => rank(a) - rank(b)) };
+}
+
+// macOS LSApplicationCategoryType (public.app-category.<name>) mapped onto the same categories.
+const MAC_CATS = { 'developer-tools': 'Development', 'graphics-design': 'Graphics', photography: 'Graphics', music: 'AudioVideo', video: 'AudioVideo',
+  entertainment: 'AudioVideo', education: 'Education', productivity: 'Office', business: 'Office', finance: 'Office', utilities: 'Utility',
+  'social-networking': 'Network', news: 'Network', medical: 'Science', reference: 'Education' };
+const macCategory = plist => {
+  const c = (/<key>LSApplicationCategoryType<\/key>\s*<string>public\.app-category\.([\w-]+)<\/string>/.exec(String(plist ?? '')) || [])[1];
+  return !c ? 'Other' : /games$/.test(c) ? 'Game' : MAC_CATS[c] || 'Other';
+};
 
 // Small Markdown subset for CHANGELOG.md: #/##/### headings, - lists, paragraphs, **bold**, `code`,
 // and [text](https://…) links. Input is escaped first, so it can't inject HTML.
@@ -169,6 +249,14 @@ function fitEncoded(text, max) {
   return s;
 }
 
+// An install link: lwnchr://install?kind=theme&id=moss&gallery=https://github.com/you/your-gallery
+// Without a gallery it means the default one. null: not a link lwnchr understands.
+function parseInstallLink(url) {
+  const m = /^lwnchr:\/\/install\/?\?([^#]*)/i.exec(String(url ?? ''));
+  const q = new URLSearchParams(m?.[1]), kind = q.get('kind'), id = q.get('id') || '';
+  return ['plugin', 'theme', 'lang'].includes(kind) && /^[A-Za-z0-9-]{1,41}$/.test(id) ? { kind, id, gallery: q.get('gallery') || '' } : null;
+}
+
 // A gallery link to the base URL its files are fetched from: a GitHub repo (optionally /tree/<branch>) maps to its raw
 // files; any other https:// folder or gallery.json link is used as is. Anything else is null.
 function galleryBase(url) {
@@ -179,13 +267,34 @@ function galleryBase(url) {
   return null;
 }
 
-// Is version a newer than b? Compares dotted numbers; a pre-release suffix sorts before the release.
+// Is version a newer than b? Compares dotted numbers; a pre-release suffix sorts before the release, and two suffixes
+// compare part by part (beta.2 < beta.10 < nightly.20261221).
 function isNewer(a, b) {
-  const parse = v => String(v ?? '0').split('-');
+  const parse = v => { const [m, ...p] = String(v ?? '0').split('-'); return [m, p.join('-')]; };
   const [ma, pa] = parse(a), [mb, pb] = parse(b);
   const na = ma.split('.').map(n => +n || 0), nb = mb.split('.').map(n => +n || 0);
   for (let i = 0; i < Math.max(na.length, nb.length); i++) if ((na[i] || 0) !== (nb[i] || 0)) return (na[i] || 0) > (nb[i] || 0);
-  return !pa && !!pb;
+  if (!pa || !pb) return !pa && !!pb;
+  const sa = pa.split('.'), sb = pb.split('.');
+  for (let i = 0; i < Math.max(sa.length, sb.length); i++) {
+    const x = sa[i] ?? '', y = sb[i] ?? '';
+    if (x !== y) return /^\d+$/.test(x) && /^\d+$/.test(y) ? +x > +y : x > y;
+  }
+  return false;
+}
+
+// The newest GitHub release on an update channel that is newer than the running version: { version, url } or null.
+// 'stable' only looks at full releases; 'nightly' takes any. The rolling nightly release has the tag "nightly", so its
+// version is in its name ("lwnchr 1.0.1-nightly.202612210300").
+function pickUpdate(releases, channel, current) {
+  let best = null;
+  for (const r of Array.isArray(releases) ? releases : []) {
+    if (!r || r.draft || (r.prerelease && channel !== 'nightly')) continue;
+    const version = `${r.tag_name} ${r.name}`.match(/\d+\.\d+\.\d+(-[\w.]+)?/)?.[0];
+    if (!version || !/^https:\/\/github\.com\//.test(r.html_url || '')) continue;
+    if (isNewer(version, best?.version ?? current)) best = { version, url: r.html_url };
+  }
+  return best;
 }
 
 // Steam's binary KeyValues (appcache/stats/*.bin): a type byte, a null-terminated key, then the value. 8 or 11 ends a map.
@@ -315,6 +424,65 @@ function safeHtml(text) {
   });
 }
 
+/* ---------- favorites ---------- */
+// g.favorite is the user's own choice (true or false); without one, the game follows its platform (g.platFavorite).
+const isFavorite = g => g.favorite ?? !!g.platFavorite;
+function toggleFavorite(g) {
+  const on = !isFavorite(g);
+  // A choice that matches the platform again goes back to following it.
+  if (on === !!g.platFavorite) delete g.favorite; else g.favorite = on;
+  return on;
+}
+// Marks what each platform calls a favorite, from the library plugins' scan results. A game no scan listed keeps its mark
+// (its plugin may be off). Returns whether anything changed.
+function syncFavorites(games, found) {
+  const key = x => { const id = steamIdFromPath(x.path); return id ? `steam:${id}` : x.path; };
+  const fav = new Map(found.map(x => [key(x), !!x.favorite]));
+  let changed = false;
+  for (const g of games) {
+    const on = fav.get(key(g));
+    if (on === undefined || on === !!g.platFavorite) continue;
+    if (on) g.platFavorite = true; else delete g.platFavorite;
+    changed = true;
+  }
+  return changed;
+}
+
+/* ---------- big screen ---------- */
+// The index of the rect to move to from `from` in a direction, or -1. Left and right stay on the row; up and down go to
+// the nearest row and there to the closest one across.
+function nearest(from, rects, dir) {
+  const vertical = dir === 'up' || dir === 'down', sign = dir === 'down' || dir === 'right' ? 1 : -1;
+  const mid = r => ({ x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 }), f = mid(from);
+  let best = -1, gap = Infinity, off = Infinity;
+  rects.forEach((r, i) => {
+    const m = mid(r), ahead = (vertical ? m.y - f.y : m.x - f.x) * sign, across = Math.abs(vertical ? m.x - f.x : m.y - f.y);
+    if (ahead < 2) return;
+    if (vertical ? Math.min(r.bottom, from.bottom) - Math.max(r.top, from.top) > 1 : r.bottom <= from.top || r.top >= from.bottom) return;
+    // Centers within 24px of each other count as one row.
+    if (ahead < gap - (vertical ? 24 : 0) || (ahead < gap + (vertical ? 24 : 0) && across < off)) { best = i; gap = ahead; off = across; }
+  });
+  return best;
+}
+
+// Buttons of the standard gamepad mapping. Directions repeat while held; buttons fire once.
+const PAD = { 0: 'ok', 1: 'back', 2: 'play', 3: 'fav', 4: 'prev', 5: 'next', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
+// One poll of a gamepad: { press, held }. held (what is down, and when each fires again) goes into the next poll.
+function padPress(held, pad, now) {
+  const down = new Set(Object.keys(PAD).filter(i => pad.buttons[i]?.pressed).map(i => PAD[i]));
+  const [x = 0, y = 0] = pad.axes || [];
+  // The stick's stronger axis wins, so a diagonal push moves one way.
+  if (Math.max(Math.abs(x), Math.abs(y)) > .55) down.add(Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up'));
+  const press = [], next = {};
+  for (const k of down) {
+    const repeats = ['up', 'down', 'left', 'right'].includes(k);
+    if (!(k in held)) { press.push(k); next[k] = repeats ? now + 420 : Infinity; }
+    else if (now >= held[k]) { press.push(k); next[k] = now + 110; }
+    else next[k] = held[k];
+  }
+  return { press, held: next };
+}
+
 const LAYOUT = { sidebar: ['left', 'right', 'hidden'], panel: ['right', 'left', 'bottom'], toolbar: ['top', 'bottom'], density: ['comfortable', 'compact'] };
 // Raw theme CSS may not load anything from the network: escapes (u\\72l) are dropped so url() can't hide,
 // then @import rules, url() (except data: URIs) and quoted URLs (image-set("https://…")) go.
@@ -323,6 +491,31 @@ const themeCss = css => css.slice(0, 100000).replace(/\\/g, '').replace(/@import
   .replace(/(["'])\s*(?:[a-z][a-z0-9+.-]*:)?\/\/[^"']*\1/g, '""');
 // Theme values: no escapes (they can spell url), and no function that loads a resource.
 const cssSafe = v => typeof v === 'string' && v.length < 300 && !/[;{}<>\\]|(?:url|image-set|image|src|element|cross-fade)\s*\(|expression|@import/i.test(v);
+
+// A picture a theme brings along: a gradient, or an image inside the file (data: URL). Nothing is fetched. '' if it isn't one.
+const themeImage = v => typeof v !== 'string' ? ''
+  : /^data:image\/(?:png|jpeg|webp|avif|gif|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(v) && v.length < 4e6 ? `url("${v}")`
+  : v.length < 2000 && /^(?:repeating-)?(?:linear|radial|conic)-gradient\(/i.test(v) && v.split(/,(?![^(]*\))/).every(x => cssSafe(x)) ? v : '';
+const ranged = (v, min, max, unit = '') => Number.isFinite(+v) && v !== '' && v !== null && v !== undefined ? `${Math.min(max, Math.max(min, +v))}${unit}` : null;
+// Settings a wallpaper takes: [name, CSS variable, min, max, unit, default].
+const WALLPAPER = [['dim', '--wp-dim', 0, 90, '%', 40], ['blur', '--wp-blur', 0, 60, 'px', 0], ['panels', '--glass', 30, 100, '%', 78]];
+// { image, vars } for a wallpaper (theme or settings), or null without a picture. image is a CSS image.
+function wallpaper(w, image = themeImage(w?.image)) {
+  return image ? { image, vars: Object.fromEntries(WALLPAPER.map(([k, name, min, max, unit, def]) => [name, ranged(w?.[k], min, max, unit) ?? def + unit])) } : null;
+}
+const BIG = { background: ['game', 'wallpaper', 'plain'], tiles: ['wide', 'square'] };
+// The theme's "bigScreen": colors, tile and text size for big screen only, and what is behind the games.
+function bigStyle(b) {
+  const t = b && typeof b === 'object' ? b : {};
+  const vars = {};
+  for (const [k, v] of Object.entries(t.colors || {})) if (/^[a-z][a-z0-9-]{0,40}$/.test(k) && cssSafe(v)) vars[`--${k}`] = v;
+  const set = (k, v) => { if (v) vars[k] = v; };
+  // Pixels on a 1080p screen; the page scales them to the screen's height.
+  set('--big-tile', ranged(t.tileSize, 160, 600));
+  set('--big-font', ranged(t.fontSize, 16, 40));
+  set('--radius', ranged(t.radius, 0, 40, 'px'));
+  return { vars, attrs: Object.fromEntries(Object.entries(BIG).map(([k, ok]) => [k, ok.includes(t[k]) ? t[k] : ok[0]])), wallpaper: wallpaper(t.wallpaper) };
+}
 
 // A theme JSON to what the page applies: CSS variables, layout attributes and the main grid.
 // Unknown or unsafe values fall back to the defaults, so a broken theme can't hide the panel or toolbar.
@@ -355,7 +548,7 @@ function themeStyle(theme) {
     areas = `"${order.join(' ')}"`;
     columns = order.map(a => a === 'col' ? 'minmax(0, 1fr)' : a === 'side' ? 'var(--side-w)' : 'var(--panel-w)').join(' ');
   }
-  return { vars, attrs, grid: { areas, columns, rows }, scheme: t.scheme === 'light' ? 'light' : 'dark', css: typeof t.css === 'string' ? themeCss(t.css) : '' };
+  return { vars, attrs, grid: { areas, columns, rows }, wallpaper: wallpaper(t.wallpaper), big: bigStyle(t.bigScreen), scheme: t.scheme === 'light' ? 'light' : 'dark', css: typeof t.css === 'string' ? themeCss(t.css) : '' };
 }
 
 function fmtDuration(ms) {
@@ -544,7 +737,7 @@ function sqliteRows(bytes, table) {
 
 // Store regions for prices, with the currency the stores charge there.
 const STORE_REGIONS = { us: 'USD', ca: 'CAD', gb: 'GBP', de: 'EUR', fr: 'EUR', es: 'EUR', it: 'EUR', nl: 'EUR', pt: 'EUR', ie: 'EUR', pl: 'PLN', no: 'NOK', ch: 'CHF', br: 'BRL', mx: 'MXN', au: 'AUD', nz: 'NZD', jp: 'JPY', kr: 'KRW', in: 'INR' };
-const TYPE_HOOKS = { library: ['scan', 'owned', 'achievements', 'playtime'], achievements: ['achievements'], metadata: ['details', 'trending', 'search', 'items', 'live'] };
+const TYPE_HOOKS = { library: ['scan', 'owned', 'achievements', 'playtime'], achievements: ['achievements'], apps: ['apps'], stats: ['stats'], database: ['charts', 'search', 'summary', 'info'], metadata: ['details', 'trending', 'search', 'items', 'live'] };
 const SETTING_TYPES = ['text', 'bool', 'select'];
 // Problems a plugin will hit, from its manifest and code: [{ level: 'error' | 'warning', key, args }]. key is a message id
 // the page translates. hooks (what the plugin registered, from a test run) enables the hook checks.
@@ -556,7 +749,7 @@ function pluginIssues(m, code, { appVersion, platform, hooks } = {}) {
   if (src.length > 1 << 20) add('error', 'tooBig');
   if (!/\blwnchr\s*\.\s*register\s*\(/.test(src)) add('error', 'noRegister');
   // Access the code uses but did not ask for (the sandbox refuses it), and access it asked for but never uses.
-  const uses = { fs: /\bctx\.fs\b/.test(src), registry: /\bctx\.(reg|windows)\b/.test(src), network: /\bctx\.fetch(JSON)?\b/.test(src) };
+  const uses = { fs: /\bctx\.(fs|desktop|icons)\b/.test(src), registry: /\bctx\.(reg|windows)\b/.test(src), network: /\bctx\.fetch(JSON)?\b/.test(src), library: /\bctx\.library\b/.test(src) };
   for (const [perm, used] of Object.entries(uses)) {
     if (used && !perms.includes(perm)) add('error', 'needsPerm', perm);
     if (!used && perms.includes(perm)) add('warning', 'unusedPerm', perm);
@@ -748,6 +941,52 @@ function readBackup(text) {
 // The ids of the plugins, themes or language packs a backup's files hold ('steam' for plugins/steam/main.js).
 const backupIds = (files, kind) => [...new Set(Object.keys(files?.[kind] || {}).map(p => kind === 'plugins' ? p.split('/')[0] : p.replace(/\.json$/, '')))];
 
+// Blocks of facts from a plugin, as plain text and numbers in the shapes lwnchr draws (blockHtml in stats.js).
+// Block: { type, title, text, items }, with items { label, value, text, id, platform }. "links" items have a url instead,
+// and a "table" has columns and rows of text.
+const BLOCKS = ['tiles', 'bars', 'columns', 'games', 'text', 'table', 'links'];
+const blockText = (v, n = 300) => typeof v === 'string' || Number.isFinite(v) ? String(v).slice(0, n) : '';
+const objects = (v, n, f) => (Array.isArray(v) ? v : []).slice(0, n).filter(x => x && typeof x === 'object').map(f).filter(Boolean);
+const texts = (v, n) => (Array.isArray(v) ? v : []).slice(0, n).map(x => blockText(x));
+const cleanBlocks = v => objects(v, 30, b => {
+  const base = { type: b.type, title: blockText(b.title), text: blockText(b.text, 2000), items: [] };
+  if (b.type === 'text') return base.text && base;
+  if (b.type === 'table') {
+    const rows = (Array.isArray(b.rows) ? b.rows : []).slice(0, 400).map(r => texts(r, 8)).filter(r => r.some(Boolean));
+    return rows.length > 0 && { ...base, columns: texts(b.columns, 8), rows };
+  }
+  if (!BLOCKS.includes(b.type)) return null;
+  base.items = b.type === 'links' ? objects(b.items, 100, i => blockText(i.label) && https(i.url) && { label: blockText(i.label), text: blockText(i.text), url: https(i.url) })
+    : objects(b.items, 400, i => ({ label: blockText(i.label), value: b.type === 'tiles' ? blockText(i.value, 60) : Math.max(0, +i.value || 0), text: blockText(i.text), id: blockText(i.id, 100), platform: blockText(i.platform, 40) }));
+  return base.items.length > 0 && base;
+});
+const cleanPages = (v, n) => objects(v, n, p => blockText(p.title) && { id: blockText(p.id, 40), title: blockText(p.title, 60), blocks: cleanBlocks(p.blocks) });
+
+// What a stats plugin returned: { pages, wrapped }. Page: { id, title, blocks }.
+// Wrapped: { year, title, slides }. Slide: a title, a big value, text, a background game and any blocks.
+const cleanStats = r => ({
+  pages: cleanPages(r?.pages, 8),
+  wrapped: objects(r?.wrapped, 20, w => {
+    const slides = objects(w.slides, 20, s => ({ title: blockText(s.title), value: blockText(s.value, 80), text: blockText(s.text, 600), game: blockText(s.game, 100), blocks: cleanBlocks(s.blocks) }));
+    return Number.isInteger(w.year) && slides.length && { year: w.year, title: blockText(w.title) || String(w.year), slides };
+  }).sort((a, b) => b.year - a.year),
+});
+
+// What a database plugin's hook returned (database.js), or null when it has nothing.
+// charts: { charts: [{ id, title }], chart, note, columns, items }. search: { columns, items }. summary: { id, blocks }.
+// info: { id, name, image, description, links: [{ label, url }], pages }. A list item: { id, name, image, adult, cells }.
+function cleanDb(hook, r) {
+  if (!r || typeof r !== 'object') return null;
+  const id = blockText(r.id, 200), name = blockText(r.name, 200);
+  if (hook === 'summary') { const blocks = cleanBlocks(r.blocks); return blocks.length ? { id, blocks } : null; }
+  if (hook === 'info') {
+    return !name ? null : { id, name, image: https(r.image) || '', description: blockText(r.description, 2000), pages: cleanPages(r.pages, 12),
+      links: objects(r.links, 6, l => blockText(l.label) && https(l.url) && { label: blockText(l.label, 60), url: https(l.url) }) };
+  }
+  const items = objects(r.items, 200, i => blockText(i.id) && blockText(i.name) && { id: blockText(i.id, 200), name: blockText(i.name, 200), image: https(i.image) || '', adult: i.adult === true, cells: texts(i.cells, 4) });
+  return { charts: objects(r.charts, 12, c => blockText(c.id) && blockText(c.title) && { id: blockText(c.id, 40), title: blockText(c.title, 60) }), chart: blockText(r.chart, 40), note: blockText(r.note), columns: texts(r.columns, 4), items };
+}
+
 // The library after an import: { games, settings, added }.
 // replace: the backup's games and settings; secret values the backup left out keep this computer's values.
 // merge: everything here stays; games from the backup that aren't here (by id or path) are added, and so are plugin
@@ -767,5 +1006,5 @@ function applyBackup(cur, b, mode, secretKeys) {
   return { games: [...cur.games, ...clone(add)], settings, added: add.length };
 }
 
-const LW = { applyEdits, updateKeepsKeys, revertEdits, anySignal, pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, isNewer, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
+const LW = { isFavorite, toggleFavorite, syncFavorites, nearest, padPress, wallpaper, WALLPAPER, applyEdits, updateKeepsKeys, revertEdits, anySignal, pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, parseInstallLink, isNewer, pickUpdate, cleanStats, cleanDb, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, parseDesktopEntry, desktopExec, appCategory, macCategory, APP_CATS, iniValue, parseIconTheme, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
 if (typeof module === 'object') module.exports = LW;

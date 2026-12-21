@@ -33,7 +33,20 @@
 <p>Open <strong>Settings → Gallery</strong>. The <a href="https://github.com/ChoiceZero/lwnchr-plugins">default gallery</a> is listed out of the box. To add another, paste a GitHub repository link, or an <code>https://</code> link to a web folder with a <code>gallery.json</code>.</p>
 <p>The built-in plugins, themes and languages also live in the default gallery. Installing one from there only matters when the gallery has a newer version.</p>
 
+<h2 id="install-links">Install links</h2>
+<p>The <a href="https://choicezero.github.io/lwnchr-plugins/">gallery site</a> shows the plugins and themes of the default gallery. <strong>Add to lwnchr</strong> opens lwnchr with a link like this one:</p>
+<pre><code>lwnchr://install?kind=theme&amp;id=moss</code></pre>
+<p>lwnchr shows what the link installs, where it comes from and the access it asks for. It installs nothing until you confirm.</p>
+<p>Links work for any gallery. Add its address, URL-encoded, as <code>gallery</code>:</p>
+<pre><code>lwnchr://install?kind=plugin&amp;id=my-launcher&amp;gallery=https%3A%2F%2Fgithub.com%2Fyou%2Fyour-gallery</code></pre>
+<ul>
+  <li><code>kind</code> is <code>plugin</code>, <code>theme</code> or <code>lang</code>, and <code>id</code> is the entry's <code>id</code> in <code>gallery.json</code>.</li>
+  <li>For any gallery other than the default one, branches of its repository included, lwnchr warns that the item is third-party. Confirming also adds that gallery to <strong>Settings → Gallery</strong>.</li>
+  <li>The Windows installer, the .deb, the AppImage (once it has run) and the macOS app register <code>lwnchr://</code> links. The portable Windows .exe doesn't, so add the gallery by hand there.</li>
+</ul>
+
 <h2>Make a gallery</h2>
+<p>The gallery site lists only the default gallery. Third-party plugins can't be added to it, for legal and safety reasons. You are free to run your own gallery or community marketplace, at your own risk.</p>
 <p>A gallery is a public GitHub repository, or any web folder served over HTTPS, with a <code>gallery.json</code> at its root:</p>
 <pre><code>{
   &quot;name&quot;: &quot;My gallery&quot;,

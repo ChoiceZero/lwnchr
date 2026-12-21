@@ -3,7 +3,7 @@
 
 const STR = {
   en: {
-    add: 'New shortcut', del: 'Delete mode', settings: 'Settings', close: 'Close', help: 'Help', aboutApp: 'About lwnchr', plugins: 'Plugins, themes and languages', theme: 'Theme', manage: 'Manage', setGeneral: 'General', setLook: 'Appearance', setData: 'Data', backToLib: 'Back to library', hide: 'Hide', unhide: 'Show again', hiddenSec: 'Hidden', showAdult: 'Adult content', adultNote: 'Show games Steam marks as having adult-only or frequent sexual content or nudity',
+    add: 'New shortcut', del: 'Delete mode', settings: 'Settings', close: 'Close', help: 'Help', aboutApp: 'About lwnchr', plugins: 'Plugins, themes and languages', theme: 'Theme', manage: 'Manage', setGeneral: 'General', setData: 'Data', backToLib: 'Back to library', hide: 'Hide', unhide: 'Show again', hiddenSec: 'Hidden', showAdult: 'Adult content', adultNote: 'Show games Steam marks as having adult-only or frequent sexual content or nudity',
     launching: 'Launching {0} in {1}', escCancel: 'Esc to cancel', launched: 'Launched {0}', launchFail: "Couldn't launch: {0}",
     about: 'About', stats: 'Stats', price: 'Price', edit: 'Edit', noDesc: 'No description yet.',
     name: 'Name', path: 'Path or URI', browse: 'Browse', artwork: 'Artwork', artPath: 'Image', fetch: 'Fetch',
@@ -28,6 +28,13 @@ const STR = {
     addExe: 'Add program', addExeLong: 'Add a program manually', viewList: 'List', viewGrid: 'Grid', groupBy: 'Group by',
     groupNone: 'No grouping', groupPlatform: 'By platform', groupTag: 'By collection', collections: 'Collections', tags: 'Collections',
     tagsPh: 'Comma-separated, e.g. Favorites, Co-op', noTag: 'No collection',
+    tabApps: 'Apps', searchApps: 'Search apps', groupCategory: 'By category', groupAppTag: 'By tag', appTags: 'Tags', noAppTag: 'No tag',
+    updates: 'Updates', updStable: 'Stable releases', updNightly: 'Nightly builds', updOff: 'Don\'t check', updAvailable: 'Update available', updVersion: 'lwnchr {0}', updGet: 'lwnchr {0} is available. Open its download page.',
+    updNote: 'Nightly builds come out of the newest code each night and can break. lwnchr asks GitHub when it starts and once a day, and never installs anything by itself.', updNone: 'You have the newest version.', updFail: 'Couldn\'t ask GitHub for updates.',
+    allApps: 'All apps', noAppsPlugin: 'No apps plugin is on, so lwnchr can\'t list the apps on this computer.', appTagsH: 'App tags',
+    appsLoading: 'Looking for installed apps…', appsNone: 'No apps match.', appsError: 'Could not list the installed apps: {0}', rescan: 'Rescan',
+    catAudioVideo: 'Audio and video', catDevelopment: 'Development', catEducation: 'Education', catGame: 'Games', catGraphics: 'Graphics',
+    catNetwork: 'Internet', catOffice: 'Office', catScience: 'Science', catSettings: 'Settings', catSystem: 'System', catUtility: 'Utilities', catOther: 'Other',
     tabLibrary: 'Library', tabOwned: 'Not installed', tabExplore: 'Explore', trendingSteam: 'Trending on Steam', details: 'Details',
     searchStore: 'Search stores', searchOwned: 'Search your games', svcAll: 'All', sortTrending: 'Trending', sortPopular: 'Most played',
     owned: 'Owned', installed: 'Installed', notOwned: 'Not owned', freeNow: 'Free now', peak: 'peak', status: 'Status',
@@ -47,6 +54,8 @@ const STR = {
     profileMissing: 'its Proton profile was removed',
     ppHud: 'Show FPS (DXVK HUD)', ppWayland: 'Native Wayland', ppNvapi: 'NVIDIA DLSS (NVAPI)', ppWined3d: 'OpenGL (WineD3D)',
     ppNoEsync: 'Turn off esync', ppNoFsync: 'Turn off fsync', ppLaa: 'Large address aware', ppLog: 'Proton log in your home folder',
+    favorites: 'Favorites', favAdd: 'Add to favorites', favDel: 'Remove from favorites', favFrom: 'Favorite on {0}', favNone: 'No favorites here yet. Star a game here or in its own launcher.',
+    bigScreen: 'Big screen', bigExit: 'Exit big screen', bigHome: 'Home', bigRecent: 'Recently played', bigPlay: 'Play', bigBack: 'Back', bigSelect: 'Select', bigTabs: 'Switch tab', bigEmpty: 'Your library is empty. Leave big screen to add games.',
     noMatch: 'No games match “{0}”.', openStore: 'Open in {0} store', saveFail: 'Could not save the library: {0}', minimize: 'Minimize', fullscreen: 'Fullscreen', exitFullscreen: 'Exit fullscreen',
     achievements: 'Achievements', trophies: 'Trophies', achSync: 'Sync', achSyncing: 'Syncing…', achSynced: 'Synced from {0} · {1}', achNotSynced: 'Not synced',
     achNone: 'No achievements yet. Sync them from a platform, or add your own.',
@@ -64,7 +73,7 @@ const STR = {
     plat: { steam: 'Steam', epic: 'Epic', gog: 'GOG', xbox: 'Xbox', amazon: 'Amazon', heroic: 'Heroic', emulator: 'Emulator', link: 'Link', local: 'Local' },
   },
   es: {
-    add: 'Nuevo acceso', del: 'Modo borrar', settings: 'Ajustes', close: 'Cerrar', help: 'Ayuda', aboutApp: 'Acerca de lwnchr', plugins: 'Plugins, temas e idiomas', theme: 'Tema', manage: 'Gestionar', setGeneral: 'General', setLook: 'Apariencia', setData: 'Datos', backToLib: 'Volver a la biblioteca', hide: 'Ocultar', unhide: 'Volver a mostrar', hiddenSec: 'Ocultos', showAdult: 'Contenido adulto', adultNote: 'Mostrar juegos que Steam marca con contenido sexual solo para adultos o desnudos frecuentes',
+    add: 'Nuevo acceso', del: 'Modo borrar', settings: 'Ajustes', close: 'Cerrar', help: 'Ayuda', aboutApp: 'Acerca de lwnchr', plugins: 'Plugins, temas e idiomas', theme: 'Tema', manage: 'Gestionar', setGeneral: 'General', setData: 'Datos', backToLib: 'Volver a la biblioteca', hide: 'Ocultar', unhide: 'Volver a mostrar', hiddenSec: 'Ocultos', showAdult: 'Contenido adulto', adultNote: 'Mostrar juegos que Steam marca con contenido sexual solo para adultos o desnudos frecuentes',
     launching: 'Iniciando {0} en {1}', escCancel: 'Esc para cancelar', launched: '{0} iniciado', launchFail: 'No se pudo iniciar: {0}',
     about: 'Info', stats: 'Estadísticas', price: 'Precio', edit: 'Editar', noDesc: 'Sin descripción.',
     name: 'Nombre', path: 'Ruta o URI', browse: 'Buscar', artwork: 'Imagen', artPath: 'Imagen', fetch: 'Obtener',
@@ -89,6 +98,13 @@ const STR = {
     addExe: 'Añadir programa', addExeLong: 'Añadir un programa manualmente', viewList: 'Lista', viewGrid: 'Cuadrícula', groupBy: 'Agrupar por',
     groupNone: 'Sin agrupar', groupPlatform: 'Por plataforma', groupTag: 'Por colección', collections: 'Colecciones', tags: 'Colecciones',
     tagsPh: 'Separadas por comas, p. ej. Favoritos, Cooperativo', noTag: 'Sin colección',
+    tabApps: 'Aplicaciones', searchApps: 'Buscar aplicaciones', groupCategory: 'Por categoría', groupAppTag: 'Por etiqueta', appTags: 'Etiquetas', noAppTag: 'Sin etiqueta',
+    updates: 'Actualizaciones', updStable: 'Versiones estables', updNightly: 'Versiones nocturnas', updOff: 'No comprobar', updAvailable: 'Actualización disponible', updVersion: 'lwnchr {0}', updGet: 'lwnchr {0} está disponible. Abre su página de descarga.',
+    updNote: 'Las versiones nocturnas salen cada noche del código más nuevo y pueden fallar. lwnchr pregunta a GitHub al iniciarse y una vez al día, y nunca instala nada por su cuenta.', updNone: 'Tienes la versión más nueva.', updFail: 'No se pudo preguntar a GitHub por actualizaciones.',
+    allApps: 'Todas las aplicaciones', noAppsPlugin: 'No hay ningún plugin de aplicaciones activo, así que lwnchr no puede listar las aplicaciones de este ordenador.', appTagsH: 'Etiquetas de aplicaciones',
+    appsLoading: 'Buscando aplicaciones instaladas…', appsNone: 'Ninguna aplicación coincide.', appsError: 'No se pudieron listar las aplicaciones instaladas: {0}', rescan: 'Volver a buscar',
+    catAudioVideo: 'Audio y vídeo', catDevelopment: 'Desarrollo', catEducation: 'Educación', catGame: 'Juegos', catGraphics: 'Gráficos',
+    catNetwork: 'Internet', catOffice: 'Oficina', catScience: 'Ciencia', catSettings: 'Configuración', catSystem: 'Sistema', catUtility: 'Utilidades', catOther: 'Otras',
     tabLibrary: 'Biblioteca', tabOwned: 'No instalados', tabExplore: 'Explorar', trendingSteam: 'Tendencia en Steam', details: 'Detalles',
     searchStore: 'Buscar en las tiendas', searchOwned: 'Buscar en tus juegos', svcAll: 'Todas', sortTrending: 'Tendencias', sortPopular: 'Más jugados',
     owned: 'Comprado', installed: 'Instalado', notOwned: 'No comprado', freeNow: 'Gratis ahora', peak: 'pico', status: 'Estado',
@@ -108,6 +124,8 @@ const STR = {
     profileMissing: 'se eliminó su perfil de Proton',
     ppHud: 'Mostrar FPS (DXVK HUD)', ppWayland: 'Wayland nativo', ppNvapi: 'NVIDIA DLSS (NVAPI)', ppWined3d: 'OpenGL (WineD3D)',
     ppNoEsync: 'Desactivar esync', ppNoFsync: 'Desactivar fsync', ppLaa: 'Large address aware', ppLog: 'Registro de Proton en tu carpeta',
+    favorites: 'Favoritos', favAdd: 'Añadir a favoritos', favDel: 'Quitar de favoritos', favFrom: 'Favorito en {0}', favNone: 'Aún no hay favoritos aquí. Marca un juego con la estrella aquí o en su propio lanzador.',
+    bigScreen: 'Pantalla grande', bigExit: 'Salir de pantalla grande', bigHome: 'Inicio', bigRecent: 'Jugados recientemente', bigPlay: 'Jugar', bigBack: 'Volver', bigSelect: 'Elegir', bigTabs: 'Cambiar de pestaña', bigEmpty: 'Tu biblioteca está vacía. Sal de pantalla grande para añadir juegos.',
     noMatch: 'Ningún juego coincide con «{0}».', openStore: 'Abrir en la tienda de {0}', saveFail: 'No se pudo guardar la biblioteca: {0}', minimize: 'Minimizar', fullscreen: 'Pantalla completa', exitFullscreen: 'Salir de pantalla completa',
     achievements: 'Logros', trophies: 'Trofeos', achSync: 'Sincronizar', achSyncing: 'Sincronizando…', achSynced: 'Sincronizado desde {0} · {1}', achNotSynced: 'Sin sincronizar',
     achNone: 'Aún no hay logros. Sincronízalos desde una plataforma o añade los tuyos.',
@@ -142,6 +160,9 @@ const ICON = {
   list: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   grid: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
   external: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  star: '<path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>',
+  home: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
+  big: '<rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M7 20.5h10M10.5 8v5l4-2.5z"/>',
   minimize: '<path d="M6 12h12"/>',
   maximize: '<rect x="5" y="5" width="14" height="14" rx="2"/>',
   fullscreen: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
@@ -156,6 +177,8 @@ const ICON = {
   github: '<path d="M9 19c-4 1.5-4-2-6-2.5M15 21v-3.5a3 3 0 0 0-.9-2.4c3-.3 6-1.4 6-6.6a5 5 0 0 0-1.4-3.6 4.7 4.7 0 0 0-.1-3.5s-1.1-.3-3.6 1.4a12.4 12.4 0 0 0-6.5 0C6 1.1 4.9 1.4 4.9 1.4a4.7 4.7 0 0 0-.1 3.5A5 5 0 0 0 3.4 8.5c0 5.2 3 6.3 6 6.6a3 3 0 0 0-.9 2.4V21"/>',
   plugins: '<path d="M9 4a2 2 0 0 1 4 0v2h4v4h2a2 2 0 0 1 0 4h-2v5H5v-5h2a2 2 0 0 0 0-4H5V6h4z"/>',
   palette: '<path d="M12 3a9 9 0 0 0 0 18c1 0 1.5-.7 1.5-1.5 0-1-.8-1.4-.8-2.3 0-.9.7-1.7 1.7-1.7H17a4 4 0 0 0 4-4c0-4.7-4-8.5-9-8.5z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7.5" r="1"/><circle cx="15" cy="8" r="1"/>',
+  stats: '<path d="M4 20h16M7 16v-5M12 16V5M17 16V9"/>',
+  database: '<path d="M5 6c0-1.7 3.1-3 7-3s7 1.3 7 3-3.1 3-7 3-7-1.3-7-3zM5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
   trend: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
   trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3M12 13v4M8 20h8M10 17h4"/>',
@@ -165,7 +188,7 @@ const ICON = {
 };
 const svg = k => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
 
-const S = { gen: 0, setSec: 'general', main: 'library', store: { owned: null, trending: null, popular: null, q: '', svc: 'all', sort: 'trending', search: null, sel: null }, query: '', full: false, games: [], settings: {}, sel: null, mode: 'view', tab: 'about', deleting: false, countdown: null, draft: null, live: {}, playtime: {}, info: {}, ach: { busy: new Set(), tried: new Set(), errors: {}, adding: false }, filter: 'all', scan: null, compat: { tools: [] } };
+const S = { gen: 0, update: { found: null, note: '' }, setSec: 'general', main: 'library', apps: { list: null, q: '', cat: 'all', edit: null }, store: { owned: null, trending: null, popular: null, q: '', svc: 'all', sort: 'trending', search: null, sel: null }, query: '', full: false, games: [], settings: {}, sel: null, mode: 'view', tab: 'about', deleting: false, countdown: null, draft: null, live: {}, playtime: {}, info: {}, ach: { busy: new Set(), tried: new Set(), errors: {}, adding: false }, filter: 'all', favs: false, scan: null, compat: { tools: [] } };
 
 // Starting points; users fix paths and cores in Settings → Emulators.
 const EMU_PRESETS = [
@@ -197,7 +220,9 @@ function compatFor(sel) {
 }
 // S.filter: 'all', a platform id, or 'tag:<collection>'.
 // Hidden games show only in the Hidden section.
-const inFilter = g => S.filter === 'hidden' ? !!g.hidden : !g.hidden && (S.filter === 'all' || (S.filter.startsWith('tag:') ? (g.tags || []).includes(S.filter.slice(4)) : (LW.platformOf(g) || 'local') === S.filter));
+const inPlace = g => S.filter === 'hidden' ? !!g.hidden : !g.hidden && (S.filter === 'all' || (S.filter.startsWith('tag:') ? (g.tags || []).includes(S.filter.slice(4)) : (LW.platformOf(g) || 'local') === S.filter));
+// The Favorites tab narrows the library that is open: all games, one platform or a collection.
+const inFilter = g => inPlace(g) && (!S.favs || LW.isFavorite(g));
 const visible = () => LW.sortGames(S.games.filter(g => inFilter(g) && LW.matches(g, S.query)), S.settings.sort);
 const allTags = () => [...new Set(S.games.filter(g => !g.hidden).flatMap(g => g.tags || []))].sort((a, b) => a.localeCompare(b));
 const filterLabel = f => f === 'hidden' ? t('hiddenSec') : f.startsWith('tag:') ? f.slice(4) : platLabel(f);
@@ -253,7 +278,9 @@ function flash(html, err) {
   clearTimeout(statusTimer);
   const el = $('#status');
   el.innerHTML = html; el.classList.toggle('err', !!err);
-  statusTimer = setTimeout(() => { el.textContent = ''; el.classList.remove('err'); }, 4000);
+  const big = Big.on && $('#big-note');
+  if (big) { big.innerHTML = html; big.classList.toggle('err', !!err); }
+  statusTimer = setTimeout(() => { el.textContent = ''; el.classList.remove('err'); if (Big.on) $('#big-note').textContent = ''; }, 4000);
 }
 function renderBar() {
   document.querySelectorAll('.bar [data-act]').forEach(b => {
@@ -281,16 +308,20 @@ function rowHtml(g, draft) {
     ${art}
     <button class="play" data-act="play" aria-label="${esc(t('playN', g.name))}">${svg('play')}</button>
     <div class="txt"><div class="name">${esc(g.name || t('newShortcut'))}</div>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}</div>
-    ${chip(g)}${draft ? '' : rowBtn()}
+    ${chip(g)}${draft ? '' : favBtn(g) + rowBtn()}
   </div>`;
 }
+const favBtn = g => {
+  const on = LW.isFavorite(g), label = on && g.favorite === undefined ? t('favFrom', platLabel(LW.platformOf(g) || 'local')) : t(on ? 'favDel' : 'favAdd');
+  return `<button class="icon-btn fav ${on ? 'on' : ''}" data-act="fav" aria-pressed="${on}" title="${esc(label)}" aria-label="${esc(`${t(on ? 'favDel' : 'favAdd')}: ${g.name}`)}">${svg('star')}</button>`;
+};
 const rowBtn = () => S.deleting
   ? `<button class="icon-btn danger" data-act="remove" title="${esc(t('del'))}" aria-label="${esc(t('del'))}">${svg('deleting')}</button>`
   : `<button class="icon-btn" data-act="edit" title="${esc(t('edit'))}" aria-label="${esc(t('edit'))}">${svg('edit')}</button>`;
 function tileHtml(g) {
   const art = g.showImage !== false && g.image ? `<img class="${fit(g)}" src="${esc(src(g.image))}" alt="">` : `<div class="ph">${esc((g.name || '?').slice(0, 1).toUpperCase())}</div>`;
   return `<div class="tile-c ${S.sel === g.id ? 'sel' : ''} ${S.countdown?.id === g.id ? 'launching' : ''}" data-id="${esc(g.id)}" role="option" aria-selected="${S.sel === g.id}">
-    <div class="cover">${art}<button class="play" data-act="play" aria-label="${esc(t('playN', g.name))}">${svg('play')}</button>${rowBtn()}</div>
+    <div class="cover">${art}<button class="play" data-act="play" aria-label="${esc(t('playN', g.name))}">${svg('play')}</button>${favBtn(g)}${rowBtn()}</div>
     <div class="tc-meta"><div class="name">${esc(g.name)}</div>${chip(g)}</div>
   </div>`;
 }
@@ -303,7 +334,9 @@ function renderList() {
   const body = v.length ? LW.groupGames(v, by).map(gr =>
     head(gr) + `<div class="items ${grid ? 'grid' : 'rows'}">${gr.games.map(g => grid ? tileHtml(g) : rowHtml(g)).join('')}</div>`).join('') : '';
   $('#list').innerHTML = d + body ||
-    `<div class="empty">${S.games.length ? esc(t('noMatch', S.query.trim() || filterLabel(S.filter))) : t('empty', '<kbd>N</kbd>')}</div>`;
+    `<div class="empty">${S.games.length ? esc(S.favs && !S.query.trim() ? t('favNone') : t('noMatch', S.query.trim() || filterLabel(S.filter))) : t('empty', '<kbd>N</kbd>')}</div>`;
+  const favs = S.games.filter(g => inPlace(g) && LW.isFavorite(g)).length;
+  $('#fav-tabs').innerHTML = chipBtn('favs', '', S.favs ? 'on' : '', t('svcAll')) + chipBtn('favs', 'on', S.favs ? 'on' : '', `${t('favorites')}${favs ? ` · ${favs}` : ''}`, svg('star'));
   $('#group').ariaLabel = t('groupBy');
   $('#group').innerHTML = [['none', 'groupNone'], ['platform', 'groupPlatform'], ['tag', 'groupTag']].map(([k, l]) =>
     `<option value="${k}" ${(by || 'none') === k ? 'selected' : ''}>${t(l)}</option>`).join('');
@@ -317,6 +350,15 @@ function renderList() {
   $('#sort').ariaLabel = t('sortBy');
   $('#sort').innerHTML = ['default', 'name', 'recent', 'played'].map(k =>
     `<option value="${k}" ${(S.settings.sort || 'default') === k ? 'selected' : ''}>${t('sort' + k[0].toUpperCase() + k.slice(1))}</option>`).join('');
+  Big.render();
+}
+
+// Big screen lists the same games, so it is redrawn with the list.
+function toggleFav(g) {
+  if (!g) return;
+  LW.toggleFavorite(g);
+  save(); renderList();
+  if (S.sel === g.id && S.mode === 'view') renderPanel();
 }
 
 /* ---------- charts (hand-rolled SVG, single series, accent color) ---------- */
@@ -346,19 +388,21 @@ function lineChart(pts, fmtV) {
     ${hits}
   </svg>`;
 }
-function barChart(vals, fmtV) {
+// vals: { t (a time) or label, v, text? }.
+function barChart(vals, fmtV, title = t('last14')) {
+  const at = v => v.label ?? day(v.t);
   const W = 400, H = 110, B = 18, gap = 2, bw = (W - gap * (vals.length - 1)) / vals.length;
   const max = Math.max(...vals.map(v => v.v)) || 1;
   const bars = vals.map((v, i) => {
     const x = i * (bw + gap), h = v.v / max * (H - B - 14), y = H - B - h, r = Math.min(4, h, bw / 2);
-    const tip = esc(`${day(v.t)} · ${fmtV(v.v)}`);
+    const tip = esc(`${at(v)} · ${v.text || fmtV(v.v)}`);
     const shape = h ? `<path class="bar" d="M${x},${H - B}V${y + r}Q${x},${y} ${x + r},${y}H${x + bw - r}Q${x + bw},${y} ${x + bw},${y + r}V${H - B}Z" data-tip="${tip}"/>` : '';
     return `<rect class="hit" x="${x}" y="0" width="${bw}" height="${H}" data-tip="${tip}"/>${shape}`;
   }).join('');
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('last14'))}">
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">
     <line class="grid" x1="0" x2="${W}" y1="${H - B}" y2="${H - B}"/>
     ${bars}
-    <text x="0" y="${H - 4}">${esc(day(vals[0].t))}</text><text x="${W}" y="${H - 4}" text-anchor="end">${esc(day(vals[vals.length - 1].t))}</text>
+    <text x="0" y="${H - 4}">${esc(at(vals[0]))}</text><text x="${W}" y="${H - 4}" text-anchor="end">${esc(at(vals[vals.length - 1]))}</text>
   </svg>`;
 }
 const table = (rows, head) => `<details><summary>${t('table')}</summary><table><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></details>`;
@@ -372,7 +416,7 @@ function tabAbout(g) {
   // Wikipedia text is CC BY-SA: keep the source linked.
   const val = (k, v) => k === 'source' && m.url ? `<a href="${esc(m.url)}">${esc(v)}</a>${v === 'Wikipedia' ? ' · CC BY-SA 4.0' : ''}` : esc(v);
   if (g.tags?.length) rows.push(['tags', g.tags.join(', ')]);
-  return desc + (rows.length ? `<dl class="kv">${rows.map(([k, v]) => `<dt>${t(k)}</dt><dd>${val(k, v)}</dd>`).join('')}</dl>` : '');
+  return desc + (rows.length ? `<dl class="kv">${rows.map(([k, v]) => `<dt>${t(k)}</dt><dd>${val(k, v)}</dd>`).join('')}</dl>` : '') + Db.summaryHtml(g);
 }
 function tabStats(g) {
   const s = g.stats || {}, m = g.meta || {}, live = S.live[g.id];
@@ -504,6 +548,7 @@ function viewHtml(g) {
     <div class="card">
       <div class="card-head"><h2>${esc(g.name)}</h2>
         ${LW.storeUrl(g) ? `<a class="icon-btn" href="${esc(LW.storeUrl(g))}" title="${esc(t('openStore', platLabel(LW.storeUrl(g).includes('steampowered') ? 'steam' : LW.platformOf(g))))}" aria-label="${esc(t('openStore', platLabel(LW.platformOf(g))))}">${svg('external')}</a>` : ''}
+        ${favBtn(g)}
         <button class="icon-btn" data-act="hide-game" aria-pressed="${!!g.hidden}" title="${esc(t(g.hidden ? 'unhide' : 'hide'))}" aria-label="${esc(t(g.hidden ? 'unhide' : 'hide'))}">${svg('hide')}</button>
         <button class="icon-btn" data-act="edit" title="${esc(t('edit'))}" aria-label="${esc(t('edit'))}">${svg('edit')}</button></div>
       <div class="tabs" role="tablist">${['about', 'stats', 'price', 'achievements'].map(k =>
@@ -555,7 +600,7 @@ function editHtml(d) {
 }
 
 // The Settings page fills the window. Sections: [id, label, icon]. Plugins, languages, gallery and data come from extensions.js.
-const SET_SECS = () => [['general', 'setGeneral', 'settings'], ['appearance', 'setLook', 'palette'], ...(LINUX() ? [['compat', 'compat', 'monitor']] : []),
+const SET_SECS = () => [['general', 'setGeneral', 'settings'], ['themes', 'x:themes', 'palette'], ...(LINUX() ? [['compat', 'compat', 'monitor']] : []),
   ['emulators', 'emulators', 'gamepad'], ['plugins', 'x:plugins', 'plugins'], ['langs', 'x:langs', 'globe'], ['gallery', 'x:gallery', 'github'], ['data', 'setData', 'folder']];
 const secLabel = l => l.startsWith('x:') ? xt(l.slice(2)) : t(l);
 
@@ -574,20 +619,24 @@ function settingsSection(sec) {
       <div><select class="input" id="s-region">${Object.keys(LW.STORE_REGIONS).map(r => [r, regionName(r)]).sort((a, b) => a[1].localeCompare(b[1])).map(([r, n]) =>
         `<option value="${r}" ${r === (S.settings.region || 'us') ? 'selected' : ''}>${esc(n)} · ${LW.STORE_REGIONS[r]}</option>`).join('')}</select>
         <div class="note">${t('regionNote')}</div></div>
+      <label for="s-updates">${t('updates')}</label>
+      <div><select class="input" id="s-updates">${[['stable', 'updStable'], ['nightly', 'updNightly'], ['off', 'updOff']].map(([k, l]) => opt(k, t(l), updateChannel())).join('')}</select>
+        <div class="note">${esc(t('updNote'))}</div><div class="note" id="update-note" aria-live="polite">${updateNote()}</div></div>
       <hr>
       <span></span><div class="field"><button class="btn" data-act="page" data-page="setup">${esc(pt('runSetup'))}</button></div>`) + `
     <div class="foot"><a href="#" data-page="about">${esc(pt('about'))}</a><a href="#" data-page="help">${esc(pt('help'))}</a><a href="#" data-page="legal">${esc(pt('legal'))}</a><a href="#" data-page="changelog">${esc(pt('changelog'))}</a><a href="#" data-page="bug">${esc(pt('bug'))}</a><a href="${DEV.coffee}">${esc(pt('coffee'))}</a></div>
     <div class="foot tight"><span>${t('version')} <b>v${esc(S.info.version)}</b></span><span>${t('build')} <b>${esc(S.info.arch)}</b></span></div>`;
-    case 'appearance': return form(`
+    case 'themes': return form(`
       <label>${t('accent')}</label>
       <div class="field"><input type="color" id="s-color" value="${esc(a)}" aria-label="${esc(t('accent'))}">
         <input class="input hex" id="s-hex" value="${esc(a)}" maxlength="7" aria-label="HEX">
         <button class="btn primary" data-act="apply">${t('apply')}</button></div>
       <label>RGB</label>
       <div class="field">${rgb.map((v, i) => `<input class="input num" type="number" min="0" max="255" data-rgb="${i}" value="${v}" aria-label="${'RGB'[i]}">`).join('')}</div>
+      <span></span><p class="note">${esc(xt('themeAccentNote'))}</p>
       <hr>
-      <label for="s-theme">${t('theme')}</label>
-      <div class="field"><select class="input" id="s-theme">${Ext.themes.map(x => `<option value="${esc(x.id)}" ${x.id === currentTheme().id ? 'selected' : ''}>${esc(x.theme.name)}</option>`).join('')}</select></div>`) + `<h3>${esc(xt('themes'))}</h3>${Ext.section('themes')}`;
+      ${Ext.wallpaperForm()}
+      <hr>`) + Ext.section('themes');
     case 'compat': return form(`
       <label for="s-compat">${t('compat')}</label>
       <div><select class="input" id="s-compat" aria-label="${esc(t('compatDefault'))}">${compatOptions(S.settings.compatDefault || 'native')}</select>
@@ -625,17 +674,37 @@ function renderSettings() {
   $('#set-body').innerHTML = Ext.ui.edit ? Ext.section() : `<div class="card page">${pageHead(secLabel(label))}${settingsSection(S.setSec)}</div>`;
 }
 
+// Setup, install links and Wrapped float over the blurred app, which can't be used until they close.
+function renderOverlay() {
+  const o = $('#overlay'), key = Ext.ui.link ? 'link' : Stats.wrap ? `wrap${Stats.wrap.at}` : S.mode === 'setup' ? `setup${S.setupStep || 0}` : '';
+  const same = o.dataset.key === key, top = same && o.querySelector('.island-body')?.scrollTop;
+  const controls = () => [...o.querySelectorAll('a, button, input, select, textarea, summary')];
+  const at = same ? controls().indexOf(document.activeElement) : -1;
+  o.dataset.key = key;
+  o.hidden = !key;
+  $('main').toggleAttribute('inert', !!key);
+  o.innerHTML = Ext.ui.link ? Ext.linkHtml() : Stats.wrap ? Stats.wrapHtml() : key ? setupPage() : '';
+  if (!key) return;
+  Big.stop(); // an install link needs the app's own window
+  // Redrawing the same page keeps its scroll position and focus; a new one starts at the top.
+  if (top) o.querySelector('.island-body').scrollTop = top;
+  if (at >= 0) controls()[at]?.focus(); else if (!same) o.querySelector('.island').focus();
+}
+
 function renderPanel() {
   const g = cur(), settings = S.mode === 'settings';
   $('main').classList.toggle('settings-on', settings);
+  renderOverlay();
   if (settings) return renderSettings();
-  const page = { libraries: librariesPage, about: aboutPage, help: helpPage, legal: legalPage, setup: setupPage, bug: bugPage, changelog: changelogPage }[S.mode];
+  const page = { libraries: librariesPage, about: aboutPage, help: helpPage, legal: legalPage, bug: bugPage, changelog: changelogPage }[S.mode];
+  const item = S.mode === 'store' && withOwnership([findStoreItem(S.store.sel)].filter(Boolean))[0];
   $('#panel').innerHTML = page ? page()
-    : S.mode === 'store' ? storeInfoHtml(withOwnership([findStoreItem(S.store.sel)].filter(Boolean))[0])
+    : S.mode === 'store' ? storeInfoHtml(item)
     : S.mode === 'edit' ? editHtml(S.draft)
     : g ? viewHtml(g) : '';
   if (S.mode === 'view' && g?.steamAppId && (S.tab === 'stats' || S.tab === 'price')) loadLive(g);
   if (S.mode === 'view' && g && S.tab === 'stats' && !(g.id in S.playtime)) loadPlaytime(g);
+  if (item || (S.mode === 'view' && g && S.tab === 'about')) Db.loadSummary(item || g);
 }
 
 // Playtime the game's platform recorded, once per session per game.
@@ -647,13 +716,15 @@ async function loadPlaytime(g) {
 function render() { renderBar(); renderTabs(); renderList(); renderPanel(); }
 
 /* ---------- store tabs: Not installed, Explore ---------- */
-const MAIN_TABS = [['library', 'tabLibrary'], ['owned', 'tabOwned'], ['explore', 'tabExplore']];
+// Database and Statistics show only while a plugin for them is on (database.js, stats.js).
+const mainTabs = () => [['library', t('tabLibrary')], ['apps', t('tabApps')], ['owned', t('tabOwned')], ['explore', t('tabExplore')], ...(Db.on() ? [['db', xt('tabDb')]] : []), ...(Stats.on() ? [['stats', xt('tabStats')]] : [])];
 const listOf = v => Array.isArray(v) ? v : [];
 let bannerI = 0, storeSearchTimer;
+const chipBtn = (act, key, val, label, icon = '') => `<button class="chip-btn ${val === key ? 'on' : ''}" data-act="${act}" data-v="${esc(key)}" aria-pressed="${val === key}">${icon}${esc(label)}</button>`;
 
 function renderTabs() {
-  $('#tabs').innerHTML = MAIN_TABS.map(([k, l]) =>
-    `<button class="mtab ${S.main === k ? 'on' : ''}" role="tab" id="tab-${k}" aria-selected="${S.main === k}" aria-controls="${k === 'library' ? 'lib-panel' : 'store'}" tabindex="${S.main === k ? 0 : -1}" data-act="main-tab" data-main="${k}">${t(l)}</button>`).join('');
+  $('#tabs').innerHTML = mainTabs().map(([k, l]) =>
+    `<button class="mtab ${S.main === k ? 'on' : ''}" role="tab" id="tab-${k}" aria-selected="${S.main === k}" aria-controls="${k === 'library' ? 'lib-panel' : 'store'}" tabindex="${S.main === k ? 0 : -1}" data-act="main-tab" data-main="${k}">${esc(l)}</button>`).join('');
   const store = S.main !== 'library';
   $('#lib-panel').hidden = store;
   $('#store').hidden = !store;
@@ -760,18 +831,20 @@ function showSlide() {
 // Rotate the banner unless the pointer is on it or the store is hidden.
 setInterval(() => {
   const n = bannerItems().length;
-  if (S.main === 'library' || !n || document.hidden || $('.banner:hover')) return;
+  if (['library', 'stats', 'db'].includes(S.main) || !n || document.hidden || $('.banner:hover')) return;
   bannerI = (bannerI + 1) % n; showSlide();
 }, 7000);
 
 function renderStore() {
+  if (S.main === 'apps') return renderApps();
+  if (S.main === 'stats') return Stats.render();
+  if (S.main === 'db') return Db.render();
   const explore = S.main === 'explore', st = S.store;
   const typing = document.activeElement?.id === 'sq';
   const src = storeSource();
   const services = PLATS.filter(p => (src.items || []).some(g => g.service === p));
   const hiddenN = (src.items || []).filter(storeHidden).length;
   if (st.svc === 'hidden' ? !hiddenN : st.svc !== 'all' && !services.includes(st.svc)) st.svc = 'all';
-  const chipBtn = (act, key, val, label, icon = '') => `<button class="chip-btn ${val === key ? 'on' : ''}" data-act="${act}" data-v="${key}" aria-pressed="${val === key}">${icon}${esc(label)}</button>`;
   $('#store').innerHTML = `${storeWarnings()}${bannerHtml()}
     <div class="store-tools">
       <label class="search">${svg('search')}<input id="sq" type="search" autocomplete="off" spellcheck="false" value="${esc(st.q)}" placeholder="${esc(t(explore ? 'searchStore' : 'searchOwned'))}" aria-label="${esc(t(explore ? 'searchStore' : 'searchOwned'))}"></label>
@@ -823,11 +896,112 @@ function openMain(tab) {
   if (S.mode === 'store') S.mode = 'view';
   renderTabs(); renderPanel();
   if (tab === 'library') return renderList();
+  renderSide(); // its open section changed
   refreshStore();
+}
+
+/* ---------- Apps tab: programs installed on this computer ---------- */
+// Scanned once per session (Rescan scans again). Tags are kept in settings.appTags by app id.
+const appTags = a => S.settings.appTags?.[a.id] || [];
+const catLabel = c => LW.APP_CATS.includes(c) || c === 'Other' ? t('cat' + c) : c;
+const findApp = el => listOf(S.apps.list).find(x => x.id === el?.closest('[data-app]')?.dataset.app);
+
+// Asks the apps plugins once per session; Rescan and plugin changes ask again.
+async function loadApps(force) {
+  if (S.apps.list === 'loading' || (Array.isArray(S.apps.list) && !force)) return showApps();
+  const gen = S.gen;
+  S.apps.list = 'loading';
+  showApps();
+  let r;
+  try { r = await Ext.apps(); } catch (e) { r = { error: String(e?.message || e) }; }
+  if (gen !== S.gen) return; // the plugin setup changed meanwhile; a newer load owns the list
+  S.apps.list = r;
+  showApps();
+}
+// The Apps tab when it is open; the sidebar lists apps either way.
+const showApps = () => S.main === 'apps' ? renderApps() : renderSide();
+
+// S.apps.cat: 'all', a category, or 'tag:<tag>'.
+const inAppFilter = x => S.apps.cat === 'all' || (S.apps.cat.startsWith('tag:') ? x.tags.includes(S.apps.cat.slice(4)) : x.category === S.apps.cat);
+const appCats = list => [...new Set(list.map(x => x.category))].sort((x, y) => catLabel(x).localeCompare(catLabel(y)));
+const appTagList = () => [...new Set(Object.values(S.settings.appTags || {}).flat())].sort((x, y) => x.localeCompare(y));
+
+// The sidebar's Apps section: all apps and tags, plus the categories while the tab is open.
+function appsSide() {
+  if (!Ext.hasApps()) return '';
+  const list = listOf(S.apps.list).map(x => ({ ...x, tags: appTags(x) }));
+  const item = (v, label, n, icon) => `<button class="side-item ${S.main === 'apps' && S.apps.cat === v ? 'on' : ''}" data-act="apps-filter" data-v="${esc(v)}">${icon}<span>${esc(label)}</span><span class="n">${Array.isArray(S.apps.list) ? n : ''}</span></button>`;
+  const tags = appTagList().filter(x => list.some(a => a.tags.includes(x)));
+  return `<div class="side-h">${esc(t('tabApps'))}</div>${item('all', t('allApps'), list.length, svg('grid'))}
+    ${S.main === 'apps' ? appCats(list).map(c => item(c, catLabel(c), list.filter(a => a.category === c).length, svg('folder'))).join('') : ''}
+    ${tags.length ? `<div class="side-h">${esc(t('appTagsH'))}</div>` + tags.map(x => item('tag:' + x, x, list.filter(a => a.tags.includes(x)).length, svg('tag'))).join('') : ''}`;
+}
+
+function renderApps() {
+  const a = S.apps, list = listOf(a.list), by = S.settings.appsGroup || 'category';
+  const typing = document.activeElement?.id === 'aq';
+  const cats = appCats(list), tags = appTagList();
+  if (a.cat.startsWith('tag:') ? !tags.includes(a.cat.slice(4)) : a.cat !== 'all' && !cats.includes(a.cat)) a.cat = 'all';
+  renderSide();
+  $('#store').innerHTML = `${Ext.hasApps() ? '' : `<div class="note warn store-warn" role="alert">${svg('warn')}<span>${esc(`${t('noAppsPlugin')} ${t('fixHint')}`)}</span>
+      <button class="btn sm" data-act="plugins" data-ext-tab="plugins">${svg('plugins')}${esc(t('openPlugins'))}</button></div>`}
+    <div class="store-tools">
+      <label class="search">${svg('search')}<input id="aq" type="search" autocomplete="off" spellcheck="false" value="${esc(a.q)}" placeholder="${esc(t('searchApps'))}" aria-label="${esc(t('searchApps'))}"></label>
+      <select id="apps-group" class="input" aria-label="${esc(t('groupBy'))}">${[['category', 'groupCategory'], ['tag', 'groupAppTag'], ['none', 'groupNone']].map(([k, l]) =>
+        `<option value="${k}" ${by === k ? 'selected' : ''}>${esc(t(l))}</option>`).join('')}</select>
+      <button class="btn sm" data-act="apps-scan" ${a.list === 'loading' ? 'disabled' : ''}>${svg('refresh')}${esc(t('rescan'))}</button>
+      ${cats.length ? `<div class="chips wrap" role="group">${chipBtn('apps-cat', 'all', a.cat, t('svcAll'))}${cats.map(c => chipBtn('apps-cat', c, a.cat, catLabel(c))).join('')}</div>` : ''}
+    </div>
+    <datalist id="app-tag-list">${tags.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+    <div id="apps-list"></div>`;
+  renderAppsList();
+  if (typing) { const q = $('#aq'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+}
+
+const appRow = x => `<div class="row app" data-app="${esc(x.id)}">
+    <button class="play" data-act="app-run" aria-label="${esc(t('playN', x.name))}">${svg('play')}</button>
+    ${x.icon ? `<img class="app-ic" src="${esc(src(x.icon))}" alt="">` : `<span class="app-ic ph" aria-hidden="true">${esc(x.name.slice(0, 1).toUpperCase())}</span>`}
+    <div class="txt"><div class="name">${esc(x.name)}</div>${(S.settings.appsGroup || 'category') === 'category' ? '' : `<div class="sub">${esc(catLabel(x.category))}</div>`}</div>
+    ${S.apps.edit === x.id
+      ? `<input class="input app-tags" id="app-tags" value="${esc(x.tags.join(', '))}" placeholder="${esc(t('tagsPh'))}" list="app-tag-list" aria-label="${esc(`${t('appTags')}: ${x.name}`)}">`
+      : x.tags.map(k => `<span class="chip">${svg('tag')}${esc(k)}</span>`).join('')}
+    <button class="icon-btn" data-act="app-tags" title="${esc(t('appTags'))}" aria-label="${esc(`${t('appTags')}: ${x.name}`)}">${svg('tag')}</button>
+  </div>`;
+
+function renderAppsList() {
+  const el = $('#apps-list'), a = S.apps;
+  if (!el) return;
+  if (!Array.isArray(a.list)) { el.className = 'store-empty'; el.textContent = a.list?.error ? t('appsError', a.list.error) : t('appsLoading'); return; }
+  const by = S.settings.appsGroup || 'category';
+  const items = a.list.map(x => ({ ...x, tags: appTags(x) })).filter(x => inAppFilter(x) && LW.matches(x, a.q));
+  el.className = items.length ? 'apps-list' : 'store-empty';
+  if (!items.length) { el.textContent = t('appsNone'); return; }
+  el.innerHTML = LW.groupGames(LW.sortGames(items, 'name'), by).map(({ key, games }) => (key === null ? ''
+    : `<div class="group-h">${key === '' ? esc(t('noAppTag')) : by === 'tag' ? svg('tag') + esc(key) : esc(catLabel(key))}<span class="n">${games.length}</span></div>`)
+    + `<div class="items rows">${games.map(appRow).join('')}</div>`).join('');
+}
+
+// Saves the open tag field (Enter, leaving it, or the tag button again). Empty removes the app's tags.
+function commitAppTags() {
+  const id = S.apps.edit, el = $('#app-tags');
+  S.apps.edit = null;
+  if (!id || !el) return;
+  const tags = LW.parseTags(el.value), all = S.settings.appTags ||= {};
+  if (tags.length) all[id] = tags; else delete all[id];
+  save(); renderApps();
+}
+
+async function runApp(x) {
+  // Apps start as they are: no compatibility tool, no language override. Playtime isn't kept for them.
+  const r = await api.launch({ id: `app:${x.id}`, path: x.path, args: x.args, compat: { tool: 'native' } });
+  flash(esc(r.error ? t('launchFail', r.error) : t('launched', x.name)), !!r.error);
 }
 
 // Load what the open store tab needs (each list once) and draw it.
 function refreshStore() {
+  if (S.main === 'apps') return loadApps();
+  if (S.main === 'stats') { Stats.render(); return Stats.refresh(); }
+  if (S.main === 'db') return Db.render();
   loadStore('owned'); loadStore('trending');
   if (S.main === 'explore') loadStore(S.store.sort);
   renderStore();
@@ -850,6 +1024,7 @@ function storeInfoHtml(g) {
       </div>
       ${g.description ? `<p class="desc store-desc">${esc(g.description)}</p>` : ''}
       ${rows.length ? `<dl class="kv">${rows.map(([k, v]) => `<dt>${t(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
+      ${Db.summaryHtml(g)}
       <div class="actions"><a class="btn primary" href="${esc(g.url)}">${svg('external')}${esc(t('openStore', platLabel(g.service)))}</a></div>
     </div>`;
 }
@@ -872,14 +1047,42 @@ function renderSide() {
   for (const g of shown) { const p = LW.platformOf(g) || 'local'; counts[p] = (counts[p] || 0) + 1; }
   const tags = allTags();
   if (S.filter === 'hidden' ? !hidden : S.filter.startsWith('tag:') ? !tags.includes(S.filter.slice(4)) : S.filter !== 'all' && !counts[S.filter]) S.filter = 'all';
-  const item = (id, label, n) => `<button class="side-item ${S.filter === id ? 'on' : ''}" data-act="filter" data-filter="${esc(id)}">${id === 'all' ? svg('gamepad') : id === 'hidden' ? svg('hide') : id.startsWith('tag:') ? svg('tag') : platIcon(id)}<span>${esc(label)}</span><span class="n">${n}</span></button>`;
+  const item = (id, label, n) => `<button class="side-item ${S.main === 'library' && S.filter === id ? 'on' : ''}" data-act="filter" data-filter="${esc(id)}">${id === 'all' ? svg('gamepad') : id === 'hidden' ? svg('hide') : id.startsWith('tag:') ? svg('tag') : platIcon(id)}<span>${esc(label)}</span><span class="n">${n}</span></button>`;
   $('#side').innerHTML = `<div class="side-h">${t('libraries')}</div>
     ${item('all', t('all'), shown.length)}
     ${[...PLATS, ...Object.keys(counts).filter(p => !PLATS.includes(p))].filter(p => counts[p]).map(p => item(p, platLabel(p), counts[p])).join('')}
     ${tags.length ? `<div class="side-h">${t('collections')}</div>` + tags.map(x => item('tag:' + x, x, shown.filter(g => g.tags?.includes(x)).length)).join('') : ''}
     ${hidden ? item('hidden', t('hiddenSec'), hidden) : ''}
+    ${appsSide()}${Db.side()}
     <button class="side-item add" data-act="add-exe" title="${esc(t('addExe'))}">${svg('new')}<span>${t('addExe')}</span></button>
-    <button class="side-item scan ${S.mode === 'libraries' ? 'on' : ''}" data-act="libraries" title="${esc(t('scanLibs'))}">${svg('refresh')}<span>${t('scanLibs')}</span></button>`;
+    <button class="side-item scan ${S.mode === 'libraries' ? 'on' : ''}" data-act="libraries" title="${esc(t('scanLibs'))}">${svg('refresh')}<span>${t('scanLibs')}</span></button>${sideNotes()}`;
+}
+
+/* ---------- updates ---------- */
+// lwnchr only asks GitHub which releases exist and links to the newer one; it never downloads or installs it.
+// A nightly build follows the nightly channel unless the user picks another.
+const updateChannel = () => S.settings.updates || (S.info.version.includes('-nightly') ? 'nightly' : 'stable');
+async function checkUpdate() {
+  const channel = updateChannel();
+  Object.assign(S.update, { found: null, note: '' });
+  if (channel !== 'off') {
+    try {
+      const found = LW.pickUpdate(await api.getJSON(`${DEV.repo.replace('github.com', 'api.github.com/repos')}/releases?per_page=30`), channel, S.info.version);
+      if (channel !== updateChannel()) return; // a check for the new channel is running
+      Object.assign(S.update, { found, note: found ? '' : 'updNone' });
+    } catch { S.update.note = 'updFail'; }
+  }
+  renderSide();
+  if ($('#update-note')) $('#update-note').innerHTML = updateNote();
+}
+const updateNote = () => S.update.found ? `<a href="${esc(S.update.found.url)}">${esc(t('updGet', S.update.found.version))}</a>` : S.update.note ? esc(t(S.update.note)) : '';
+
+// Notices at the bottom of the sidebar: a new Wrapped and an update.
+function sideNotes() {
+  const w = Stats.unseen(), u = S.update.found;
+  return w || u ? `<div class="side-notes">
+    ${w ? `<button class="side-note" data-act="wrap-open" data-year="${w.year}">${svg('star')}<span><b>${esc(xt('wrappedReady'))}</b><small>${esc(w.title)}</small></span></button>` : ''}
+    ${u ? `<a class="side-note" href="${esc(u.url)}">${svg('fetch')}<span><b>${esc(t('updAvailable'))}</b><small>${esc(t('updVersion', u.version))}</small></span></a>` : ''}</div>` : '';
 }
 
 const opt = (v, label, sel) => `<option value="${esc(v)}" ${sel === v ? 'selected' : ''}>${esc(label)}</option>`;
@@ -912,7 +1115,15 @@ async function scanLibraries() {
   const gen = S.gen, r = await Ext.scan();
   if (gen !== S.gen) return;
   S.scan = r;
+  applyFavorites(r);
   if (S.mode === 'libraries') renderPanel();
+}
+
+// What the platforms call favorites, from a scan.
+function applyFavorites(libs) {
+  if (!LW.syncFavorites(S.games, libs.flatMap(l => l.games))) return;
+  save(); renderList();
+  if (S.mode === 'view') renderPanel();
 }
 
 function librariesPage() {
@@ -957,7 +1168,7 @@ async function addProgram(p) {
 }
 
 async function addGames(picks) {
-  const added = picks.map(p => ({ id: crypto.randomUUID(), name: p.name, path: p.path, platform: p.platform, steamAppId: p.steamAppId,
+  const added = picks.map(p => ({ id: crypto.randomUUID(), name: p.name, path: p.path, platform: p.platform, steamAppId: p.steamAppId, ...(p.favorite && { platFavorite: true }),
     image: '', icon: '', description: '', showImage: true, showIcon: true, showDesc: true }));
   if (!added.length) return;
   S.games.push(...added);
@@ -1019,6 +1230,7 @@ api.onFullscreen(on => { S.full = on; renderBar(); });
 
 // Drop programs or files on the window: one opens the editor, several are added at once.
 api.onDrop(paths => {
+  if (Big.on) return;
   if (paths.length === 1) return addProgram(paths[0]);
   addGames(paths.map(p => ({ name: nameFromPath(p), path: p })));
 });
@@ -1149,7 +1361,7 @@ document.addEventListener('click', async e => {
     case 'help': case 'about': S.mode = S.mode === act ? 'view' : act; S.draft = null; Ext.ui.edit = null; return render();
     // Settings: the gear toggles it; "plugins" buttons elsewhere open one of its sections.
     case 'settings': case 'plugins': {
-      const sec = { themes: 'appearance', plugins: 'plugins', langs: 'langs', gallery: 'gallery' }[b.dataset.extTab || (act === 'plugins' ? 'plugins' : '')];
+      const sec = { themes: 'themes', plugins: 'plugins', langs: 'langs', gallery: 'gallery' }[b.dataset.extTab || (act === 'plugins' ? 'plugins' : '')];
       if (S.mode === 'settings' && !sec) return select(S.sel);
       S.mode = 'settings'; S.draft = null; Ext.ui.edit = null;
       if (sec) S.setSec = sec;
@@ -1173,6 +1385,9 @@ document.addEventListener('click', async e => {
     case 'setup-done': return select(S.sel);
     case 'setup-step': S.setupStep = +b.dataset.step; return renderPanel();
     case 'setup-add': return startEdit();
+    case 'big': return Big.start();
+    case 'fav': return toggleFav(id ? game(id) : cur());
+    case 'favs': S.favs = b.dataset.v === 'on'; return renderList();
     case 'filter': S.filter = b.dataset.filter; return S.main === 'library' ? renderList() : openMain('library');
     case 'main-tab': openMain(b.dataset.main); return $(`#tab-${b.dataset.main}`).focus(); // the tabs were redrawn
     case 'store-open': { const g = findStoreItem(b.dataset.key); return g && api.open(g.url); }
@@ -1183,6 +1398,16 @@ document.addEventListener('click', async e => {
       renderBar(); renderPanel(); return loadStoreLive(g);
     }
     case 'store-svc': S.store.svc = b.dataset.v; return renderStore();
+    case 'apps-scan': return loadApps(true);
+    case 'apps-cat': S.apps.cat = b.dataset.v; return renderApps();
+    case 'apps-filter': S.apps.cat = b.dataset.v; return S.main === 'apps' ? renderApps() : openMain('apps');
+    case 'app-run': { const x = findApp(b); return x && runApp(x); }
+    case 'app-tags': {
+      const x = findApp(b);
+      if (!x || S.apps.edit === x.id) return commitAppTags();
+      commitAppTags(); S.apps.edit = x.id; renderAppsList();
+      return $('#app-tags')?.focus();
+    }
     case 'store-adult': S.settings.showAdult = !S.settings.showAdult; save(); return renderStore();
     case 'store-hide': {
       const k = b.dataset.key, list = S.settings.hiddenStore ||= [];
@@ -1298,6 +1523,7 @@ document.addEventListener('input', e => {
   if (el.id === 'f-name' || el.id === 'b-title') el.classList.remove('bad');
   if (el.id === 'q') { S.query = el.value; renderList(); }
   if (el.id === 'sq') { S.store.q = el.value; renderStoreGrid(); searchStoreSoon(); }
+  if (el.id === 'aq') { S.apps.q = el.value; renderAppsList(); }
   if (el.dataset.emu) { emus()[+el.closest('.emu').dataset.i][el.dataset.emu] = el.value; saveSoon(); }
   if (el.dataset.pp) { profiles()[+el.closest('.emu').dataset.i][el.dataset.pp] = el.value; saveSoon(); }
   if (el.dataset.flag) {
@@ -1321,6 +1547,8 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   if (e.target.id === 'group') { S.settings.group = e.target.value; save(); renderList(); }
   if (e.target.id === 'sort') { S.settings.sort = e.target.value; save(); renderList(); }
+  if (e.target.id === 'apps-group') { S.settings.appsGroup = e.target.value; save(); renderAppsList(); }
+  if (e.target.id === 's-updates') { S.settings.updates = e.target.value; save(); checkUpdate(); }
   if (e.target.id === 's-compat') { S.settings.compatDefault = e.target.value; save(); }
   // Prices and charts already loaded are for the old region.
   if (e.target.id === 's-region') { S.settings.region = e.target.value; S.live = {}; invalidateScans(); save(); }
@@ -1331,13 +1559,28 @@ document.addEventListener('change', e => {
 document.addEventListener('keydown', e => {
   const typing = e.target.closest?.('input, textarea, select');
   if (e.key === 'F11') { e.preventDefault(); return api.fullscreen(); }
+  if (Big.on) return Big.onKey(e);
+  if (Stats.wrap && !Ext.ui.link) return Stats.onKey(e);
+  // Behind setup or an install link, the app's own keys do nothing.
+  if (Ext.ui.link || S.mode === 'setup') {
+    if (e.key !== 'Escape') return;
+    if (typing) return e.target.blur();
+    return Ext.ui.link ? $('[data-act=ext-link-close]').click() : select(S.sel);
+  }
   if (e.target.id === 'q') {
     if (e.key === 'Escape') { e.target.value = S.query = ''; e.target.blur(); return renderList(); }
     if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); e.target.blur(); const first = visible()[0]; if (first) select(first.id); return; }
   }
   if (e.key === 'Enter' && (e.target.id === 'ach-name' || e.target.id === 'ach-desc')) return $('[data-act="ach-add-save"]').click();
   if (e.target.id === 'sq' && e.key === 'Escape') { e.target.value = S.store.q = ''; e.target.blur(); return renderStoreGrid(); }
-  if (!typing && (e.key === '/' || (e.key.toLowerCase() === 'f' && (e.ctrlKey || e.metaKey)))) { e.preventDefault(); return $(S.main === 'library' ? '#q' : '#sq').focus(); }
+  if (e.target.id === 'aq' && e.key === 'Escape') { e.target.value = S.apps.q = ''; e.target.blur(); return renderAppsList(); }
+  if (e.target.id === 'dbq' && e.key === 'Escape') { e.target.value = Db.q = ''; e.target.blur(); return Db.render(); }
+  if (e.target.id === 'app-tags' && (e.key === 'Enter' || e.key === 'Escape')) {
+    e.preventDefault();
+    if (e.key === 'Enter') return commitAppTags();
+    S.apps.edit = null; return renderAppsList();
+  }
+  if (!typing && (e.key === '/' || (e.key.toLowerCase() === 'f' && (e.ctrlKey || e.metaKey)))) { e.preventDefault(); return $({ library: '#q', apps: '#aq', db: '#dbq' }[S.main] || '#sq')?.focus(); }
   // Store cards are links: Enter or Space opens the store page.
   if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset?.act === 'store-open') { e.preventDefault(); return e.target.click(); }
   // Escape in a text area (the plugin code editor) only leaves it, so unsaved text stays.
@@ -1354,13 +1597,14 @@ document.addEventListener('keydown', e => {
   }
   // Left and Right move between the main tabs; other keys on a tab don't reach the list.
   if (e.target.closest?.('#tabs')) {
-    const step = { ArrowRight: 1, ArrowLeft: MAIN_TABS.length - 1 }[e.key];
+    const tabs = mainTabs(), step = { ArrowRight: 1, ArrowLeft: tabs.length - 1 }[e.key];
     if (!step) return;
     e.preventDefault();
-    const k = MAIN_TABS[(MAIN_TABS.findIndex(([x]) => x === S.main) + step) % MAIN_TABS.length][0];
+    const k = tabs[(tabs.findIndex(([x]) => x === S.main) + step) % tabs.length][0];
     openMain(k);
     return $(`#tab-${k}`).focus();
   }
+  if (e.key.toLowerCase() === 'b' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); return Big.start(); }
   if (S.main !== 'library') return;
   // Move through what is on screen, so grouping and grid layout are respected.
   const ids = [...new Set([...document.querySelectorAll('#list [data-id]')].map(el => el.dataset.id))].filter(game);
@@ -1373,8 +1617,14 @@ document.addEventListener('keydown', e => {
     const n = ids[Math.max(0, Math.min(ids.length - 1, i < 0 ? 0 : i + step))];
     if (n) { select(n); $('#list .sel')?.scrollIntoView({ block: 'nearest' }); }
   } else if (e.key === 'Enter' && !e.target.closest?.('button') && S.sel && S.mode === 'view') startLaunch(S.sel);
+  else if (e.key.toLowerCase() === 'f' && S.mode === 'view') { e.preventDefault(); toggleFav(cur()); }
   else if (e.key.toLowerCase() === 'n' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); startEdit(); }
 });
+
+// Leaving an app's tag field saves it, like Enter.
+document.addEventListener('focusout', e => { if (e.target.id === 'app-tags') commitAppTags(); });
+// A tag button keeps focus in an open tag field, so its click (not the field's blur) saves and closes it.
+document.addEventListener('mousedown', e => { if ($('#app-tags') && e.target.closest?.('[data-act=app-tags]')) e.preventDefault(); });
 
 // Broken artwork: try the fallback (hero -> header), then hide.
 document.addEventListener('error', e => {
@@ -1409,7 +1659,13 @@ document.addEventListener('mousemove', e => {
   Object.assign(S, { games: data.games, settings: data.settings, info, compat, sel: data.games[0]?.id ?? null, ready: true });
   document.documentElement.lang = S.settings.lang;
   await Ext.init();
+  if (Ext.hasApps()) loadApps(); // for the sidebar's counts and tags
   // First run: show setup once; Settings can bring it back.
   if (!S.settings.setupDone && !S.games.length) { S.mode = 'setup'; S.settings.setupDone = true; save(); }
   render();
+  if (S.games.length) Ext.scan().then(applyFavorites, () => {}); // favorites changed on the platforms since last time
+  Stats.refresh();
+  checkUpdate();
+  setInterval(() => { checkUpdate(); Stats.refresh(); }, 24 * 3600e3); // for a lwnchr that stays open
+  Ext.takeLink(); // lwnchr was started by an lwnchr:// link
 })();

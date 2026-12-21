@@ -141,8 +141,8 @@ window.api = {
     return (await T.dialog.open({ multiple: false, directory: false, filters })) || null;
   },
 
-  // g: { id, path, emulator?: { path, args }, compat?: see withCompat, lang?: a language code for the program }
-  async launch({ id, path, emulator, compat, lang }) {
+  // g: { id, path, args?: argv for path, emulator?: { path, args }, compat?: see withCompat, lang?: a language code for the program }
+  async launch({ id, path, args: argv, emulator, compat, lang }) {
     try {
       if (!path) return { error: 'No path set' };
       if (WIN() && /^shell:AppsFolder\\/i.test(path)) {
@@ -152,7 +152,7 @@ window.api = {
       if (!emulator && LW.isUri(path)) { await invoke('open_uri', { uri: path }); return { tracked: false }; }
       if (emulator && !emulator.path) return { error: 'Emulator path not set' };
       const cmd = emulator ? emulator.path : path;
-      const args = emulator ? LW.splitArgs(emulator.args || '"{rom}"', { rom: path }) : [];
+      const args = emulator ? LW.splitArgs(emulator.args || '"{rom}"', { rom: path }) : argv || [];
       let run = await withCompat(cmd, args, compat, id);
       if (run.error) return run;
       // The game's language goes first, so a Proton profile that sets LANG itself still wins.
@@ -190,6 +190,7 @@ window.api = {
     remove: (kind, name) => invoke('user_remove', { kind, name }),
   },
   compat: () => api.info().then(compatTools),
+  desktop: () => invoke('desktop_query'),
 
   fileSrc: path => T.core.convertFileSrc(path),
   open: url => invoke('open_link', { url }),
@@ -198,12 +199,16 @@ window.api = {
   onClose: cb => win().onCloseRequested(async () => { try { await cb(); } catch { /* close anyway */ } }),
   minimize: () => win().minimize(),
   maximize: () => win().toggleMaximize(),
-  async fullscreen() {
-    const on = !await win().isFullscreen();
+  // Without an argument it toggles.
+  async fullscreen(on) {
+    on ??= !await win().isFullscreen();
     await win().setFullscreen(on);
     onFull(on);
   },
   onFullscreen: cb => { onFull = cb; },
+  // lwnchr:// links: onLink says one arrived, takeLink hands it over once (null when there is none).
+  takeLink: () => invoke('link_take'),
+  onLink: cb => T.event.listen('link', cb),
   onExit: cb => T.event.listen('game-exited', e => cb(e.payload)),
   onDrop: cb => T.webview.getCurrentWebview().onDragDropEvent(e => { if (e.payload.type === 'drop' && e.payload.paths?.length) cb(e.payload.paths); }),
 };

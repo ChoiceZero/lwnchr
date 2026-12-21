@@ -31,6 +31,15 @@
       }
     }
   },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": [
+          "lwnchr"
+        ]
+      }
+    }
+  },
   "bundle": {
     "active": true,
     "targets": [

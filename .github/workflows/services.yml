@@ -1,0 +1,27 @@
+name: Online services
+
+# Asks the real services behind the metadata and database plugins that need no key, to notice when one changes its answers.
+# It is apart from CI because a service being down says nothing about a pull request.
+on:
+  schedule:
+    - cron: '41 6 * * 1'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/plugins/**'
+      - 'scripts/plugin-smoke.mjs'
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    name: Plugins against live services
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm run smoke:live
