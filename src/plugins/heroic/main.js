@@ -9,7 +9,10 @@ const roots = ctx => [
 ];
 
 // App names in Heroic's Favorites (games.favourites in its settings).
-const favorites = async (ctx, root) => new Set(((await ctx.fs.readJSON(ctx.join(root, 'store', 'config.json')))?.games?.favourites || []).map(f => f?.appName));
+const favorites = async (ctx, root) => {
+  const list = (await ctx.fs.readJSON(ctx.join(root, 'store', 'config.json')))?.games?.favourites;
+  return new Set((Array.isArray(list) ? list : []).map(f => f?.appName));
+};
 
 // Heroic's Amazon (nile) and sideload libraries share its game record shape.
 async function games(ctx) {

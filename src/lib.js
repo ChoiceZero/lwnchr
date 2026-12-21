@@ -948,6 +948,7 @@ const BLOCKS = ['tiles', 'bars', 'columns', 'games', 'text', 'table', 'links'];
 const blockText = (v, n = 300) => typeof v === 'string' || Number.isFinite(v) ? String(v).slice(0, n) : '';
 const objects = (v, n, f) => (Array.isArray(v) ? v : []).slice(0, n).filter(x => x && typeof x === 'object').map(f).filter(Boolean);
 const texts = (v, n) => (Array.isArray(v) ? v : []).slice(0, n).map(x => blockText(x));
+const amount = v => { const n = typeof v === 'string' || typeof v === 'number' ? +v : 0; return Number.isFinite(n) ? Math.max(0, n) : 0; };
 const cleanBlocks = v => objects(v, 30, b => {
   const base = { type: b.type, title: blockText(b.title), text: blockText(b.text, 2000), items: [] };
   if (b.type === 'text') return base.text && base;
@@ -957,7 +958,7 @@ const cleanBlocks = v => objects(v, 30, b => {
   }
   if (!BLOCKS.includes(b.type)) return null;
   base.items = b.type === 'links' ? objects(b.items, 100, i => blockText(i.label) && https(i.url) && { label: blockText(i.label), text: blockText(i.text), url: https(i.url) })
-    : objects(b.items, 400, i => ({ label: blockText(i.label), value: b.type === 'tiles' ? blockText(i.value, 60) : Math.max(0, +i.value || 0), text: blockText(i.text), id: blockText(i.id, 100), platform: blockText(i.platform, 40) }));
+    : objects(b.items, 400, i => ({ label: blockText(i.label), value: b.type === 'tiles' ? blockText(i.value, 60) : amount(i.value), text: blockText(i.text), id: blockText(i.id, 100), platform: blockText(i.platform, 40) }));
   return base.items.length > 0 && base;
 });
 const cleanPages = (v, n) => objects(v, n, p => blockText(p.title) && { id: blockText(p.id, 40), title: blockText(p.title, 60), blocks: cleanBlocks(p.blocks) });
@@ -975,15 +976,17 @@ const cleanStats = r => ({
 // What a database plugin's hook returned (database.js), or null when it has nothing.
 // charts: { charts: [{ id, title }], chart, note, columns, items }. search: { columns, items }. summary: { id, blocks }.
 // info: { id, name, image, description, links: [{ label, url }], pages }. A list item: { id, name, image, adult, cells }.
-function cleanDb(hook, r) {
+// hosts: the plugin's. The app's own window loads the images, so they may only come from where the plugin may connect.
+function cleanDb(hook, r, hosts = []) {
+  const image = v => hosts.includes(/^https:\/\/([\w.-]+)\//.exec(https(v))?.[1]) ? https(v) : '';
   if (!r || typeof r !== 'object') return null;
   const id = blockText(r.id, 200), name = blockText(r.name, 200);
   if (hook === 'summary') { const blocks = cleanBlocks(r.blocks); return blocks.length ? { id, blocks } : null; }
   if (hook === 'info') {
-    return !name ? null : { id, name, image: https(r.image) || '', description: blockText(r.description, 2000), pages: cleanPages(r.pages, 12),
+    return !name ? null : { id, name, image: image(r.image), description: blockText(r.description, 2000), pages: cleanPages(r.pages, 12),
       links: objects(r.links, 6, l => blockText(l.label) && https(l.url) && { label: blockText(l.label, 60), url: https(l.url) }) };
   }
-  const items = objects(r.items, 200, i => blockText(i.id) && blockText(i.name) && { id: blockText(i.id, 200), name: blockText(i.name, 200), image: https(i.image) || '', adult: i.adult === true, cells: texts(i.cells, 4) });
+  const items = objects(r.items, 200, i => blockText(i.id) && blockText(i.name) && { id: blockText(i.id, 200), name: blockText(i.name, 200), image: image(i.image), adult: i.adult === true, cells: texts(i.cells, 4) });
   return { charts: objects(r.charts, 12, c => blockText(c.id) && blockText(c.title) && { id: blockText(c.id, 40), title: blockText(c.title, 60) }), chart: blockText(r.chart, 40), note: blockText(r.note), columns: texts(r.columns, 4), items };
 }
 

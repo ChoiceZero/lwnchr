@@ -111,7 +111,7 @@ function bigArt(g) {
 }
 
 Big.start = async () => {
-  if (Big.on) return;
+  if (Big.on || !$('#overlay').hidden) return;
   Object.assign(Big, { on: true, open: null, key: '', held: {}, wasFull: S.full });
   $('#big').hidden = false;
   document.body.classList.add('big-on');

@@ -32,7 +32,7 @@ const STR = {
     updates: 'Updates', updStable: 'Stable releases', updNightly: 'Nightly builds', updOff: 'Don\'t check', updAvailable: 'Update available', updVersion: 'lwnchr {0}', updGet: 'lwnchr {0} is available. Open its download page.',
     updNote: 'Nightly builds come out of the newest code each night and can break. lwnchr asks GitHub when it starts and once a day, and never installs anything by itself.', updNone: 'You have the newest version.', updFail: 'Couldn\'t ask GitHub for updates.',
     allApps: 'All apps', noAppsPlugin: 'No apps plugin is on, so lwnchr can\'t list the apps on this computer.', appTagsH: 'App tags',
-    appsLoading: 'Looking for installed apps…', appsNone: 'No apps match.', appsError: 'Could not list the installed apps: {0}', rescan: 'Rescan',
+    appsLoading: 'Looking for installed apps…', appsNone: 'No apps match.', appsError: 'Could not list the installed apps: {0}',
     catAudioVideo: 'Audio and video', catDevelopment: 'Development', catEducation: 'Education', catGame: 'Games', catGraphics: 'Graphics',
     catNetwork: 'Internet', catOffice: 'Office', catScience: 'Science', catSettings: 'Settings', catSystem: 'System', catUtility: 'Utilities', catOther: 'Other',
     tabLibrary: 'Library', tabOwned: 'Not installed', tabExplore: 'Explore', trendingSteam: 'Trending on Steam', details: 'Details',
@@ -102,7 +102,7 @@ const STR = {
     updates: 'Actualizaciones', updStable: 'Versiones estables', updNightly: 'Versiones nocturnas', updOff: 'No comprobar', updAvailable: 'Actualización disponible', updVersion: 'lwnchr {0}', updGet: 'lwnchr {0} está disponible. Abre su página de descarga.',
     updNote: 'Las versiones nocturnas salen cada noche del código más nuevo y pueden fallar. lwnchr pregunta a GitHub al iniciarse y una vez al día, y nunca instala nada por su cuenta.', updNone: 'Tienes la versión más nueva.', updFail: 'No se pudo preguntar a GitHub por actualizaciones.',
     allApps: 'Todas las aplicaciones', noAppsPlugin: 'No hay ningún plugin de aplicaciones activo, así que lwnchr no puede listar las aplicaciones de este ordenador.', appTagsH: 'Etiquetas de aplicaciones',
-    appsLoading: 'Buscando aplicaciones instaladas…', appsNone: 'Ninguna aplicación coincide.', appsError: 'No se pudieron listar las aplicaciones instaladas: {0}', rescan: 'Volver a buscar',
+    appsLoading: 'Buscando aplicaciones instaladas…', appsNone: 'Ninguna aplicación coincide.', appsError: 'No se pudieron listar las aplicaciones instaladas: {0}',
     catAudioVideo: 'Audio y vídeo', catDevelopment: 'Desarrollo', catEducation: 'Educación', catGame: 'Juegos', catGraphics: 'Gráficos',
     catNetwork: 'Internet', catOffice: 'Oficina', catScience: 'Ciencia', catSettings: 'Configuración', catSystem: 'Sistema', catUtility: 'Utilidades', catOther: 'Otras',
     tabLibrary: 'Biblioteca', tabOwned: 'No instalados', tabExplore: 'Explorar', trendingSteam: 'Tendencia en Steam', details: 'Detalles',
@@ -919,7 +919,7 @@ async function loadApps(force) {
   showApps();
 }
 // The Apps tab when it is open; the sidebar lists apps either way.
-const showApps = () => S.main === 'apps' ? renderApps() : renderSide();
+const showApps = () => { if (S.main === 'apps') renderApps(); else renderSide(); if (Big.tab === 'apps') Big.render(); };
 
 // S.apps.cat: 'all', a category, or 'tag:<tag>'.
 const inAppFilter = x => S.apps.cat === 'all' || (S.apps.cat.startsWith('tag:') ? x.tags.includes(S.apps.cat.slice(4)) : x.category === S.apps.cat);
@@ -961,7 +961,7 @@ function renderApps() {
 const appRow = x => `<div class="row app" data-app="${esc(x.id)}">
     <button class="play" data-act="app-run" aria-label="${esc(t('playN', x.name))}">${svg('play')}</button>
     ${x.icon ? `<img class="app-ic" src="${esc(src(x.icon))}" alt="">` : `<span class="app-ic ph" aria-hidden="true">${esc(x.name.slice(0, 1).toUpperCase())}</span>`}
-    <div class="txt"><div class="name">${esc(x.name)}</div>${(S.settings.appsGroup || 'category') === 'category' ? '' : `<div class="sub">${esc(catLabel(x.category))}</div>`}</div>
+    <div class="txt"><div class="name" title="${esc([x.path, ...x.args].join(' '))}">${esc(x.name)}</div>${(S.settings.appsGroup || 'category') === 'category' ? '' : `<div class="sub">${esc(catLabel(x.category))}</div>`}</div>
     ${S.apps.edit === x.id
       ? `<input class="input app-tags" id="app-tags" value="${esc(x.tags.join(', '))}" placeholder="${esc(t('tagsPh'))}" list="app-tag-list" aria-label="${esc(`${t('appTags')}: ${x.name}`)}">`
       : x.tags.map(k => `<span class="chip">${svg('tag')}${esc(k)}</span>`).join('')}
@@ -988,7 +988,9 @@ function commitAppTags() {
   if (!id || !el) return;
   const tags = LW.parseTags(el.value), all = S.settings.appTags ||= {};
   if (tags.length) all[id] = tags; else delete all[id];
-  save(); renderApps();
+  save();
+  // A press on another control ends the edit: drawn after its click, which would miss a button that was replaced.
+  if (pressing) addEventListener('mouseup', () => setTimeout(showApps), { once: true }); else renderApps();
 }
 
 async function runApp(x) {
@@ -1070,7 +1072,7 @@ async function checkUpdate() {
       const found = LW.pickUpdate(await api.getJSON(`${DEV.repo.replace('github.com', 'api.github.com/repos')}/releases?per_page=30`), channel, S.info.version);
       if (channel !== updateChannel()) return; // a check for the new channel is running
       Object.assign(S.update, { found, note: found ? '' : 'updNone' });
-    } catch { S.update.note = 'updFail'; }
+    } catch { if (channel !== updateChannel()) return; S.update.note = 'updFail'; }
   }
   renderSide();
   if ($('#update-note')) $('#update-note').innerHTML = updateNote();
@@ -1081,7 +1083,7 @@ const updateNote = () => S.update.found ? `<a href="${esc(S.update.found.url)}">
 function sideNotes() {
   const w = Stats.unseen(), u = S.update.found;
   return w || u ? `<div class="side-notes">
-    ${w ? `<button class="side-note" data-act="wrap-open" data-year="${w.year}">${svg('star')}<span><b>${esc(xt('wrappedReady'))}</b><small>${esc(w.title)}</small></span></button>` : ''}
+    ${w ? `<button class="side-note" data-act="wrap-open" data-plugin="${esc(w.plugin)}" data-year="${w.year}">${svg('star')}<span><b>${esc(xt('wrappedReady'))}</b><small>${esc(w.title)}</small></span></button>` : ''}
     ${u ? `<a class="side-note" href="${esc(u.url)}">${svg('fetch')}<span><b>${esc(t('updAvailable'))}</b><small>${esc(t('updVersion', u.version))}</small></span></a>` : ''}</div>` : '';
 }
 
@@ -1624,6 +1626,9 @@ document.addEventListener('keydown', e => {
 // Leaving an app's tag field saves it, like Enter.
 document.addEventListener('focusout', e => { if (e.target.id === 'app-tags') commitAppTags(); });
 // A tag button keeps focus in an open tag field, so its click (not the field's blur) saves and closes it.
+let pressing = false;
+document.addEventListener('mousedown', () => { pressing = true; }, true);
+addEventListener('mouseup', () => { pressing = false; }, true);
 document.addEventListener('mousedown', e => { if ($('#app-tags') && e.target.closest?.('[data-act=app-tags]')) e.preventDefault(); });
 
 // Broken artwork: try the fallback (hero -> header), then hide.

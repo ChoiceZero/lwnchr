@@ -25,7 +25,10 @@ async function launcherGames(ctx) {
 }
 
 // App names in Heroic's Favorites (games.favourites in its settings).
-const favorites = async (ctx, root) => new Set(((await ctx.fs.readJSON(ctx.join(root, 'store', 'config.json')))?.games?.favourites || []).map(f => f?.appName));
+const favorites = async (ctx, root) => {
+  const list = (await ctx.fs.readJSON(ctx.join(root, 'store', 'config.json')))?.games?.favourites;
+  return new Set((Array.isArray(list) ? list : []).map(f => f?.appName));
+};
 
 // Heroic's play record for a game it launches (store/timestamp.json, by app name): { minutes, lastPlayed (ms) }.
 async function playtime(ctx) {

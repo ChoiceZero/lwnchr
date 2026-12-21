@@ -35,7 +35,7 @@ const XS = {
     builtin: 'Built-in', userItem: 'Installed', overrides: 'Replaces built-in', off: 'Off',
     configure: 'Configure', edit: 'Edit', remove: 'Remove', reset: 'Reset to built-in', update: 'Update to {0}', install: 'Install', installed: 'Installed',
     newPlugin: 'New plugin', newTheme: 'New theme', duplicate: 'Duplicate', use: 'Use', inUse: 'In use', repository: 'Repository', by: 'by {0}',
-    permFs: 'Reads files', permRegistry: 'Reads the Windows registry', permNetwork: 'Network: {0}', permLibrary: 'Reads your library, playtime and sessions', noPerms: 'No special access',
+    permFs: 'Reads files', permRegistry: 'Reads the Windows registry', permNetwork: 'Network: {0}', permLibrary: 'Reads your library, playtime and sessions', permApps: 'Chooses the programs the Apps tab starts', noPerms: 'No special access',
     sandboxNote: 'Plugins run in a sandbox and can only use the access listed on their card. Install plugins only from galleries you trust.',
     themeNote: 'Themes set colors, fonts, corners, the wallpaper, big screen and the layout: where the sidebar, details panel and toolbar go, and how dense lists are. If a theme breaks the window, press Ctrl+Shift+D to go back to Dark.',
     galleries: 'Gallery links', addGallery: 'Add', galleryPh: 'https://github.com/owner/repo', badGallery: 'Use a GitHub repository link, like https://github.com/owner/repo, or an https link to a folder with a gallery.json file.',
@@ -65,6 +65,7 @@ const XS = {
     browseSite: 'Browse the gallery site',
     linkPlugin: 'Install this plugin?', linkTheme: 'Install this theme?', linkLang: 'Install this language pack?',
     linkOfficial: 'From lwnchr\'s own gallery.', linkThird: 'Third-party: this is not from lwnchr\'s gallery.',
+    linkHistory: '{0} from another gallery is installed. This one replaces it and gets the history it saved. To keep that history from it, cancel and delete the installed plugin\'s data first.',
     linkThirdText: 'It comes from {0}. The lwnchr developers haven\'t checked it and aren\'t responsible for what it does: it could hold malware or a scam. Install it only if you trust whoever runs that gallery.',
     linkAdds: 'The gallery is added to Settings → Gallery, so updates show up there.',
     linkOn: 'It is turned on as soon as it is installed.', linkReplaces: 'It replaces the {0} you have now.', linkHave: 'You already have {0} {1}.',
@@ -94,7 +95,7 @@ const XS = {
     builtin: 'Incluido', userItem: 'Instalado', overrides: 'Sustituye al incluido', off: 'Desactivado',
     configure: 'Configurar', edit: 'Editar', remove: 'Quitar', reset: 'Volver al incluido', update: 'Actualizar a {0}', install: 'Instalar', installed: 'Instalado',
     newPlugin: 'Nuevo plugin', newTheme: 'Nuevo tema', duplicate: 'Duplicar', use: 'Usar', inUse: 'En uso', repository: 'Repositorio', by: 'de {0}',
-    permFs: 'Lee archivos', permRegistry: 'Lee el registro de Windows', permNetwork: 'Red: {0}', permLibrary: 'Lee tu biblioteca, tiempo de juego y sesiones', noPerms: 'Sin accesos especiales',
+    permFs: 'Lee archivos', permRegistry: 'Lee el registro de Windows', permNetwork: 'Red: {0}', permLibrary: 'Lee tu biblioteca, tiempo de juego y sesiones', permApps: 'Elige los programas que abre la pestaña Aplicaciones', noPerms: 'Sin accesos especiales',
     sandboxNote: 'Los plugins se ejecutan aislados y solo pueden usar los accesos que muestra su tarjeta. Instala plugins solo de galerías de confianza.',
     themeNote: 'Los temas definen colores, fuentes, esquinas, el fondo, la pantalla grande y la disposición: dónde van la barra lateral, el panel de detalles y la barra de herramientas, y la densidad de las listas. Si un tema rompe la ventana, pulsa Ctrl+Mayús+D para volver al tema Dark.',
     galleries: 'Enlaces de galerías', addGallery: 'Añadir', galleryPh: 'https://github.com/usuario/repo', badGallery: 'Usa un enlace a un repositorio de GitHub, como https://github.com/usuario/repo, o un enlace https a una carpeta con un archivo gallery.json.',
@@ -124,6 +125,7 @@ const XS = {
     browseSite: 'Ver la web de la galería',
     linkPlugin: '¿Instalar este plugin?', linkTheme: '¿Instalar este tema?', linkLang: '¿Instalar este paquete de idioma?',
     linkOfficial: 'De la galería propia de lwnchr.', linkThird: 'De terceros: no es de la galería de lwnchr.',
+    linkHistory: 'Ya tienes {0} de otra galería. Este lo sustituye y recibe el historial que guardó. Para que no lo reciba, cancela y borra antes los datos del plugin instalado.',
     linkThirdText: 'Viene de {0}. Los desarrolladores de lwnchr no lo han revisado y no se hacen responsables de lo que haga: podría contener malware o una estafa. Instálalo solo si confías en quien lleva esa galería.',
     linkAdds: 'La galería se añade a Ajustes → Galería, para que veas allí las actualizaciones.',
     linkOn: 'Se activa en cuanto se instala.', linkReplaces: 'Sustituye al {0} que tienes ahora.', linkHave: 'Ya tienes {0} {1}.',
@@ -340,6 +342,7 @@ async function hostCall(p, fn, args, signal) {
     }
     case 'cache.set': {
       const c = Ext.cache[p.id] ??= new Map(), json = JSON.stringify(args[1] ?? null);
+      for (const [k, e] of c) if (e.until <= Date.now()) c.delete(k);
       if (json.length > 100000 || (c.size >= 50 && !c.has(String(arg)))) refuse('The cache holds up to 50 values of 100 kB each');
       c.set(String(arg), { value: JSON.parse(json), until: Date.now() + Math.min(Math.max(+args[2] || 3600, 1), 86400) * 1000 });
       return null;
@@ -451,7 +454,7 @@ Ext.scan = () => Promise.all(Ext.plugins.filter(p => p.manifest?.type === 'libra
 /* ---------- apps plugins (the Apps tab) ---------- */
 // An app: { id, name, category, path, args, icon }. icon is a file path or an inline image (data: URL).
 const IMG_DATA = /^data:image\/(png|svg\+xml|x-icon|vnd\.microsoft\.icon|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/;
-const appIcon = v => typeof v === 'string' && (v.length < 700000 && IMG_DATA.test(v) ? v : !v.startsWith('data:') ? str(v, 2000) : '');
+const appIcon = v => typeof v === 'string' && (v.length < 700000 && IMG_DATA.test(v) ? v : localImage(v));
 Ext.hasApps = () => activePlugins().some(p => p.manifest.type === 'apps');
 // Every apps plugin's list, joined; an id seen twice keeps the first. Fails only when all of them fail.
 Ext.apps = async () => {
@@ -808,10 +811,26 @@ async function galleryManifest(g, e) {
   return manifest;
 }
 
+// Whether installing a plugin from this gallery replaces the one from another gallery, and hands over what it recorded.
+const fromOther = (id, url) => {
+  const rec = Ext.plugins.find(x => x.id === id), from = pluginState(id).gallery ?? (rec?.source === 'builtin' ? DEFAULT_GALLERY : '');
+  return !!rec && LW.galleryBase(from) !== LW.galleryBase(url);
+};
+const getsHistory = (id, url) => fromOther(id, url) && !!pluginState(id).data;
+
+// One install of an item at a time: two would write the same files, and the plugin could run with the other's manifest.
+const installing = new Set();
+async function install(url, kind, id, ...agreed) {
+  const key = `${kind}/${id}`;
+  if (installing.has(key)) return false;
+  installing.add(key);
+  try { return await installItem(url, kind, id, ...agreed); } finally { installing.delete(key); }
+}
+
 // shown: the access line the user agreed to in an install link's dialog; a plugin that asks for anything else by now is refused.
 // policy: the data usage policy the user accepted there (policyKey). A plugin with another one isn't installed: its policy is shown.
 // Resolves to true when the item was installed.
-async function install(url, kind, id, shown, policy) {
+async function installItem(url, kind, id, shown, policy) {
   const g = Ext.galleries[url], e = g?.[kind + 's']?.find(x => x.id === id);
   if (!e) return false;
   let ok = false;
@@ -821,7 +840,9 @@ async function install(url, kind, id, shown, policy) {
       const manifest = await galleryManifest(g, e);
       if (shown && permsLine(manifest) !== shown) throw new Error('the plugin changed the access it asks for; open the link again');
       const asks = policyKey(manifest);
-      if (asks && asks !== policy && asks !== pluginState(id).policy) {
+      // From another gallery it is another publisher's plugin: an earlier acceptance doesn't count, and one that would get
+      // the history the current plugin saved is shown first.
+      if (asks ? asks !== policy && (fromOther(id, url) || asks !== pluginState(id).policy) : !shown && getsHistory(id, url)) {
         if (shown) throw new Error(xt('policyChanged'));
         openLink({ kind, id, url, official: LW.galleryBase(url) === LW.galleryBase(DEFAULT_GALLERY) });
         return false;
@@ -962,9 +983,10 @@ async function installLink() {
     if (!galleries().includes(l.url)) { galleries().push(l.url); save(); }
     closeLink();
     // Show the new item, unless that would close setup or an editor.
-    if (['view', 'settings'].includes(S.mode) && !Ext.ui.edit) { S.mode = 'settings'; S.setSec = l.kind + 's'; return render(); }
+    if (['view', 'settings'].includes(S.mode) && !Ext.ui.edit) { S.mode = 'settings'; S.setSec = l.kind + 's'; render(); }
   }
   renderPanel();
+  return Ext.takeLink(); // one that arrived during the install was left waiting
 }
 
 Ext.linkHtml = () => {
@@ -986,6 +1008,7 @@ Ext.linkHtml = () => {
       ${l.error || l.review ? '' : !st.action ? note(xt('linkHave', e.name, st.have)) : st.why ? note(st.why, true)
         : note([l.official && xt('linkOfficial'), st.mine && xt('linkReplaces', `${e.name} ${st.have}`), l.kind === 'plugin' && !st.mine && xt('linkOn')].filter(Boolean).join(' '))}` : ''}
       ${l.official ? '' : `<div class="ask-warn" role="alert">${svg('warn')}<div><b>${esc(xt('linkThird'))}</b><p>${esc(xt('linkThirdText', l.url))}</p><p>${esc(xt('linkAdds'))}</p></div></div>`}
+      ${can && !l.review && l.kind === 'plugin' && getsHistory(l.id, l.url) ? note(xt('linkHistory', e.name), true) : ''}
       ${policy ? policyHtml(l.manifest) : ''}
     </div>
     ${asks ? `<label class="check ask-accept"><input type="checkbox" id="ext-accept" ${l.accept ? 'checked' : ''} ${l.busy ? 'disabled' : ''}> ${esc(xt('policyAccept'))}</label>` : ''}
@@ -1093,11 +1116,15 @@ async function removeItem(kind, id) {
   if (!rec || rec.source !== 'user') return;
   // Reset to built-in: the built-in may call public what this copy kept secret, and it doesn't come from this copy's
   // gallery. Both changes are saved before the copy is deleted, so a restart can't load the built-in with them undone.
-  const st = kind === 'plugin' && rec.overrides && S.settings.plugins?.[id];
-  if (st) {
+  // What the plugin recorded goes first too: once its card is gone, nothing could delete it.
+  const st = kind === 'plugin' && S.settings.plugins?.[id];
+  if (st && (rec.overrides || st.data)) {
     const before = JSON.parse(JSON.stringify(st));
-    if (st.config) for (const k of secretOf(rec.manifest, st.config)) delete st.config[k];
-    delete st.gallery;
+    if (rec.overrides) {
+      if (st.config) for (const k of secretOf(rec.manifest, st.config)) delete st.config[k];
+      delete st.gallery;
+    }
+    forgetData(id);
     try { await persist(); } catch (e) { S.settings.plugins[id] = before; return flash(esc(t('saveFail', e?.message || e)), true); }
   }
   await api.user.remove(kind === 'plugin' ? 'plugins' : FILES[kind].dir, kind === 'plugin' ? id : `${id}.json`);
@@ -1120,14 +1147,14 @@ const metaLine = (m, extra = '') => `<div class="ext-meta">${[
 ].filter(Boolean).join(' · ')}</div>`;
 const permsLine = m => {
   const p = m.permissions || [];
-  const parts = [p.includes('fs') && xt('permFs'), p.includes('registry') && xt('permRegistry'), p.includes('network') && xt('permNetwork', (m.hosts || []).join(', ') || '—'), p.includes('library') && xt('permLibrary')].filter(Boolean);
+  const parts = [m.type === 'apps' && xt('permApps'), p.includes('fs') && xt('permFs'), p.includes('registry') && xt('permRegistry'), p.includes('network') && xt('permNetwork', (m.hosts || []).join(', ') || '—'), p.includes('library') && xt('permLibrary')].filter(Boolean);
   return `<div class="ext-perms">${svg('legal')}${esc(parts.length ? parts.join(' · ') : xt('noPerms'))}</div>`;
 };
 // The gallery an item updates from: for a plugin, the one it was installed from while that gallery still lists it.
 // Built-ins update only from the default gallery: another one that lists the same id can be installed from the Gallery or a link.
 const updateSource = (kind, id) => {
   const mine = (kind === 'plugin' ? Ext.plugins : FILES[kind].list()).find(x => x.id === id);
-  const from = mine?.source === 'builtin' ? [DEFAULT_GALLERY] : [kind === 'plugin' && pluginState(id).gallery, ...Object.keys(Ext.galleries)];
+  const from = mine?.source === 'builtin' ? [DEFAULT_GALLERY] : [kind === 'plugin' && pluginState(id).gallery, ...galleries()];
   return from.find(u => u && Ext.galleries[u]?.[kind + 's']?.some(x => x.id === id));
 };
 const galleryVersion = (kind, id) => { const u = updateSource(kind, id); return u && Ext.galleries[u][kind + 's'].find(e => e.id === id); };
@@ -1486,7 +1513,9 @@ document.addEventListener('click', async e => {
       if (w.remove) return removeItem('plugin', w.id);
       pluginState(w.id).enabled = false;
       forgetData(w.id);
-      stopRuns(); invalidateScans(); save(); renderPanel();
+      stopRuns(); invalidateScans(); renderPanel();
+      // Said only once it is on disk: until then a restart would bring the data back.
+      try { await persist(); } catch (x) { return flash(esc(t('saveFail', x?.message || x)), true); }
       return flash(esc(xt('dataDeleted', Ext.plugins.find(p => p.id === w.id)?.manifest?.name || w.id)));
     }
     case 'ext-remove':

@@ -22,10 +22,10 @@ npm run smoke:live     # asks the real services of the plugins that need no key
 node scripts/check.mjs # syntax, built-in lists, translations and website links
 ```
 
-On Linux you can develop without touching your real library by pointing the data folder somewhere else:
+On Linux you can develop without touching your real library by pointing the data and config folders somewhere else:
 
 ```sh
-XDG_DATA_HOME=/tmp/lwnchr-dev npm run dev
+XDG_DATA_HOME=/tmp/lwnchr-dev XDG_CONFIG_HOME=/tmp/lwnchr-dev npm run dev
 ```
 
 Saving a file in `src/` reloads the app. Changes in `src-tauri/` rebuild it.
@@ -74,7 +74,7 @@ The [plugin docs](https://choicezero.github.io/lwnchr/docs/plugins.html) and [th
 
 The official gallery, [lwnchr-plugins](https://github.com/ChoiceZero/lwnchr-plugins), doesn't accept third-party plugins, for legal and safety reasons. To share yours, publish your own gallery: a GitHub repository or web folder with a `gallery.json`. People can add it in **Settings → Gallery**. You run it at your own risk.
 
-Fixes to the built-in plugins, themes and languages are welcome here. This repository is their source. With a checkout of lwnchr-plugins next to this one, `npm run sync-gallery` copies them over and rebuilds its `gallery.json`. Raise the plugin's `version` when you change it, so people who installed it from the gallery get the update.
+Fixes to the built-in plugins, themes and languages are welcome here. This repository is their source. With a checkout of lwnchr-plugins next to this one, `npm run sync-gallery` copies them over and rebuilds its `gallery.json`. Raise the `version` of each plugin, theme or language you change, so people who installed it from the gallery get the update.
 
 ### Adding a language
 
@@ -87,7 +87,7 @@ Fixes to the built-in plugins, themes and languages are welcome here. This repos
 1. Branch from `main`.
 2. Keep each pull request to one change, and say what it does and why.
 3. Make sure `npm test` and `node scripts/check.mjs` pass. For UI changes, include a screenshot. Don't show your own library or account names in it.
-4. Open the pull request. CI runs the tests and the plugin smoke test on Windows, Linux and macOS, lints the Rust code, and starts the built app on Linux. A change to a built-in plugin also runs it against the live services; that check can fail because a service is down.
+4. Open the pull request. CI runs the tests and the plugin smoke test on Windows, Linux and macOS, lints the Rust code, and starts the built app on Linux. A change to a built-in plugin also runs the metadata and database plugins that need no key against their live services; that check can fail because a service is down. Library and achievement plugins, and plugins with a key, aren't checked live.
 
 ## Releases
 

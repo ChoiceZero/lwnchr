@@ -214,7 +214,7 @@ lwnchr has no account, analytics or telemetry. The update check asks GitHub whic
 
 - [Steam Store and Steam Web API](https://store.steampowered.com/) (Valve): artwork, descriptions, prices, player counts.
 - [CheapShark](https://www.cheapshark.com/): prices by store and the lowest recorded price.
-- [SteamCMD API](https://www.steamcmd.net/) and [SteamSpy](https://steamspy.com/): depots, branches and owner estimates for the **Database** tab and a Steam game's details. lwnchr sends the Steam app id when you open the game's details. Turn either one off in the **Steam data** plugin's settings. Nothing is requested from SteamDB, which doesn't allow it; lwnchr only links to it.
+- [SteamCMD API](https://www.steamcmd.net/) and [SteamSpy](https://steamspy.com/): depots, branches and owner estimates for the **Database** tab and a Steam game's details. lwnchr sends the Steam app id when a game's details show, which includes the first game in your library when lwnchr starts. Turn either one off in the **Steam data** plugin's settings. Nothing is requested from SteamDB, which doesn't allow it; lwnchr only links to it.
 - [GOG catalog](https://www.gog.com/): trending, bestselling and search results for **Explore**.
 - [Epic Games Store](https://store.epicgames.com/): the week's free games for **Explore**.
 - [Wikipedia](https://www.wikipedia.org/): descriptions (CC BY-SA 4.0) and images. Each image keeps its own license.

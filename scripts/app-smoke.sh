@@ -7,7 +7,8 @@ app= bin=$1 shot=$2 display=${SMOKE_DISPLAY:-:98} data=$(mktemp -d)
 Xvfb "$display" -screen 0 1320x800x24 >/dev/null 2>&1 & xvfb=$!
 trap 'kill $app $xvfb 2>/dev/null || true; rm -rf "${data:?}"' EXIT
 sleep 2
-env -u WAYLAND_DISPLAY DISPLAY="$display" GDK_BACKEND=x11 HOME="$data" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$data" XDG_CACHE_HOME="$data" \
+# No session bus: on a CI runner the desktop portal it starts never answers, and the window waits 25 seconds for it.
+env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS XDG_RUNTIME_DIR="$data" DISPLAY="$display" GDK_BACKEND=x11 HOME="$data" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$data" XDG_CACHE_HOME="$data" \
   WEBKIT_DISABLE_DMABUF_RENDERER=1 WEBKIT_DISABLE_COMPOSITING_MODE=1 "$bin" & app=$!
 sleep "${SMOKE_WAIT:-20}"
 kill -0 $app || { echo "lwnchr stopped"; exit 1; }

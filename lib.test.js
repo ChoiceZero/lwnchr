@@ -671,6 +671,8 @@ test('library plugins report favorites from Steam and Heroic files', async () =>
   files[`${user}/config/cloudstorage/cloud-storage-namespace-1.json`] = JSON.stringify([['user-collections.favorite', { value: '{"id":"favorite","added":[10],"removed":[]}' }]]);
   assert.deepEqual(await favs('steam'), [['Ten', true], ['Twenty', false]]);
   assert.deepEqual(await favs('gog'), [['G One', true], ['G Two', false]]);
+  files['/h/.config/heroic/store/config.json'] = '{"games":{"favourites":{}}}';
+  assert.deepEqual(await favs('gog'), [['G One', false], ['G Two', false]]);
 });
 
 test('pickUpdate follows the channel and only offers newer versions', () => {
@@ -699,6 +701,11 @@ test('cleanDb keeps text, https links and the tables lwnchr draws', () => {
   assert.equal(L.cleanDb('summary', { id: '1', blocks: [] }), null);
   for (const hook of ['charts', 'search', 'summary', 'info']) assert.equal(L.cleanDb(hook, null), null);
   assert.equal(L.cleanDb('info', { id: 1 }), null);
+  // The app's own window loads the images, so only from the plugin's hosts.
+  const pic = url => L.cleanDb('info', { id: 1, name: 'Game', image: url }, ['cdn.example']).image;
+  assert.deepEqual(['https://cdn.example/a.jpg', 'https://evil.example/a.jpg', 'https://cdn.example@evil.example/a.jpg', 'https://cdn.example.evil.example/'].map(pic), ['https://cdn.example/a.jpg', '', '', '']);
+  const bars = L.cleanDb('summary', { blocks: [{ type: 'bars', items: [5, '7', 'Infinity', -1, NaN, { toString: 0 }].map(value => ({ label: 'x', value })) }] });
+  assert.deepEqual(bars.blocks[0].items.map(i => i.value), [5, 7, 0, 0, 0, 0]);
 });
 
 test('cleanStats keeps only the shapes lwnchr draws, as text and numbers', () => {
@@ -711,4 +718,16 @@ test('cleanStats keeps only the shapes lwnchr draws, as text and numbers', () =>
   assert.equal(r.pages[0].blocks[1].items[0].value, '5');
   assert.deepEqual(r.wrapped.map(w => [w.year, w.title]), [[2026, 'W'], [2025, '2025']]);
   assert.deepEqual(L.cleanStats(null), { pages: [], wrapped: [] });
+});
+
+test('steam-data leaves out a page whose data is malformed and keeps the rest', async () => {
+  let p;
+  new Function('lwnchr', 'LW', require('node:fs').readFileSync('src/plugins/steam-data/main.js', 'utf8'))({ register: x => { p = x; } }, L);
+  const fetchJSON = async url => url.includes('GetItems') ? { response: { store_items: [{ success: 1, appid: 10, name: 'Ten' }] } }
+    : url.includes('steamcmd') ? { data: { 10: { depots: { 11: null }, config: { installdir: 'Ten' } } } } : {};
+  const r = L.cleanDb('info', await p.info({ lang: 'en', region: 'us', id: '10', config: { steamcmd: true }, fetchJSON }));
+  const blocks = id => r.pages.find(x => x.id === id).blocks.length;
+  assert.equal(r.name, 'Ten');
+  assert.equal(blocks('depots'), 0);
+  assert.equal(blocks('config'), 1);
 });

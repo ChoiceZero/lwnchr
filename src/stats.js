@@ -61,7 +61,7 @@ Stats.refresh = async force => {
         results.push({ p, ...LW.cleanStats(r) });
       } catch (e) { if (mayRun(p)) results.push({ p, error: String(e?.message || e), pages: [], wrapped: [] }); }
     }
-    Stats.results = results;
+    Stats.results = results.filter(r => mayRun(r.p)); // one may have been turned off while the next ran
     if (changed) save();
   } finally { Stats.busy = false; }
   Stats.draw(); renderSide();
@@ -69,11 +69,13 @@ Stats.refresh = async force => {
 
 // The plugin setup changed: old results go, and the plugins that are on now run shortly after the last change.
 let resetTimer;
+// A refresh that is running took its list of plugins at the start, so the change waits for it to end.
+const afterReset = () => { if (Stats.busy) resetTimer = setTimeout(afterReset, 1500); else Stats.refresh(); };
 Stats.reset = () => {
   Stats.results = Stats.results.filter(r => mayRun(r.p));
   if (S.main === 'stats' && !Stats.on()) openMain('library'); else renderTabs();
   clearTimeout(resetTimer);
-  if (Stats.on()) resetTimer = setTimeout(Stats.refresh, 1500);
+  if (Stats.on()) resetTimer = setTimeout(afterReset, 1500);
 };
 
 /* ---------- tab ---------- */
@@ -116,7 +118,7 @@ Stats.render = () => {
   const el = $('#store'), top = el.scrollTop;
   el.innerHTML = `<div class="store-tools">
       <div class="chips wrap" role="group">${all.length > 1 ? all.map(x => chipBtn('stats-page', x.key, at.key, x.title)).join('') : ''}</div>
-      <div class="chips st-side">${ws.slice(0, 6).map(w => `<button class="chip-btn" data-act="wrap-open" data-year="${w.year}">${svg('star')}${esc(xt('wrapped', w.year))}</button>`).join('')}
+      <div class="chips st-side">${ws.slice(0, 6).map(w => `<button class="chip-btn" data-act="wrap-open" data-plugin="${esc(w.plugin)}" data-year="${w.year}">${svg('star')}${esc(xt('wrapped', w.year))}</button>`).join('')}
         <button class="btn sm" data-act="stats-refresh" ${Stats.busy ? 'disabled' : ''}>${svg('refresh')}${esc(xt('statsRefresh'))}</button></div>
     </div>
     ${errors}
@@ -130,8 +132,8 @@ Stats.render = () => {
 // The newest Wrapped the user hasn't opened yet, for the notice in the sidebar.
 Stats.unseen = () => wraps().find(w => w.year > (pluginState(w.plugin).seen || 0));
 
-Stats.openWrap = year => {
-  const w = wraps().find(x => x.year === year);
+Stats.openWrap = (plugin, year) => {
+  const w = wraps().find(x => x.plugin === plugin && x.year === year);
   if (!w) return;
   const st = pluginState(w.plugin);
   if (year > (st.seen || 0)) { st.seen = year; save(); }
@@ -176,7 +178,7 @@ document.addEventListener('click', e => {
     case 'stats-page': Stats.page = b.dataset.v; Stats.render(); $('#store').scrollTop = 0; return $('#store .chip-btn.on')?.focus();
     case 'stats-refresh': return Stats.refresh(true);
     case 'stats-game': S.filter = 'all'; S.favs = false; openMain('library'); return select(b.dataset.id);
-    case 'wrap-open': return Stats.openWrap(+b.dataset.year);
+    case 'wrap-open': return Stats.openWrap(b.dataset.plugin, +b.dataset.year);
     case 'wrap-close': return Stats.closeWrap();
     case 'wrap-back': return Stats.step(Stats.wrap.at - 1);
     case 'wrap-next': return Stats.step(Stats.wrap.at + 1);

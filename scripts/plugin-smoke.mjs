@@ -44,15 +44,16 @@ const ctxFor = config => ({
 async function request(m, url, opts = {}) {
   const u = new URL(url);
   if (u.protocol !== 'https:' || !m.hosts.includes(u.hostname)) throw new Error(`${u.hostname} is not in the plugin's hosts`);
-  const r = await fetch(u, { method: opts.method, headers: { ...opts.headers, 'User-Agent': 'lwnchr/1.0.0 (+https://github.com/ChoiceZero/lwnchr)' }, body: opts.body, signal: AbortSignal.timeout(30000) });
+  // A redirect fails the check: the app follows one only to the plugin's own hosts.
+  const r = await fetch(u, { method: opts.method, redirect: 'manual', headers: { ...opts.headers, 'User-Agent': 'lwnchr/1.0.0 (+https://github.com/ChoiceZero/lwnchr)' }, body: opts.body, signal: AbortSignal.timeout(30000) });
   return { status: r.status, headers: Object.fromEntries(r.headers), text: await r.text() };
 }
 const LIVE_GAME = { name: 'Hades', steamAppId: '1145360', platform: 'steam' };
 // What each live check asks, and whether the answer is what lwnchr can show.
 const LIVE = {
   metadata: { details: [{ game: LIVE_GAME }, r => r?.name || r?.description], trending: [{ kind: 'trending' }, r => r?.some(g => LW.cleanStoreItem(g, 'x'))],
-    search: [{ query: 'Hades' }, r => r?.some(g => LW.cleanStoreItem(g, 'x'))], items: [{ steamAppIds: ['1145360'] }, r => r?.length], live: [{ game: LIVE_GAME }, r => r && Object.values(r).some(v => v != null)] },
-  database: { charts: [{ chart: '' }, r => LW.cleanDb('charts', r)?.items.length], search: [{ query: 'Hades' }, r => LW.cleanDb('search', r)?.items.length],
+    search: [{ query: 'Hades' }, r => r?.some(g => LW.cleanStoreItem(g, 'x'))], items: [{ steamAppIds: ['1145360'] }, r => r?.length], live: [{ game: LIVE_GAME }, r => r?.players != null || r?.price || r?.lowest || r?.deals?.length] },
+  database: { charts: [{ chart: '' }, (r, m) => LW.cleanDb('charts', r, m.hosts)?.items.some(i => i.image)], search: [{ query: 'Hades' }, r => LW.cleanDb('search', r)?.items.length],
     summary: [{ game: LIVE_GAME }, r => LW.cleanDb('summary', r)], info: [{ id: '1145360' }, r => LW.cleanDb('info', r)?.pages.every(p => p.blocks.length || p.id === 'dlc')] },
 };
 async function live(id, m, plugin, hooks) {
@@ -62,7 +63,7 @@ async function live(id, m, plugin, hooks) {
   const run = async (name, hook, args, ok, again = true) => {
     try {
       const r = await plugin[hook]({ ...ctx, ...args });
-      if (!ok(r)) throw new Error('the answer is empty or has another shape');
+      if (!ok(r, m)) throw new Error('the answer is empty or has another shape');
       console.log(`ok   ${id}.${name}`);
       return r;
     } catch (e) {

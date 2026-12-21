@@ -11,7 +11,7 @@ A quiet launcher for games and apps on Windows, Linux and macOS. Tauri 2: a Rust
 - `node scripts/check.mjs`: syntax, built-in lists, English and Spanish strings, website links. Run after touching `src/` strings, a built-in's `index.json`, or `site/`.
 - `npm run smoke:live -- <plugin id>`: a metadata or database plugin against its real service. Run after touching one.
 - `cargo check --locked --manifest-path src-tauri/Cargo.toml`: run after touching Rust. CI repeats it on all three systems, where the `cfg(windows)` and `cfg(target_os = "macos")` code is checked.
-- `XDG_DATA_HOME=<scratch folder> npm run dev`: run the app. Always set `XDG_DATA_HOME`: without it the app reads and writes the user's real library.
+- `XDG_DATA_HOME=<scratch folder> XDG_CONFIG_HOME=<scratch folder> npm run dev`: run the app. Always set both: without the first the app reads and writes the user's real library, and without the second it copies the library an Electron build left in `~/.config/lwnchr`.
 - `scripts/app-smoke.sh <binary> <screenshot.png>`: starts a build from `npx tauri build --debug --no-bundle` unseen on an empty library, and fails when the window is blank. CI runs it, with `cargo clippy -- -D warnings`.
 
 ## How the page fits together
@@ -35,7 +35,7 @@ A quiet launcher for games and apps on Windows, Linux and macOS. Tauri 2: a Rust
 
 [lwnchr-plugins](https://github.com/ChoiceZero/lwnchr-plugins) is the official gallery and its website, usually checked out at `../lwnchr-plugins`.
 
-- This repository is the source for the built-in plugins, themes and languages. Edit them here, raise the plugin's `version`, then run `npm run sync-gallery`.
+- This repository is the source for the built-in plugins, themes and languages. Edit them here, raise the `version` of each one you change, then run `npm run sync-gallery`.
 - `advanced-stats` lives only in the gallery, so that gathering statistics stays opt-in.
 - A push to its `main` reaches every user's Gallery page at once. Push only when asked.
 - It takes no third-party plugins, for legal and safety reasons.
@@ -45,7 +45,7 @@ A quiet launcher for games and apps on Windows, Linux and macOS. Tauri 2: a Rust
 - Linux uses WebKitGTK, not Chromium. It draws native controls its own way, so check form controls in the real app.
 - To run it unseen, start `Xvfb` and set `DISPLAY` to it, `GDK_BACKEND=x11`, `WEBKIT_DISABLE_DMABUF_RENDERER=1` and `WEBKIT_DISABLE_COMPOSITING_MODE=1`, with `WAYLAND_DISPLAY` unset. `GDK_SCALE=2` gives sharp screenshots.
 - Launching a shortcut there opens the real game or store client. Use a shortcut to `/usr/bin/true` to test launching.
-- `XDG_DATA_HOME` hides only lwnchr's own data. **Apps**, **Not installed** and **Scan libraries** still show what the user really has, so keep them out of published screenshots.
+- The scratch folders hide only lwnchr's own data. **Apps**, **Not installed** and **Scan libraries** still show what the user really has, so keep them out of published screenshots.
 - The images in `site/assets/*.webp` appear in the README and on the website. Replace them when the interface they show changes.
 
 ## Releases

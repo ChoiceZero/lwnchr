@@ -16,7 +16,8 @@
     "api.steampowered.com",
     "store.steampowered.com",
     "api.steamcmd.net",
-    "steamspy.com"
+    "steamspy.com",
+    "shared.akamai.steamstatic.com"
   ],
   "settings": [
     {

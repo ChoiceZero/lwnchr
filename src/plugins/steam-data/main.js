@@ -189,10 +189,11 @@ async function playersPage(ctx, id, s) {
   ];
 }
 
+const ROWS = 400; // lwnchr shows this many rows of a table
 async function dlcPage(ctx, s, d) {
   const w = words(ctx), ids = [...new Set([...(d?.dlc || []).map(String), ...String(s.pi?.extended?.listofdlc || '').split(',').filter(Boolean)])];
-  const items = ids.length ? await maybe(getItems(ctx, ids.slice(0, 200))) : null;
-  return items ? [table(w.dlc, [w.name, w.release, w.price, w.appid], ids.filter(i => items.has(i)).map(i => { const x = items.get(i); return [x.name, release(ctx, x), price(ctx, x), i]; }))] : [];
+  const items = ids.length ? await maybe(getItems(ctx, ids.slice(0, ROWS))) : null;
+  return items ? [table(w.dlc, [w.name, w.release, w.price, w.appid], ids.filter(i => items.has(i)).map(i => { const x = items.get(i); return [x.name, release(ctx, x), price(ctx, x), i]; }), ids.length > ROWS ? `${num(ctx, ROWS)} / ${num(ctx, ids.length)}` : '')] : [];
 }
 
 function depotsPage(ctx, s) {
@@ -259,11 +260,11 @@ lwnchr.register({
       maybe(ctx.fetchJSON(`${STORE}/api/appdetails?appids=${id}&cc=${ctx.region || 'us'}&l=${LW.steamLang(ctx.lang)}`).then(r => r?.[id]?.success ? r[id].data : null))]);
     const it = items.get(id);
     if (!it) return null;
-    const pages = { overview: overviewPage(ctx, it, s, d), prices: pricesPage(ctx, id, it), players: playersPage(ctx, id, s), dlc: dlcPage(ctx, s, d), depots: depotsPage(ctx, s), achievements: achievementsPage(ctx, id), updates: updatesPage(ctx, id), config: configPage(ctx, s) };
+    const pages = { overview: () => overviewPage(ctx, it, s, d), prices: () => pricesPage(ctx, id, it), players: () => playersPage(ctx, id, s), dlc: () => dlcPage(ctx, s, d), depots: () => depotsPage(ctx, s), achievements: () => achievementsPage(ctx, id), updates: () => updatesPage(ctx, id), config: () => configPage(ctx, s) };
     return {
       id, name: it.name, image: image(it), description: LW.decodeEntities(it.basic_info?.short_description),
       links: [{ label: w.openStore, url: `${STORE}/app/${id}/` }, { label: w.openHub, url: `https://steamcommunity.com/app/${id}` }, { label: w.openDb, url: `https://steamdb.info/app/${id}/` }],
-      pages: await Promise.all(Object.entries(pages).map(async ([k, blocks]) => ({ id: k, title: w[k], blocks: (await blocks).filter(Boolean) }))),
+      pages: await Promise.all(Object.entries(pages).map(async ([k, page]) => ({ id: k, title: w[k], blocks: (await maybe((async () => page())()) || []).filter(Boolean) }))),
     };
   },
 });

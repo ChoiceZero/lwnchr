@@ -17,8 +17,9 @@ function ask(p, hook, extra) {
   if (had && (had.busy || Date.now() - had.at < FRESH_MS)) return had;
   const a = { at: Date.now(), busy: true };
   Db.answers.set(key, a);
-  if (Db.answers.size > ANSWERS_MAX) Db.answers.delete(Db.answers.keys().next().value);
-  runPlugin(p, hook, extra).then(r => { a.value = LW.cleanDb(hook, r); }, e => { a.error = String(e?.message || e); }).finally(() => {
+  // The oldest finished answer goes: one still running has to stay for its page to be drawn.
+  if (Db.answers.size > ANSWERS_MAX) for (const [k, x] of Db.answers) if (!x.busy) { Db.answers.delete(k); break; }
+  runPlugin(p, hook, extra).then(r => { a.value = LW.cleanDb(hook, r, p.manifest.hosts); }).catch(e => { a.error = String(e?.message || e); }).finally(() => {
     a.busy = false;
     if (Db.answers.get(key) !== a) return; // the plugin setup changed, or Refresh asked again
     if (hook !== 'summary') Db.draw();
@@ -100,6 +101,7 @@ document.addEventListener('input', e => {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act^="db-"]');
   if (!b) return;
+  if (b.dataset.act !== 'db-refresh') clearTimeout(dbSearchTimer); // a search still waiting would close what this opens
   switch (b.dataset.act) {
     case 'db-plugin': Object.assign(Db, { id: b.dataset.plugin, chart: '', q: '', open: '' }); return openMain('db');
     case 'db-go': Object.assign(Db, { id: b.dataset.plugin, open: b.dataset.id, page: '', back: 0 }); openMain('db'); $('#store').scrollTop = 0; return;
