@@ -46,7 +46,7 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - When the plugin that last synced a game's achievements fails, the saved list stays instead of being replaced by another plugin's. An older price snapshot no longer replaces a newer one, and a plugin blocked by a conflict cycle says which plugin it conflicts with.
 - Closing the window writes a pending save first. Web requests stop after 30 seconds, including the download.
 - The default compatibility tool only applies to Windows programs. Sessions that run past midnight count toward both days.
-- Exports leave out the saved settings of plugins that are no longer installed unless keys are included, and a plugin update that adds hosts asks for its keys again.
+- Exports leave out the saved settings of plugins that are no longer installed, and settings a plugin doesn't declare, unless keys are included. A plugin update keeps its keys only when it comes from the gallery the plugin was installed from and adds no hosts; otherwise it asks for them again (once for plugins installed before this change).
 - Plugins that are off or blocked are no longer test-loaded by checks and lose access as soon as they are turned off. Redirects to another site drop a plugin's headers.
 - Unreadable PSN, RPCS3 and Epic player data no longer shows every trophy or achievement as locked. Epic achievements now need an account id (from Heroic or Configure); without one the sync reports that instead of a locked list. PSN reads past 800 trophy titles. IGDB's critic rating is no longer labelled Metacritic.
 - Main tabs work with the arrow keys, and row buttons show when they have keyboard focus.

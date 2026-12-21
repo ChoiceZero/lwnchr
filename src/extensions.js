@@ -685,13 +685,17 @@ async function install(url, kind, id) {
       const err = manifestError(manifest) || (manifest.id !== id ? `the gallery lists "${id}" but plugin.json says "${manifest.id}"` : '');
       if (err) throw new Error(err);
       const code = await api.getText(`${g.base}${e.path}/${manifest.entry}`);
-      // Saved keys only go to hosts the old code could already reach. New code that adds hosts asks for them again.
-      const old = Ext.plugins.find(x => x.id === id)?.manifest, cfg = pluginState(id).config;
+      // Saved keys only go to an update from the same gallery that reaches no new hosts. Code from another gallery,
+      // or code that adds hosts, asks for them again.
+      const old = Ext.plugins.find(x => x.id === id)?.manifest, st = pluginState(id), cfg = st.config;
+      const from = st.gallery ?? (Ext.plugins.find(x => x.id === id)?.source === 'builtin' ? DEFAULT_GALLERY : undefined); // built-ins ship from the default gallery
+      const keep = from === url && !(manifest.hosts || []).some(h => !(old?.hosts || []).includes(h));
       await api.user.write('plugins', `${id}/${manifest.entry}`, code);
       await api.user.write('plugins', `${id}/plugin.json`, JSON.stringify(manifest, null, 2));
       // Only once the new code is in place: if a write failed, the old plugin and its keys stay.
-      if (old && cfg && (manifest.hosts || []).some(h => !(old.hosts || []).includes(h))) for (const f of old.settings || []) if (f.secret) delete cfg[f.key];
-      pluginState(id).enabled = true;
+      if (cfg && !keep) for (const k of secretOf(old, cfg)) delete cfg[k];
+      st.gallery = url;
+      st.enabled = true;
       await loadPlugins();
       invalidateScans();
       return done(xt('installedMsg', e.name) + await checkSummary(id));
@@ -977,14 +981,12 @@ function offerHtml(o) {
 }
 
 /* ---------- export and import ---------- */
-// Secret plugin settings by plugin, from the manifests: { id: [keys] }. A plugin that is no longer installed has no
-// manifest to say which of its saved settings are secret, so all of them count as secret.
-const secretKeys = () => {
-  const out = Object.fromEntries(Ext.plugins.filter(p => p.manifest?.settings?.some(f => f?.secret))
-    .map(p => [p.id, p.manifest.settings.filter(f => f?.secret).map(f => f.key)]));
-  for (const [id, st] of Object.entries(S.settings.plugins || {})) if (st?.config && !Ext.plugins.some(p => p.id === id && p.manifest)) out[id] = Object.keys(st.config);
-  return out;
-};
+// Saved settings of a plugin that may be secret: those its manifest marks secret, and any it doesn't declare (left
+// by a removed override or an older version). Without a manifest, all of them.
+const secretOf = (manifest, config) => Object.keys(config || {}).filter(k => { const f = manifest?.settings?.find(x => x?.key === k); return !f || f.secret; });
+// Secret plugin settings by plugin: { id: [keys] }.
+const secretKeys = () => Object.fromEntries(Object.entries(S.settings.plugins || {}).filter(([, st]) => st?.config)
+  .map(([id, st]) => [id, secretOf(Ext.plugins.find(p => p.id === id)?.manifest, st.config)]));
 
 // The user's own plugins, themes and language packs: { plugins|themes|langs: { relative path: text } }.
 async function userFiles() {
@@ -1117,7 +1119,8 @@ document.addEventListener('click', async e => {
     case 'ext-use': return kind === 'lang' ? setLang(id) : setTheme(id);
     case 'ext-install': return install(url, kind, id);
     case 'ext-update': {
-      const src = Object.keys(Ext.galleries).find(u => Ext.galleries[u]?.[kind + 's']?.some(x => x.id === id));
+      // A plugin updates from the gallery it came from when that gallery still lists it.
+      const src = [kind === 'plugin' && pluginState(id).gallery, ...Object.keys(Ext.galleries)].find(u => u && Ext.galleries[u]?.[kind + 's']?.some(x => x.id === id));
       return src && install(src, kind, id);
     }
     case 'ext-gal-add': {
