@@ -1118,6 +1118,8 @@ async function removeItem(kind, id) {
   // gallery. Both changes are saved before the copy is deleted, so a restart can't load the built-in with them undone.
   // What the plugin recorded goes first too: once its card is gone, nothing could delete it.
   const st = kind === 'plugin' && S.settings.plugins?.[id];
+  // Nothing of it runs while it goes: a run that finished late would save its history again.
+  if (kind === 'plugin') { replacing.add(id); codeGen[id] = (codeGen[id] || 0) + 1; stopRuns(); }
   if (st && (rec.overrides || st.data)) {
     const before = JSON.parse(JSON.stringify(st));
     if (rec.overrides) {
@@ -1125,11 +1127,13 @@ async function removeItem(kind, id) {
       delete st.gallery;
     }
     forgetData(id);
-    try { await persist(); } catch (e) { S.settings.plugins[id] = before; return flash(esc(t('saveFail', e?.message || e)), true); }
+    try { await persist(); } catch (e) { S.settings.plugins[id] = before; replacing.delete(id); return flash(esc(t('saveFail', e?.message || e)), true); }
   }
-  await api.user.remove(kind === 'plugin' ? 'plugins' : FILES[kind].dir, kind === 'plugin' ? id : `${id}.json`);
-  if (kind === 'plugin') forgetData(id);
-  if (kind === 'plugin') { await loadPlugins(); invalidateScans(); }
+  try {
+    await api.user.remove(kind === 'plugin' ? 'plugins' : FILES[kind].dir, kind === 'plugin' ? id : `${id}.json`);
+    if (kind === 'plugin') { forgetData(id); await loadPlugins(); }
+  } finally { if (kind === 'plugin') replacing.delete(id); }
+  if (kind === 'plugin') invalidateScans();
   else if (kind === 'theme') { await loadThemes(); if (!Ext.themes.some(x => x.id === S.settings.theme)) S.settings.theme = 'dark'; applyTheme(); }
   else { await loadLangs(); applyLangs(); render(); }
   save(); flash(esc(xt('removed', rec.manifest?.name || rec[kind]?.name || id))); renderPanel();
@@ -1556,6 +1560,7 @@ document.addEventListener('change', e => {
   const el = e.target;
   if (el.dataset.extToggle) {
     const p = Ext.plugins.find(x => x.id === el.dataset.extToggle);
+    if (replacing.has(p.id)) return renderPanel(); // its files are changing: turning it on now could outlive a half-written update
     pluginState(p.id).enabled = el.checked;
     const others = el.checked && p.manifest ? conflictsWith(p) : [];
     Ext.ui.offer = others.length ? { id: p.id, others: others.map(q => q.id) } : null;

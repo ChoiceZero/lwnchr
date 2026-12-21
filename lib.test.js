@@ -703,7 +703,7 @@ test('cleanDb keeps text, https links and the tables lwnchr draws', () => {
   assert.equal(L.cleanDb('info', { id: 1 }), null);
   // The app's own window loads the images, so only from the plugin's hosts.
   const pic = url => L.cleanDb('info', { id: 1, name: 'Game', image: url }, ['cdn.example']).image;
-  assert.deepEqual(['https://cdn.example/a.jpg', 'https://evil.example/a.jpg', 'https://cdn.example@evil.example/a.jpg', 'https://cdn.example.evil.example/'].map(pic), ['https://cdn.example/a.jpg', '', '', '']);
+  assert.deepEqual(['https://cdn.example/a.jpg', 'https://evil.example/a.jpg', 'https://cdn.example@evil.example/a.jpg', 'https://cdn.example.evil.example/', 'https://CDN.EXAMPLE:443/a.jpg'].map(pic), ['https://cdn.example/a.jpg', '', '', '', 'https://CDN.EXAMPLE:443/a.jpg']);
   const bars = L.cleanDb('summary', { blocks: [{ type: 'bars', items: [5, '7', 'Infinity', -1, NaN, { toString: 0 }].map(value => ({ label: 'x', value })) }] });
   assert.deepEqual(bars.blocks[0].items.map(i => i.value), [5, 7, 0, 0, 0, 0]);
 });

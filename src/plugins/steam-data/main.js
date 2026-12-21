@@ -193,7 +193,9 @@ const ROWS = 400; // lwnchr shows this many rows of a table
 async function dlcPage(ctx, s, d) {
   const w = words(ctx), ids = [...new Set([...(d?.dlc || []).map(String), ...String(s.pi?.extended?.listofdlc || '').split(',').filter(Boolean)])];
   const items = ids.length ? await maybe(getItems(ctx, ids.slice(0, ROWS))) : null;
-  return items ? [table(w.dlc, [w.name, w.release, w.price, w.appid], ids.filter(i => items.has(i)).map(i => { const x = items.get(i); return [x.name, release(ctx, x), price(ctx, x), i]; }), ids.length > ROWS ? `${num(ctx, ROWS)} / ${num(ctx, ids.length)}` : '')] : [];
+  if (!items) return [];
+  const rows = ids.filter(i => items.has(i)).map(i => { const x = items.get(i); return [x.name, release(ctx, x), price(ctx, x), i]; });
+  return [table(w.dlc, [w.name, w.release, w.price, w.appid], rows, ids.length > ROWS ? `${num(ctx, rows.length)} / ${num(ctx, ids.length)}` : '')];
 }
 
 function depotsPage(ctx, s) {

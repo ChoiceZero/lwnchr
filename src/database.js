@@ -20,7 +20,7 @@ function ask(p, hook, extra) {
   // The oldest finished answer goes: one still running has to stay for its page to be drawn.
   if (Db.answers.size > ANSWERS_MAX) for (const [k, x] of Db.answers) if (!x.busy) { Db.answers.delete(k); break; }
   // A failure counts as old sooner. Not at once: drawing it asks again, so that would loop.
-  runPlugin(p, hook, extra).then(r => { a.value = LW.cleanDb(hook, r, p.manifest.hosts); }).catch(e => { a.error = String(e?.message || e); a.at = Date.now() - FRESH_MS + RETRY_MS; }).finally(() => {
+  runPlugin(p, hook, extra).then(r => { a.value = LW.cleanDb(hook, r, p.manifest.permissions?.includes('network') && p.manifest.hosts || []); }).catch(e => { a.error = String(e?.message || e); a.at = Date.now() - FRESH_MS + RETRY_MS; }).finally(() => {
     a.busy = false;
     if (Db.answers.get(key) !== a) return; // the plugin setup changed, or Refresh asked again
     if (hook !== 'summary') Db.draw();

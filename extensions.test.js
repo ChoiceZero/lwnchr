@@ -293,7 +293,7 @@ test('removing a plugin deletes its history from disk before its files, or not a
   await a.run("removeItem('plugin', 'demo')");
   assert.equal(a.files.size, 2);
   assert.deepEqual({ ...a.c.S.settings.plugins.demo.data }, { days: 1 });
-  a.c.persist = async () => { assert.equal(a.files.size, 2); await persist(); };
+  a.c.persist = async () => { assert.equal(a.files.size, 2); assert.equal(a.run('mayRun(Ext.plugins[0])'), false); await persist(); };
   await a.run("removeItem('plugin', 'demo')");
   assert.equal(a.disk[0].plugins.demo.data, undefined);
   assert.equal(a.files.size, 0);
