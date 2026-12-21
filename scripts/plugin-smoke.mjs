@@ -44,8 +44,9 @@ const ctxFor = config => ({
 async function request(m, url, opts = {}) {
   const u = new URL(url);
   if (u.protocol !== 'https:' || !m.hosts.includes(u.hostname)) throw new Error(`${u.hostname} is not in the plugin's hosts`);
-  // A redirect fails the check: the app follows one only to the plugin's own hosts.
+  // A redirect fails the check, unless the plugin reads it itself: the app follows one only to the plugin's own hosts.
   const r = await fetch(u, { method: opts.method, redirect: 'manual', headers: { ...opts.headers, 'User-Agent': 'lwnchr/1.0.0 (+https://github.com/ChoiceZero/lwnchr)' }, body: opts.body, signal: AbortSignal.timeout(30000) });
+  if (r.status >= 300 && r.status < 400 && opts.redirect !== 'manual') throw new Error(`HTTP ${r.status} from ${u.hostname}`);
   return { status: r.status, headers: Object.fromEntries(r.headers), text: await r.text() };
 }
 const LIVE_GAME = { name: 'Hades', steamAppId: '1145360', platform: 'steam' };

@@ -298,3 +298,17 @@ test('removing a plugin deletes its history from disk before its files, or not a
   assert.equal(a.disk[0].plugins.demo.data, undefined);
   assert.equal(a.files.size, 0);
 });
+
+test('a failed database request is asked again soon, not on every redraw', async () => {
+  let calls = 0, now = 1e9;
+  const c = { LW: require('./src/lib.js'), Ext: {}, S: {}, document: { addEventListener() {} }, Date: { now: () => now },
+    runPlugin: async () => { calls++; throw new Error('offline'); } };
+  vm.createContext(c);
+  vm.runInContext(fs.readFileSync('src/database.js', 'utf8'), c);
+  const ask = async () => { vm.runInContext("ask({ id: 'p', manifest: { hosts: [] } }, 'summary', {})", c); await new Promise(r => setTimeout(r)); };
+  await ask(); await ask();
+  assert.equal(calls, 1);
+  now += 31e3;
+  await ask();
+  assert.equal(calls, 2);
+});

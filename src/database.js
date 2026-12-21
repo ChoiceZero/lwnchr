@@ -6,7 +6,7 @@
 
 // id: the plugin whose tab is open. chart: its chart ('' is the plugin's first). open: the item whose page shows. page: that page's tab.
 const Db = { id: '', chart: '', q: '', open: '', page: '', answers: new Map() };
-const FRESH_MS = 10 * 60e3, ANSWERS_MAX = 200;
+const FRESH_MS = 10 * 60e3, RETRY_MS = 30e3, ANSWERS_MAX = 200;
 
 Db.on = () => Ext.dbPlugins().length > 0;
 const dbPlugin = () => Ext.dbPlugins().find(p => p.id === Db.id) || Ext.dbPlugins()[0];
@@ -19,7 +19,8 @@ function ask(p, hook, extra) {
   Db.answers.set(key, a);
   // The oldest finished answer goes: one still running has to stay for its page to be drawn.
   if (Db.answers.size > ANSWERS_MAX) for (const [k, x] of Db.answers) if (!x.busy) { Db.answers.delete(k); break; }
-  runPlugin(p, hook, extra).then(r => { a.value = LW.cleanDb(hook, r, p.manifest.hosts); }).catch(e => { a.error = String(e?.message || e); }).finally(() => {
+  // A failure counts as old sooner. Not at once: drawing it asks again, so that would loop.
+  runPlugin(p, hook, extra).then(r => { a.value = LW.cleanDb(hook, r, p.manifest.hosts); }).catch(e => { a.error = String(e?.message || e); a.at = Date.now() - FRESH_MS + RETRY_MS; }).finally(() => {
     a.busy = false;
     if (Db.answers.get(key) !== a) return; // the plugin setup changed, or Refresh asked again
     if (hook !== 'summary') Db.draw();
