@@ -364,8 +364,10 @@ async function runPlugin(p, hook, extra = {}) {
 // Plugin runs in progress; a run whose plugin is turned off or blocked is stopped.
 const runs = new Set();
 const stopRuns = () => { for (const r of runs) if (!mayRun(r.p)) r.stop(); };
+// Plugins whose files an update is writing: nothing of theirs runs until it is done.
+const replacing = new Set();
 // A record replaced by a reload or a removal is no longer in Ext.plugins, so its runs stop too.
-const mayRun = p => Ext.plugins.includes(p) && pluginEnabled(p) && !pluginBlocked(p);
+const mayRun = p => Ext.plugins.includes(p) && pluginEnabled(p) && !pluginBlocked(p) && !replacing.has(p.id);
 
 const activePlugins = () => Ext.plugins.filter(p => p.manifest && pluginEnabled(p) && !pluginBlocked(p));
 
@@ -700,27 +702,35 @@ async function install(url, kind, id) {
       // Both decisions are saved before the new code is written, so a restart in between can't run it with them undone.
       for (const [k] of dropped) delete cfg[k];
       if (added.length) st.enabled = false;
+      // Runs in progress stop, and none start while the files change. A run that read the code meanwhile belongs to
+      // the old record, which the reload below replaces, so it stops too.
+      replacing.add(id);
+      stopRuns();
       try {
         if (dropped.length || added.length) await persist();
         await api.user.write('plugins', `${id}/${manifest.entry}`, code);
         await api.user.write('plugins', `${id}/plugin.json`, json);
       } catch (x) {
-        // Put the old plugin back as it was (or take the half-installed copy away), with its keys and state.
-        if (!isUser) await api.user.remove('plugins', id).catch(() => {});
+        // Put the old plugin back as it was (or take the half-installed copy away). Its keys and state come back only
+        // if that worked; otherwise the code on disk is unknown, so the plugin stays off without the keys.
+        let ok = true;
+        const undo = q => q.catch(() => { ok = false; });
+        if (!isUser) await undo(api.user.remove('plugins', id));
         else {
-          if (oldCode != null) await api.user.write('plugins', `${id}/${old.entry}`, oldCode).catch(() => {});
-          if (oldCode == null || manifest.entry !== old.entry) await api.user.remove('plugins', `${id}/${manifest.entry}`).catch(() => {});
-          if (oldJson != null) await api.user.write('plugins', `${id}/plugin.json`, oldJson).catch(() => {});
+          if (oldCode != null) await undo(api.user.write('plugins', `${id}/${old.entry}`, oldCode));
+          if (oldCode == null || manifest.entry !== old.entry) await undo(api.user.remove('plugins', `${id}/${manifest.entry}`));
+          if (oldJson != null) await undo(api.user.write('plugins', `${id}/plugin.json`, oldJson));
         }
-        for (const [k, v] of dropped) cfg[k] = v;
-        st.enabled = wasOn;
+        if (ok) { for (const [k, v] of dropped) cfg[k] = v; st.enabled = wasOn; } else st.enabled = false;
         await persist().catch(() => {});
+        await loadPlugins().catch(() => {});
         throw x;
+      } finally {
+        replacing.delete(id);
       }
       st.gallery = url;
       if (!added.length) st.enabled = true;
       await loadPlugins();
-      stopRuns();
       invalidateScans();
       const perms = added.map(x => ({ fs: xt('permFs'), registry: xt('permRegistry'), network: xt('permNetwork', (manifest.hosts || []).join(', ') || '—') })[x] || x);
       return done((added.length ? xt('newPermsOff', e.name, perms.join(', ')) : xt('installedMsg', e.name)) + await checkSummary(id));
