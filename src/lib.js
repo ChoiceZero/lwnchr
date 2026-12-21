@@ -366,15 +366,16 @@ function fmtDuration(ms) {
 // Record a price snapshot only when it changed or on a new day; keep a year of points.
 function appendPrice(prices, snap) {
   const list = prices ? prices.slice() : [];
-  const last = list[list.length - 1];
-  // History stays in time order: a snapshot older than the latest one (a draft's Fetch, an old cache) is dropped.
-  if (last && snap.t < last.t) return list;
-  const sameDay = last && Math.floor(last.t / DAY) === Math.floor(snap.t / DAY);
-  // One entry per day and currency: a region change starts a separate history instead of replacing today's price.
-  const same = last && sameDay && (last.currency || 'USD') === (snap.currency || 'USD');
-  if (same && last.cents === snap.cents) return list;
-  if (same) list.pop();
-  list.push({ t: snap.t, cents: snap.cents, currency: snap.currency });
+  // One entry per day and currency, where the newest snapshot wins; a region change starts a separate history
+  // instead of replacing today's price. Snapshots merge in time order, so an older one (a draft's Fetch) still
+  // fills its own day.
+  const key = p => `${Math.floor(p.t / DAY)} ${p.currency || 'USD'}`, i = list.findIndex(p => key(p) === key(snap));
+  if (i >= 0) {
+    if (list[i].t > snap.t || list[i].cents === snap.cents) return list;
+    list.splice(i, 1);
+  }
+  const at = list.findIndex(p => p.t > snap.t);
+  list.splice(at < 0 ? list.length : at, 0, { t: snap.t, cents: snap.cents, currency: snap.currency });
   return list.slice(-365);
 }
 

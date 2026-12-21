@@ -131,6 +131,8 @@ test('appendPrice dedupes same-day points and keeps changes', () => {
   assert.equal(p.length, 2);
   // An older snapshot (a draft's Fetch) never replaces a newer live price.
   assert.deepEqual(L.appendPrice(p, { t: d + 864e5 - 5000, cents: 1500, currency: 'USD' }), p);
+  // An older snapshot from another day keeps its place in the history.
+  assert.deepEqual(L.appendPrice(p, { t: d - 864e5, cents: 2500, currency: 'USD' }).map(x => x.cents), [2500, 999, 999]);
 });
 
 test('dailyTotals buckets sessions by day', () => {
