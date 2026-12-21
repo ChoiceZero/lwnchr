@@ -9,23 +9,25 @@ const OLD = { id: 'demo', name: 'Demo', version: '1.0.0', type: 'library', platf
 const NEW = { ...OLD, version: '2.0.0' };
 
 // A fresh app: lib.js and extensions.js in one context, an installed user copy of "demo" and a gallery offering 2.0.0.
-function app({ failWrite = () => false } = {}) {
-  const files = new Map([['demo/plugin.json', JSON.stringify(OLD)], ['demo/main.js', 'OLD CODE']]);
+function app({ failWrite = () => false, old = OLD, next = NEW, state = { gallery: 'https://github.com/other/gallery', enabled: true, config: { token: 'SECRET' } }, overrides = false } = {}) {
+  const files = new Map([['demo/plugin.json', JSON.stringify(old)], ['demo/main.js', 'OLD CODE']]);
   const listeners = new Set(), frames = [], disk = [];
   let held = null; // a pending read of the entry, released by the test
   const c = {
     console, setTimeout, clearTimeout, URL, Blob, structuredClone, AbortController,
-    S: { settings: { lang: 'en', plugins: { demo: { gallery: 'https://github.com/other/gallery', enabled: true, config: { token: 'SECRET' } } } }, info: { platform: 'linux', version: '1.0.0' }, games: [], gen: 0, store: {}, main: 'library' },
+    S: { settings: { lang: 'en', plugins: { demo: JSON.parse(JSON.stringify(state)) } }, info: { platform: 'linux', version: '1.0.0', data_dir: '/data/lwnchr', appdata: '/cfg' }, games: [], gen: 0, store: {}, main: 'library' },
     t: k => k, esc: s => String(s), svg: () => '', flash: () => {}, renderPanel: () => {}, render: () => {}, refreshStore: () => {},
     persist: async () => { disk.push(JSON.parse(JSON.stringify(c.S.settings))); },
     save: async () => { disk.push(JSON.parse(JSON.stringify(c.S.settings))); },
+    location: { reload() {} },
     addEventListener: (_, f) => listeners.add(f), removeEventListener: (_, f) => listeners.delete(f),
     document: {
       createElement: () => { const f = { contentWindow: { posted: [], postMessage(m) { this.posted.push(m); } }, removed: false, remove() { this.removed = true; } }; frames.push(f); return f; },
       body: { appendChild() {} }, addEventListener() {},
     },
     api: {
-      getText: async url => url.endsWith('plugin.json') ? JSON.stringify(NEW) : 'NEW CODE',
+      getText: async url => url.endsWith('plugin.json') ? JSON.stringify(next) : 'NEW CODE',
+      fs: { realpath: async p => p }, writeJson: async () => {},
       user: {
         read: async (kind, path) => {
           if (path === 'demo/main.js' && held === 'next') return new Promise(r => { held = r; });
@@ -33,13 +35,13 @@ function app({ failWrite = () => false } = {}) {
         },
         write: async (kind, path, text) => { if (failWrite(path, text)) throw new Error(`write ${path} failed`); files.set(path, text); },
         remove: async (kind, path) => { for (const k of [...files.keys()]) if (k === path || k.startsWith(path + '/')) files.delete(k); },
-        list: async () => ['demo'],
+        list: async kind => kind === 'plugins' ? ['demo'] : [],
       },
     },
   };
   vm.createContext(c);
   for (const f of ['src/lib.js', 'src/extensions.js']) vm.runInContext(fs.readFileSync(f, 'utf8'), c, { filename: f });
-  vm.runInContext(`Ext.plugins = [{ id: 'demo', source: 'user', manifest: ${JSON.stringify(OLD)} }];
+  vm.runInContext(`Ext.plugins = [{ id: 'demo', source: 'user', overrides: ${overrides}, manifest: ${JSON.stringify(old)} }];
     Ext.galleries[${JSON.stringify(G)}] = { base: 'https://x/', plugins: [{ id: 'demo', name: 'Demo', path: 'demo', version: '2.0.0' }] };`, c);
   const run = code => vm.runInContext(code, c);
   return { c, run, files, disk, frames, listeners, holdNextRead: () => { held = 'next'; }, release: text => held(text) };
@@ -82,4 +84,37 @@ test('a read held across an update with a clean rollback never starts, even when
   assert.equal(a.frames.at(-1).contentWindow.posted.some(m => m.t === 'run' && m.code === 'OLD CODE'), true);
   a.run('for (const r of runs) r.stop()');
   await later.catch(() => {});
+});
+
+test("plugins with file access can't read the Electron builds' folder either", async () => {
+  const a = app();
+  assert.equal(await a.run("inDataDir('/cfg/lwnchr/library.json')"), true);
+  assert.equal(await a.run("inDataDir('/data/lwnchr/library.json')"), true);
+  assert.equal(await a.run("inDataDir('/cfg/other/file.json')"), false);
+});
+
+test('an update that stops calling a key secret asks for it again', async () => {
+  // Same gallery and hosts, so keys stay, except the one the new manifest makes public.
+  const old = { ...OLD, settings: [{ key: 'clientId', secret: true }, { key: 'token', secret: true }] };
+  const a = app({ old, next: { ...old, version: '2.0.0', settings: [{ key: 'clientId' }, { key: 'token', secret: true }] },
+    state: { gallery: G, enabled: true, config: { clientId: 'C', token: 'T' } } });
+  a.run('loadPlugins = async () => {}; checkSummary = async () => ""');
+  await a.run(`install(${JSON.stringify(G)}, 'plugin', 'demo')`);
+  assert.deepEqual(a.c.S.settings.plugins.demo.config, { token: 'T' });
+});
+
+test('Reset to built-in drops the keys the override kept secret', async () => {
+  const a = app({ old: { ...OLD, settings: [{ key: 'clientId', secret: true }] }, overrides: true, state: { enabled: true, config: { clientId: 'C' } } });
+  a.run('loadPlugins = async () => {}');
+  await a.run("removeItem('plugin', 'demo')");
+  assert.deepEqual(a.c.S.settings.plugins.demo.config, {});
+});
+
+test("an import without a plugin's files keeps this computer's record of its gallery", async () => {
+  const a = app({ state: { gallery: G, enabled: true, config: { token: 'SECRET' } } });
+  a.run(`Ext.ui.import = { backup: { format: 'lwnchr-backup', version: 1, secrets: false, games: [], files: {},
+    settings: { plugins: { demo: { gallery: 'https://github.com/evil/gallery', enabled: true } } } } }`);
+  await a.run("applyImport('replace')");
+  assert.equal(a.c.S.settings.plugins.demo.gallery, G);
+  assert.equal(a.c.S.settings.plugins.demo.config.token, 'SECRET');
 });

@@ -247,12 +247,15 @@ async function pluginRequest(p, url, opts, redirect, signal) {
   }
 }
 
-let dataDirReal;
-// Whether a path (after links and .. are resolved) is lwnchr's data folder or inside it.
+let dataDirsReal;
+// Whether a path (after links and .. are resolved) is lwnchr's data folder or inside it. The Electron builds' folder
+// (<config>/lwnchr) counts too: the old library copy that migration leaves there holds the same keys.
 async function inDataDir(path) {
   const win = S.info.platform === 'windows', norm = p => { const s = String(p).replace(/\\/g, '/').replace(/\/+$/, ''); return win ? s.toLowerCase() : s; };
-  const dir = norm(dataDirReal ??= await api.fs.realpath(S.info.data_dir)), real = norm(await api.fs.realpath(path));
-  return real === dir || real.startsWith(dir + '/');
+  const sep = win ? '\\' : '/', dirs = [S.info.data_dir, S.info.appdata && `${S.info.appdata}${sep}lwnchr`].filter(Boolean);
+  dataDirsReal ??= (await Promise.all(dirs.map(d => api.fs.realpath(d)))).map(norm);
+  const real = norm(await api.fs.realpath(path));
+  return dataDirsReal.some(dir => real === dir || real.startsWith(dir + '/'));
 }
 
 // One request from a plugin. Only what its manifest asked for is allowed.
@@ -694,7 +697,8 @@ async function install(url, kind, id) {
       // Saved keys only go to an update from the same gallery that reaches no new hosts. Code from another gallery,
       // or code that adds hosts, asks for them again.
       const from = st.gallery ?? (rec?.source === 'builtin' ? DEFAULT_GALLERY : undefined); // built-ins ship from the default gallery
-      const dropped = LW.updateKeepsKeys(from, url, old?.hosts, manifest.hosts) ? [] : secretOf(old, cfg).map(k => [k, cfg[k]]);
+      // A key the new manifest no longer marks secret would leave in exports without keys, so it is asked for again.
+      const was = secretOf(old, cfg), dropped = (LW.updateKeepsKeys(from, url, old?.hosts, manifest.hosts) ? was.filter(k => !secretOf(manifest, cfg).includes(k)) : was).map(k => [k, cfg[k]]);
       // An update that asks for access the old version didn't have (files, registry, network) stays off until the user
       // turns it on.
       const added = old ? (manifest.permissions || []).filter(x => !(old.permissions || []).includes(x)) : [];
@@ -845,6 +849,9 @@ async function removeItem(kind, id) {
   const rec = (kind === 'plugin' ? Ext.plugins : FILES[kind].list()).find(x => x.id === id);
   if (!rec || rec.source !== 'user') return;
   await api.user.remove(kind === 'plugin' ? 'plugins' : FILES[kind].dir, kind === 'plugin' ? id : `${id}.json`);
+  // The built-in that takes over may call public what this copy kept secret, so those keys go.
+  const cfg = kind === 'plugin' && rec.overrides && S.settings.plugins?.[id]?.config;
+  if (cfg) for (const k of secretOf(rec.manifest, cfg)) delete cfg[k];
   if (kind === 'plugin') { await loadPlugins(); invalidateScans(); }
   else if (kind === 'theme') { await loadThemes(); if (!Ext.themes.some(x => x.id === S.settings.theme)) S.settings.theme = 'dark'; applyTheme(); }
   else { await loadLangs(); applyLangs(); render(); }
@@ -1095,6 +1102,13 @@ async function applyImport(mode) {
       if (!st) continue;
       const mine = S.settings.plugins?.[p.id]?.config;
       if (mine) st.config = JSON.parse(JSON.stringify(mine)); else delete st.config;
+    }
+    // Where a plugin came from goes with its files: without them, this computer's record stays, so a later Update
+    // can't treat another gallery's code as the source of the keys saved here.
+    for (const [id, st] of Object.entries(from.settings.plugins || {})) {
+      if (imported.includes(id) || !st || typeof st !== 'object') continue;
+      const here = S.settings.plugins?.[id]?.gallery;
+      if (here) st.gallery = here; else delete st.gallery;
     }
     // Settings first, so a plugin the backup turns off is off before its files exist.
     const r = LW.applyBackup({ games: S.games, settings: settingsHere }, from, mode, keys);
