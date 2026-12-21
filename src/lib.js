@@ -371,7 +371,8 @@ function appendPrice(prices, snap) {
   // fills its own day.
   const key = p => `${Math.floor(p.t / DAY)} ${p.currency || 'USD'}`, i = list.findIndex(p => key(p) === key(snap));
   if (i >= 0) {
-    if (list[i].t > snap.t || list[i].cents === snap.cents) return list;
+    if (list[i].t > snap.t) return list;
+    // Even an unchanged price moves the entry's time forward, so an older snapshot can't replace it later.
     list.splice(i, 1);
   }
   const at = list.findIndex(p => p.t > snap.t);
