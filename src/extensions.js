@@ -702,16 +702,19 @@ async function install(url, kind, id) {
       const isUser = rec?.source === 'user', oldJson = isUser ? await api.user.read('plugins', `${id}/plugin.json`) : null;
       const oldCode = isUser && old?.entry ? await api.user.read('plugins', `${id}/${old.entry}`) : null;
       // Both decisions are saved before the new code is written, so a restart in between can't run it with them undone.
+      // The plugin is saved as off while its files change: if the app stops, or a rollback and its save both fail,
+      // the code on disk doesn't run until the user turns it on.
       for (const [k] of dropped) delete cfg[k];
-      if (added.length) st.enabled = false;
+      st.enabled = false;
       // Runs in progress stop, and none start until the plugins are reloaded. A run that read the code meanwhile saw
       // another code generation, so it stops at its start even if the reload fails.
       replacing.add(id);
       codeGen[id] = (codeGen[id] || 0) + 1;
       stopRuns();
-      let failed;
+      let failed, wrote = false;
       try {
-        if (dropped.length || added.length) await persist();
+        await persist();
+        wrote = true;
         await api.user.write('plugins', `${id}/${manifest.entry}`, code);
         await api.user.write('plugins', `${id}/plugin.json`, json);
       } catch (x) {
@@ -719,7 +722,7 @@ async function install(url, kind, id) {
         // if that worked; otherwise the code on disk is unknown, so the plugin stays off without the keys.
         let ok = true;
         const undo = q => q.catch(() => { ok = false; });
-        if (!isUser) await undo(api.user.remove('plugins', id));
+        if (!wrote) { /* the save failed: no file was touched */ } else if (!isUser) await undo(api.user.remove('plugins', id));
         else {
           if (oldCode != null) await undo(api.user.write('plugins', `${id}/${old.entry}`, oldCode));
           if (oldCode == null || manifest.entry !== old.entry) await undo(api.user.remove('plugins', `${id}/${manifest.entry}`));
@@ -1081,12 +1084,15 @@ async function applyImport(mode) {
     // (its keys too) belong to other code, so the backup's settings for it are used instead.
     const settingsHere = { ...S.settings, plugins: { ...S.settings.plugins } };
     if (mode === 'merge') for (const id of LW.backupIds(b.files, 'plugins')) if (!have.plugins.has(id)) delete settingsHere.plugins[id];
-    // A plugin whose code here is the user's own copy, and not from this backup, gets none of the backup's secret
-    // settings for that id: they were made for other code (usually the built-in one).
-    const imported = LW.backupIds(b.files, 'plugins'), from = { ...b, settings: JSON.parse(JSON.stringify(b.settings || {})) };
+    // A plugin whose code here is the user's own copy, and whose files this import doesn't write, keeps its own
+    // settings: the backup's for that id were made for other code (usually the built-in one).
+    const imported = LW.backupIds(b.files, 'plugins').filter(id => mode === 'replace' || !have.plugins.has(id));
+    const from = { ...b, settings: JSON.parse(JSON.stringify(b.settings || {})) };
     for (const p of Ext.plugins) {
-      const c = p.source === 'user' && !imported.includes(p.id) && from.settings.plugins?.[p.id]?.config;
-      if (c) for (const k of secretOf(p.manifest, c)) delete c[k];
+      const st = p.source === 'user' && !imported.includes(p.id) && from.settings.plugins?.[p.id];
+      if (!st) continue;
+      const mine = S.settings.plugins?.[p.id]?.config;
+      if (mine) st.config = JSON.parse(JSON.stringify(mine)); else delete st.config;
     }
     // Settings first, so a plugin the backup turns off is off before its files exist.
     const r = LW.applyBackup({ games: S.games, settings: settingsHere }, from, mode, keys);
