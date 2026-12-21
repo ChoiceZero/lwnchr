@@ -1086,15 +1086,19 @@ async function saveDraft(btn) {
   const g = game(d.id);
   // An existing game keeps its object and what changed while editing (playtime, sessions, metadata that arrived);
   // only fields the editor changed are written.
-  const undo = g && JSON.parse(JSON.stringify(Object.fromEntries(EDIT_KEYS.filter(k => k in g).map(k => [k, g[k]]))));
+  const keys = [...EDIT_KEYS, 'prices'], snap = () => JSON.parse(JSON.stringify(Object.fromEntries(keys.filter(k => k in g).map(k => [k, g[k]]))));
+  const undo = g && snap();
+  let applied;
   if (g) {
     LW.applyEdits(g, d, S.draftBase, EDIT_KEYS);
     // Prices Fetch found go onto the current history, which may have grown while the editor was open.
     for (const p of d.prices || []) if (!(S.draftBase?.prices || []).some(x => x.t === p.t)) g.prices = LW.appendPrice(g.prices, p);
+    applied = snap();
   } else S.games.unshift(d);
   try { await persist(); } catch (e) {
-    // Put the game back as it was, so a retry compares the form against what is really saved.
-    if (g) { for (const k of EDIT_KEYS) delete g[k]; Object.assign(g, undo); }
+    // Put back what this save changed, so a retry compares the form against what is really saved;
+    // fields a scan or merge wrote meanwhile stay.
+    if (g) LW.revertEdits(g, undo, applied, keys);
     btn.disabled = false;
     return flash(esc(t('saveFail', e?.message || e)), true);
   }

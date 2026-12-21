@@ -43,6 +43,7 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 ### Fixed
 - Plugins with file access can no longer read lwnchr's data folder, where the library and every plugin's saved keys are. A failed import puts the library and files back as they were.
 - Saving a game in the editor no longer drops playtime recorded while the editor was open, and a failed save keeps the editor open with the error.
+- When the plugin that last synced a game's achievements fails, the saved list stays instead of being replaced by another plugin's. An older price snapshot no longer replaces a newer one, and a plugin blocked by a conflict cycle says which plugin it conflicts with.
 - Closing the window writes a pending save first. Web requests stop after 30 seconds, including the download.
 - The default compatibility tool only applies to Windows programs. Sessions that run past midnight count toward both days.
 - Exports leave out the saved settings of plugins that are no longer installed unless keys are included, and a plugin update that adds hosts asks for its keys again.

@@ -97,7 +97,12 @@ fn user_list(app: AppHandle, kind: String, path: Option<String>) -> Result<Vec<S
 
 #[tauri::command]
 fn user_read(app: AppHandle, kind: String, path: String) -> Result<Option<String>, String> {
-    Ok(fs::read_to_string(user_path(&app, &kind, &path)?).ok())
+    // Only a missing file is None: callers treat None as "nothing to restore" and may delete the path.
+    match fs::read_to_string(user_path(&app, &kind, &path)?) {
+        Ok(text) => Ok(Some(text)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e.to_string()),
+    }
 }
 
 /// Writes a plugin, theme or language file (at most 1 MiB), creating its folder.

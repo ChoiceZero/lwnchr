@@ -129,6 +129,8 @@ test('appendPrice dedupes same-day points and keeps changes', () => {
   assert.deepEqual(p.map(x => x.cents), [999]);
   p = L.appendPrice(p, { t: d + 864e5, cents: 999, currency: 'USD' });
   assert.equal(p.length, 2);
+  // An older snapshot (a draft's Fetch) never replaces a newer live price.
+  assert.deepEqual(L.appendPrice(p, { t: d + 864e5 - 5000, cents: 1500, currency: 'USD' }), p);
 });
 
 test('dailyTotals buckets sessions by day', () => {
@@ -421,6 +423,8 @@ test('pluginConflicts checks requires, conflicts and overlaps, and blocks what c
   // a conflicts with b and b needs a: no stable answer, so both are blocked.
   const cycle = L.pluginConflicts([m('a', { conflicts: ['b'] }), m('b', { requires: ['a'] }), m('c', {})]);
   assert.deepEqual(cycle.blocked.sort(), ['a', 'b']);
+  assert.ok(cycle.issues.a.some(i => i.key === 'conflicts' && i.args[0] === 'B'));
+  assert.ok(cycle.issues.b.some(i => i.key === 'conflictedBy' && i.args[0] === 'A'));
 });
 
 test('applyEdits writes only what the editor changed', () => {
@@ -430,6 +434,17 @@ test('applyEdits writes only what the editor changed', () => {
   const d = { ...base, name: 'B', meta: { source: 'S', developer: 'D' } };
   L.applyEdits(g, d, base, ['name', 'tags', 'meta', 'image', 'hero']);
   assert.deepEqual(g, { name: 'B', tags: ['x'], meta: { source: 'S', publisher: 'P', developer: 'D' }, image: 'new', stats: { playMs: 5 } });
+});
+
+test('revertEdits undoes a save but keeps what changed meanwhile', () => {
+  const keys = ['name', 'image', 'meta'];
+  const g = { name: 'A', image: 'i', meta: { source: 'S' } }, before = JSON.parse(JSON.stringify(g));
+  Object.assign(g, { name: 'B', meta: { source: 'S', developer: 'D' } });
+  const after = JSON.parse(JSON.stringify(g));
+  // While the save was pending a merge set new artwork and a publisher.
+  g.image = 'new'; g.meta.publisher = 'P';
+  L.revertEdits(g, before, after, keys);
+  assert.deepEqual(g, { name: 'A', image: 'new', meta: { source: 'S', publisher: 'P' } });
 });
 
 test('anySignal fires when any signal does', () => {

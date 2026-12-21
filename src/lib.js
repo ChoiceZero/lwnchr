@@ -367,6 +367,8 @@ function fmtDuration(ms) {
 function appendPrice(prices, snap) {
   const list = prices ? prices.slice() : [];
   const last = list[list.length - 1];
+  // History stays in time order: a snapshot older than the latest one (a draft's Fetch, an old cache) is dropped.
+  if (last && snap.t < last.t) return list;
   const sameDay = last && Math.floor(last.t / DAY) === Math.floor(snap.t / DAY);
   // One entry per day and currency: a region change starts a separate history instead of replacing today's price.
   const same = last && sameDay && (last.currency || 'USD') === (snap.currency || 'USD');
@@ -374,6 +376,18 @@ function appendPrice(prices, snap) {
   if (same) list.pop();
   list.push({ t: snap.t, cents: snap.cents, currency: snap.currency });
   return list.slice(-365);
+}
+
+// Undoes applyEdits after a failed save: each field (meta per key) goes back to `before` unless it changed again
+// since `after` was taken (a scan or merge wrote it while the save was pending).
+function revertEdits(g, before, after, keys) {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), obj = v => v && typeof v === 'object' && !Array.isArray(v);
+  const put = (o, k, v) => v === undefined ? delete o[k] : (o[k] = v);
+  for (const k of keys) {
+    if (k === 'meta' && obj(g.meta) && obj(after.meta)) {
+      for (const f of new Set([...Object.keys(before.meta || {}), ...Object.keys(after.meta)])) if (same(g.meta[f], after.meta[f])) put(g.meta, f, before.meta?.[f]);
+    } else if (same(g[k], after[k])) put(g, k, before[k]);
+  }
 }
 
 // Total playtime per local day for the last `days` days, oldest first.
@@ -614,7 +628,9 @@ function pluginConflicts(list) {
       else if (blocked.has(x.q.id)) add(p.id, 'error', 'needsBlocked', name(x.q));
       else if (x.min && isNewer(x.min, x.q.manifest.version)) add(p.id, 'error', 'needsVersion', name(x.q), x.min, x.q.manifest.version || '?');
     }
-    if (blocked.has(p.id)) for (const q of clash(p)) { add(p.id, 'error', 'conflicts', name(q)); add(q.id, 'warning', 'conflictedBy', name(p)); }
+    // In a cycle the plugin it conflicts with is blocked too, so name the declared conflicts that still exist.
+    const cs = clash(p), shown = cs.length || !conf.has(p.id) ? cs : arr(p.manifest.conflicts).map(id => byId.get(id)).filter(q => q?.manifest && q.enabled && q !== p);
+    if (blocked.has(p.id)) for (const q of shown) { add(p.id, 'error', 'conflicts', name(q)); add(q.id, 'warning', 'conflictedBy', name(p)); }
   }
   // Pairs that step on each other without saying so. Without a test load, a library plugin is taken to scan.
   const scans = p => (p.hooks || ['scan']).includes('scan'), live = on.filter(p => !blocked.has(p.id));
@@ -738,5 +754,5 @@ function applyBackup(cur, b, mode, secretKeys) {
   return { games: [...cur.games, ...clone(add)], settings, added: add.length };
 }
 
-const LW = { applyEdits, anySignal, pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, isNewer, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
+const LW = { applyEdits, revertEdits, anySignal, pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, isNewer, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
 if (typeof module === 'object') module.exports = LW;

@@ -645,7 +645,8 @@ Ext.achievements = async g => {
   const results = await Promise.all(plugins.map(p => runPlugin(p, 'achievements', { game, lang: g.lang || S.settings.lang || 'en' })
     .then(r => ({ p, r }), e => ({ p, error: String(e?.message || e) }))));
   const errors = results.filter(x => x.error).map(x => `${x.p.manifest.name}: ${x.error}`);
-  const hit = results.find(x => Array.isArray(x.r?.list) && x.r.list.length);
+  // The saved source failing (offline, expired login) keeps the saved list instead of switching to another plugin's.
+  const hit = !results.some(x => x.p.id === prefer && x.error) && results.find(x => Array.isArray(x.r?.list) && x.r.list.length);
   if (!hit) return { errors };
   const list = hit.r.list.slice(0, 5000).map(cleanAchievement).filter(a => a.id && a.name);
   const seen = new Set();
@@ -992,7 +993,7 @@ async function userFiles() {
     for (const name of await api.user.list(kind)) {
       const paths = kind === 'plugins' ? (await api.user.list(kind, name)).map(f => `${name}/${f}`) : [name];
       for (const path of paths) {
-        const text = path.endsWith('.tmp') ? null : await api.user.read(kind, path);
+        const text = path.endsWith('.tmp') ? null : await api.user.read(kind, path).catch(() => null); // binary or unreadable: not exported
         if (text != null) (files[kind] ||= {})[path] = text;
       }
     }
