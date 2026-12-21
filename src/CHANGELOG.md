@@ -58,6 +58,7 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - `npm run smoke` runs every library plugin against the real system; CI runs it on Linux, Windows and macOS.
 
 ### Fixed
+- A long sidebar scrolls instead of squeezing its entries together.
 - Drop-down menus on Linux follow the theme instead of showing a gray system button.
 - Plugins with file access can no longer read lwnchr's data folder, where the library and every plugin's saved keys are, or the folder the Electron builds used. A failed import tries to put the library and files back as they were; if the disk is full, that can fail too. Plugins whose code an import replaces stay off until their files are written. A plugin you installed yourself keeps its own settings when an import brings settings for a different plugin of the same id (such as the built-in one). A plugin update that asks for new access (files, registry, network) installs turned off until you turn it on.
 - Saving a game in the editor no longer drops playtime recorded while the editor was open, and a failed save keeps the editor open with the error.
