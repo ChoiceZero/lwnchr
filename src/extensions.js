@@ -732,8 +732,10 @@ async function install(url, kind, id) {
         await persist().catch(() => {});
         failed = x;
       }
-      if (!failed) { st.gallery = url; if (!added.length) st.enabled = true; }
-      try { await loadPlugins(); } finally { codeGen[id]++; replacing.delete(id); }
+      if (!failed) st.gallery = url;
+      // Turned on only once the reload has replaced the old record: if the reload fails, the old record (old manifest
+      // and settings) must not start the new code, so the plugin stays off as saved.
+      try { await loadPlugins(); if (!failed && !added.length) st.enabled = true; } finally { codeGen[id]++; replacing.delete(id); }
       if (failed) throw failed;
       invalidateScans();
       const perms = added.map(x => ({ fs: xt('permFs'), registry: xt('permRegistry'), network: xt('permNetwork', (manifest.hosts || []).join(', ') || '—') })[x] || x);
