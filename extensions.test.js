@@ -103,11 +103,30 @@ test('an update that stops calling a key secret asks for it again', async () => 
   assert.deepEqual(a.c.S.settings.plugins.demo.config, { token: 'T' });
 });
 
-test('Reset to built-in drops the keys the override kept secret', async () => {
-  const a = app({ old: { ...OLD, settings: [{ key: 'clientId', secret: true }] }, overrides: true, state: { enabled: true, config: { clientId: 'C' } } });
-  a.run('loadPlugins = async () => {}');
+test('Reset to built-in saves the dropped keys and gallery before deleting the copy', async () => {
+  const old = { ...OLD, settings: [{ key: 'clientId', secret: true }] };
+  const a = app({ old, overrides: true, state: { gallery: G, enabled: true, config: { clientId: 'C' } } });
+  const filesAtSave = [];
+  const persist = a.c.persist;
+  a.c.persist = async () => { filesAtSave.push(a.files.size); await persist(); };
+  a.run('loadPlugins = async () => { Ext.plugins = [{ id: "demo", source: "builtin", manifest: ' + JSON.stringify(OLD) + ' }]; }');
   await a.run("removeItem('plugin', 'demo')");
-  assert.deepEqual(a.c.S.settings.plugins.demo.config, {});
+  assert.deepEqual(a.disk[0].plugins.demo, { enabled: true, config: {} }); // saved without the key and the gallery...
+  assert.equal(filesAtSave[0], 2); // ...while the copy's files were still there
+  assert.equal(a.files.size, 0);
+  // A key entered for the built-in later doesn't survive an update from the old copy's gallery.
+  a.c.S.settings.plugins.demo.config.clientId = 'NEW';
+  a.run('checkSummary = async () => ""');
+  await a.run(`install(${JSON.stringify(G)}, 'plugin', 'demo')`);
+  assert.equal(a.c.S.settings.plugins.demo.config.clientId, undefined);
+});
+
+test('a Reset to built-in whose save fails keeps the copy and its settings', async () => {
+  const a = app({ old: { ...OLD, settings: [{ key: 'clientId', secret: true }] }, overrides: true, state: { gallery: G, enabled: true, config: { clientId: 'C' } } });
+  a.c.persist = async () => { throw new Error('disk full'); };
+  await a.run("removeItem('plugin', 'demo')");
+  assert.equal(a.files.size, 2);
+  assert.deepEqual(JSON.parse(JSON.stringify(a.c.S.settings.plugins.demo)), { gallery: G, enabled: true, config: { clientId: 'C' } });
 });
 
 test("an import without a plugin's files keeps this computer's record of its gallery", async () => {

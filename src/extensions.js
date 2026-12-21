@@ -848,10 +848,16 @@ async function saveEditor() {
 async function removeItem(kind, id) {
   const rec = (kind === 'plugin' ? Ext.plugins : FILES[kind].list()).find(x => x.id === id);
   if (!rec || rec.source !== 'user') return;
+  // Reset to built-in: the built-in may call public what this copy kept secret, and it doesn't come from this copy's
+  // gallery. Both changes are saved before the copy is deleted, so a restart can't load the built-in with them undone.
+  const st = kind === 'plugin' && rec.overrides && S.settings.plugins?.[id];
+  if (st) {
+    const before = JSON.parse(JSON.stringify(st));
+    if (st.config) for (const k of secretOf(rec.manifest, st.config)) delete st.config[k];
+    delete st.gallery;
+    try { await persist(); } catch (e) { S.settings.plugins[id] = before; return flash(esc(t('saveFail', e?.message || e)), true); }
+  }
   await api.user.remove(kind === 'plugin' ? 'plugins' : FILES[kind].dir, kind === 'plugin' ? id : `${id}.json`);
-  // The built-in that takes over may call public what this copy kept secret, so those keys go.
-  const cfg = kind === 'plugin' && rec.overrides && S.settings.plugins?.[id]?.config;
-  if (cfg) for (const k of secretOf(rec.manifest, cfg)) delete cfg[k];
   if (kind === 'plugin') { await loadPlugins(); invalidateScans(); }
   else if (kind === 'theme') { await loadThemes(); if (!Ext.themes.some(x => x.id === S.settings.theme)) S.settings.theme = 'dark'; applyTheme(); }
   else { await loadLangs(); applyLangs(); render(); }
