@@ -41,12 +41,13 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - `npm run smoke` runs every library plugin against the real system; CI runs it on Linux, Windows and macOS.
 
 ### Fixed
+- Plugins with file access can no longer read lwnchr's data folder, where the library and every plugin's saved keys are. A failed import puts the library and files back as they were.
 - Saving a game in the editor no longer drops playtime recorded while the editor was open, and a failed save keeps the editor open with the error.
 - Closing the window writes a pending save first. Web requests stop after 30 seconds, including the download.
 - The default compatibility tool only applies to Windows programs. Sessions that run past midnight count toward both days.
 - Exports leave out the saved settings of plugins that are no longer installed unless keys are included, and a plugin update that adds hosts asks for its keys again.
 - Plugins that are off or blocked are no longer test-loaded by checks and lose access as soon as they are turned off. Redirects to another site drop a plugin's headers.
-- Unreadable PSN, RPCS3 and Epic player data no longer shows every trophy or achievement as locked. PSN reads past 800 trophy titles. IGDB's critic rating is no longer labelled Metacritic.
+- Unreadable PSN, RPCS3 and Epic player data no longer shows every trophy or achievement as locked. Epic achievements now need an account id (from Heroic or Configure); without one the sync reports that instead of a locked list. PSN reads past 800 trophy titles. IGDB's critic rating is no longer labelled Metacritic.
 - Main tabs work with the arrow keys, and row buttons show when they have keyboard focus.
 - Locked hidden Epic achievements no longer show their names and descriptions, and GOG achievements with no rarity no longer show 0%.
 - A plugin's oversized web response is stopped at 16 MiB while it downloads, instead of after.

@@ -200,7 +200,7 @@ async function loadFiles(kind, core = []) {
 const loadThemes = async () => { Ext.themes = await loadFiles('theme'); };
 
 /* ---------- plugin state ---------- */
-const pluginState = id => { const all = S.settings.plugins ??= {}; return Object.hasOwn(all, id) ? all[id] : (all[id] = {}); };
+const pluginState = id => { const all = S.settings.plugins ??= {}; return Object.prototype.hasOwnProperty.call(all, id) ? all[id] : (all[id] = {}); };
 const pluginEnabled = p => pluginState(p.id).enabled ?? true;
 const pluginConfig = p => {
   const cfg = {};
@@ -247,6 +247,14 @@ async function pluginRequest(p, url, opts, redirect, signal) {
   }
 }
 
+let dataDirReal;
+// Whether a path (after links and .. are resolved) is lwnchr's data folder or inside it.
+async function inDataDir(path) {
+  const win = S.info.platform === 'windows', norm = p => { const s = String(p).replace(/\\/g, '/').replace(/\/+$/, ''); return win ? s.toLowerCase() : s; };
+  const dir = norm(dataDirReal ??= await api.fs.realpath(S.info.data_dir)), real = norm(await api.fs.realpath(path));
+  return real === dir || real.startsWith(dir + '/');
+}
+
 // One request from a plugin. Only what its manifest asked for is allowed.
 // signal ends with the plugin's run, so its requests stop when the frame goes.
 async function hostCall(p, fn, args, signal) {
@@ -258,6 +266,8 @@ async function hostCall(p, fn, args, signal) {
     case 'fs.read': case 'fs.readBytes': case 'fs.list': case 'fs.exists': case 'fs.realpath':
       if (!has('fs')) refuse('This plugin has no "fs" permission');
       if (typeof arg !== 'string') refuse('Path must be a string');
+      // lwnchr's own folder holds the library and every plugin's saved keys: no plugin reads it.
+      if (await inDataDir(arg)) refuse("lwnchr's data folder is off limits to plugins");
       return api.fs[fn.slice(3)](arg);
     case 'reg':
       if (!has('registry')) refuse('This plugin has no "registry" permission');
@@ -676,9 +686,10 @@ async function install(url, kind, id) {
       const code = await api.getText(`${g.base}${e.path}/${manifest.entry}`);
       // Saved keys only go to hosts the old code could already reach. New code that adds hosts asks for them again.
       const old = Ext.plugins.find(x => x.id === id)?.manifest, cfg = pluginState(id).config;
-      if (old && cfg && (manifest.hosts || []).some(h => !(old.hosts || []).includes(h))) for (const f of old.settings || []) if (f.secret) delete cfg[f.key];
       await api.user.write('plugins', `${id}/${manifest.entry}`, code);
       await api.user.write('plugins', `${id}/plugin.json`, JSON.stringify(manifest, null, 2));
+      // Only once the new code is in place: if a write failed, the old plugin and its keys stay.
+      if (old && cfg && (manifest.hosts || []).some(h => !(old.hosts || []).includes(h))) for (const f of old.settings || []) if (f.secret) delete cfg[f.key];
       pluginState(id).enabled = true;
       await loadPlugins();
       invalidateScans();
@@ -1025,8 +1036,12 @@ async function applyImport(mode) {
     for (const id of LW.backupIds(b.files, 'plugins')) delete keys[id];
     const have = {};
     for (const kind of ['plugins', 'themes', 'langs']) have[kind] = new Set(await api.user.list(kind));
+    // Merge installs a plugin only where none is installed. Settings left behind by a removed plugin of that id
+    // (its keys too) belong to other code, so the backup's settings for it are used instead.
+    const settingsHere = { ...S.settings, plugins: { ...S.settings.plugins } };
+    if (mode === 'merge') for (const id of LW.backupIds(b.files, 'plugins')) if (!have.plugins.has(id)) delete settingsHere.plugins[id];
     // Settings first, so a plugin the backup turns off is off before its files exist.
-    const r = LW.applyBackup({ games: S.games, settings: S.settings }, b, mode, keys);
+    const r = LW.applyBackup({ games: S.games, settings: settingsHere }, b, mode, keys);
     S.games = r.games;
     S.settings = r.settings;
     await persist();
@@ -1037,7 +1052,7 @@ async function applyImport(mode) {
         const top = kind === 'plugins' ? path.split('/')[0] : path;
         if (mode === 'merge' && have[kind].has(top)) continue;
         if (!have[kind].has(top)) { if (!undo.some(u => u.kind === kind && u.remove === top)) undo.push({ kind, remove: top }); }
-        else undo.push({ kind, path, text: await api.user.read(kind, path) });
+        else { const text = await api.user.read(kind, path); undo.push(text == null ? { kind, remove: path } : { kind, path, text }); }
         await api.user.write(kind, path, text);
       }
     }

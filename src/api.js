@@ -25,7 +25,13 @@ const which = cmd => invoke('which', { cmd });
 // Wikimedia refuses a bare name, so the agent names the project page (never anything about the user).
 const agent = () => `lwnchr/${INFO?.version || '1'} (+https://github.com/ChoiceZero/lwnchr)`;
 // The whole request, body included, must finish in 30 s: the HTTP plugin cancels the body read too when this fires.
-const deadline = () => AbortSignal.timeout(30000);
+// AbortSignal.timeout is missing from older macOS WebKit; a timer does the same.
+const deadline = () => {
+  if (AbortSignal.timeout) return AbortSignal.timeout(30000);
+  const c = new AbortController();
+  setTimeout(() => c.abort(new DOMException('The request took longer than 30 seconds', 'TimeoutError')), 30000);
+  return c.signal;
+};
 async function getJSON(url, headers = {}) {
   const r = await T.http.fetch(url, { headers: { ...headers, 'User-Agent': agent() }, connectTimeout: 10000, signal: deadline() });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);

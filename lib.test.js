@@ -138,6 +138,10 @@ test('dailyTotals buckets sessions by day', () => {
   // 23:00 to 01:00 counts one hour on each day.
   const late = new Date(2026, 5, 9, 23).getTime();
   assert.deepEqual(L.dailyTotals([{ t: late, ms: 72e5 }], 3, now).map(o => o.ms), [0, 36e5, 36e5]);
+  // A huge session only walks the days in the chart.
+  const t0 = Date.now();
+  assert.deepEqual(L.dailyTotals([{ t: 0, ms: 8.64e14 }], 3, now).map(o => o.ms), [864e5, 864e5, 864e5]);
+  assert.ok(Date.now() - t0 < 1000);
 });
 
 test('parseEnv reads KEY=value lines and skips the rest', () => {
@@ -414,6 +418,9 @@ test('pluginConflicts checks requires, conflicts and overlaps, and blocks what c
   const chain = L.pluginConflicts([m('a', { conflicts: ['b'] }), m('b', { requires: ['c'] }), m('c', { conflicts: ['d'] }), m('d', {})]);
   assert.deepEqual(chain.blocked.sort(), ['b', 'c']);
   assert.equal(chain.issues.a, undefined);
+  // a conflicts with b and b needs a: no stable answer, so both are blocked.
+  const cycle = L.pluginConflicts([m('a', { conflicts: ['b'] }), m('b', { requires: ['a'] }), m('c', {})]);
+  assert.deepEqual(cycle.blocked.sort(), ['a', 'b']);
 });
 
 test('applyEdits writes only what the editor changed', () => {

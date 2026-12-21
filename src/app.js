@@ -222,7 +222,8 @@ const save = () => persist().catch(e => flash(esc(t('saveFail', e?.message || e)
 let saveTimer;
 const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 400); };
 // Closing the window (the title bar button or the system) writes a save that is still waiting first.
-api.onClose(() => { clearTimeout(saveTimer); return save(); });
+// Before the library has loaded, S holds empty defaults, so there is nothing to write.
+api.onClose(() => { clearTimeout(saveTimer); return S.ready ? save() : null; });
 const money = (cents, currency = 'USD') => cents === 0 ? t('free')
   : new Intl.NumberFormat(S.settings.lang, { style: 'currency', currency }).format(cents / 100);
 const num = n => n == null ? '—' : new Intl.NumberFormat(S.settings.lang, { notation: n > 99999 ? 'compact' : 'standard' }).format(n);
@@ -1074,11 +1075,10 @@ async function fetchMeta(d, note) {
 }
 
 async function saveDraft(btn) {
-  const d = readForm();
+  const d = readForm(), draft = S.draft;
   if (!d.name) { $('#f-name').classList.add('bad'); $('#f-name').focus(); return; }
   btn.disabled = true;
   if (d.isNew && !d.image) {
-    const draft = S.draft;
     await fetchMeta(d, $('#fetch-note'));
     if (S.draft !== draft || S.mode !== 'edit') return; // cancelled while the artwork loaded
   }
@@ -1086,13 +1086,19 @@ async function saveDraft(btn) {
   const g = game(d.id);
   // An existing game keeps its object and what changed while editing (playtime, sessions, metadata that arrived);
   // only fields the editor changed are written.
-  if (g) LW.applyEdits(g, d, S.draftBase, EDIT_KEYS);
-  else S.games.unshift(d);
+  const undo = g && JSON.parse(JSON.stringify(Object.fromEntries(EDIT_KEYS.filter(k => k in g).map(k => [k, g[k]]))));
+  if (g) {
+    LW.applyEdits(g, d, S.draftBase, EDIT_KEYS);
+    // Prices Fetch found go onto the current history, which may have grown while the editor was open.
+    for (const p of d.prices || []) if (!(S.draftBase?.prices || []).some(x => x.t === p.t)) g.prices = LW.appendPrice(g.prices, p);
+  } else S.games.unshift(d);
   try { await persist(); } catch (e) {
+    // Put the game back as it was, so a retry compares the form against what is really saved.
+    if (g) { for (const k of EDIT_KEYS) delete g[k]; Object.assign(g, undo); }
     btn.disabled = false;
     return flash(esc(t('saveFail', e?.message || e)), true);
   }
-  select(d.id);
+  if (S.draft === draft && S.mode === 'edit') select(d.id); // not if another editor opened meanwhile
 }
 const EDIT_KEYS = ['name', 'path', 'image', 'hero', 'icon', 'description', 'emulator', 'compat', 'lang', 'tags', 'showImage', 'showIcon', 'showDesc', 'steamAppId', 'meta'];
 
@@ -1388,7 +1394,7 @@ document.addEventListener('mousemove', e => {
 
 (async () => {
   const [data, info, compat] = await Promise.all([api.load(), api.info(), api.compat()]);
-  Object.assign(S, { games: data.games, settings: data.settings, info, compat, sel: data.games[0]?.id ?? null });
+  Object.assign(S, { games: data.games, settings: data.settings, info, compat, sel: data.games[0]?.id ?? null, ready: true });
   document.documentElement.lang = S.settings.lang;
   await Ext.init();
   // First run: show setup once; Settings can bring it back.

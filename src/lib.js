@@ -384,10 +384,11 @@ function dailyTotals(sessions, days, now = Date.now()) {
     const d = new Date(end); d.setDate(d.getDate() - i);
     out.push({ day: d.getTime(), ms: 0 });
   }
-  const slots = new Map(out.map(o => [o.day, o]));
-  // A session that runs past midnight counts toward each day it covers.
+  const slots = new Map(out.map(o => [o.day, o])), from = out[0]?.day ?? 0;
+  const to = new Date(end); to.setDate(to.getDate() + 1);
+  // A session that runs past midnight counts toward each day it covers; only the part inside the chart is walked.
   for (const s of sessions || []) {
-    for (let t = s.t, end = s.t + s.ms; t < end;) {
+    for (let t = Math.max(s.t, from), end = Math.min(s.t + s.ms, to.getTime()); t < end;) {
       const d = new Date(t); d.setHours(0, 0, 0, 0);
       const next = new Date(d); next.setDate(next.getDate() + 1);
       const to = Math.min(end, next.getTime()), slot = slots.get(d.getTime());
@@ -590,12 +591,18 @@ function pluginConflicts(list) {
   // conflict), so both are recomputed until the conflict blocks stop changing.
   const reset = ids => { blocked.clear(); for (const id of ids) blocked.add(id); };
   let conf = new Set();
-  for (let round = 0; round <= on.length; round++) {
+  const history = [''];
+  for (let round = 0; round <= on.length + 1; round++) {
     reset(conf); settle();
     reset([...blocked].filter(id => !conf.has(id))); // blocked by requires only
     const next = new Set();
     for (const p of on) if (!blocked.has(p.id) && clash(p).length) { blocked.add(p.id); next.add(p.id); }
-    if ([...next].sort().join() === [...conf].sort().join()) break;
+    const key = [...next].sort().join();
+    if (key === [...conf].sort().join()) break;
+    // A cycle (a conflicts with b, b requires a) never settles: every plugin in it is blocked.
+    const seen = history.indexOf(key);
+    if (seen >= 0) { conf = new Set(history.slice(seen).flatMap(k => k ? k.split(',') : [])); break; }
+    history.push(key);
     conf = next;
   }
   reset(conf); settle();

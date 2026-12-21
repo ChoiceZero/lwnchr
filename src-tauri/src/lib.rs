@@ -118,7 +118,8 @@ fn user_write(app: AppHandle, kind: String, path: String, text: String) -> Resul
 /// Deletes one plugin folder or theme file.
 #[tauri::command]
 fn user_remove(app: AppHandle, kind: String, name: String) -> Result<(), String> {
-    if name.is_empty() || name.contains('/') {
+    // A folder or file name, or a file inside a plugin folder (user_path checks each part).
+    if name.is_empty() {
         return Err("Invalid name".into());
     }
     let p = user_path(&app, &kind, &name)?;
