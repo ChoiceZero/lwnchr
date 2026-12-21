@@ -1080,8 +1080,15 @@ async function applyImport(mode) {
     // (its keys too) belong to other code, so the backup's settings for it are used instead.
     const settingsHere = { ...S.settings, plugins: { ...S.settings.plugins } };
     if (mode === 'merge') for (const id of LW.backupIds(b.files, 'plugins')) if (!have.plugins.has(id)) delete settingsHere.plugins[id];
+    // A plugin whose code here is the user's own copy, and not from this backup, gets none of the backup's secret
+    // settings for that id: they were made for other code (usually the built-in one).
+    const imported = LW.backupIds(b.files, 'plugins'), from = { ...b, settings: JSON.parse(JSON.stringify(b.settings || {})) };
+    for (const p of Ext.plugins) {
+      const c = p.source === 'user' && !imported.includes(p.id) && from.settings.plugins?.[p.id]?.config;
+      if (c) for (const k of secretOf(p.manifest, c)) delete c[k];
+    }
     // Settings first, so a plugin the backup turns off is off before its files exist.
-    const r = LW.applyBackup({ games: S.games, settings: settingsHere }, b, mode, keys);
+    const r = LW.applyBackup({ games: S.games, settings: settingsHere }, from, mode, keys);
     // Until their files are written, plugins whose code comes from the backup are off: a restart in between can't
     // hand the backup's settings (keys too) to the code that was here.
     const staged = { ...r.settings, plugins: { ...r.settings.plugins } };
