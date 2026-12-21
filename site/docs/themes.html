@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Themes | lwnchr docs</title>
+<meta name="description" content="A theme is one JSON file. It sets colors, the font, corner radius and the layout of the window.">
+<meta name="theme-color" content="#0e0f11">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body class="docs-page">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="in">
+  <a class="brand" href="../index.html"><img src="../assets/icon.svg" alt="" width="26" height="26"><span>lwnchr</span></a>
+  <nav aria-label="Site">
+    <a href="../docs/index.html" aria-current="true">Docs</a>
+    <a href="../docs/plugins.html" class="hide-sm">Plugins</a>
+    <a href="../docs/faq.html" class="hide-sm">FAQ</a>
+    <a href="https://github.com/ChoiceZero/lwnchr" class="hide-sm">GitHub</a>
+    <a class="btn primary" href="https://github.com/ChoiceZero/lwnchr/releases">Download</a>
+  </nav>
+</div></header>
+<div class="docs">
+<aside class="side"><details open><summary>Docs menu</summary><nav aria-label="Documentation"><h2>Start</h2><ul><li><a href="index.html">Overview</a></li><li><a href="install.html">Install</a></li><li><a href="getting-started.html">Getting started</a></li></ul><h2>Tutorials</h2><ul><li><a href="tutorial-emulators.html">Set up an emulator</a></li><li><a href="tutorial-proton.html">Proton profiles</a></li><li><a href="tutorial-achievements.html">Sync achievements</a></li><li><a href="tutorial-theme.html">Make a theme</a></li><li><a href="tutorial-plugin.html">Write your first plugin</a></li><li><a href="tutorial-translate.html">Translate lwnchr</a></li><li><a href="tutorial-backup.html">Back up and move your data</a></li></ul><h2>Reference</h2><ul><li><a href="settings.html">Settings</a></li><li><a href="themes.html" aria-current="page">Themes</a></li><li><a href="languages.html">Language packs</a></li></ul><h2>Plugins</h2><ul><li><a href="plugins.html">Overview and safety</a></li><li><a href="plugin-manifest.html">Manifest</a></li><li><a href="plugin-api.html">Hooks and ctx</a></li><li><a href="plugin-compatibility.html">Compatibility checks</a></li><li><a href="galleries.html">Galleries</a></li></ul><h2>Help</h2><ul><li><a href="faq.html">FAQ</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="build.html">Build from source</a></li><li><a href="legal.html">Legal</a></li></ul></nav></details></aside>
+<main id="main" class="doc">
+<h1>Themes</h1>
+<p class="intro">A theme is one JSON file. It sets colors, the font, corner radius and the layout of the window.</p>
+
+<p>lwnchr includes three themes: <strong>Dark</strong> (the default), <strong>Light</strong>, and <strong>Studio</strong>, which puts collections on the right, details at the bottom and the toolbar along the bottom edge. Pick one in <strong>Settings → Appearance</strong>. For a walkthrough, see <a href="tutorial-theme.html">Make a theme</a>.</p>
+
+<h2>Example</h2>
+<pre><code>{
+  &quot;id&quot;: &quot;studio&quot;,
+  &quot;name&quot;: &quot;Studio&quot;,
+  &quot;version&quot;: &quot;1.0.0&quot;,
+  &quot;author&quot;: &quot;ChoiceZero&quot;,
+  &quot;description&quot;: &quot;A compact layout with an amber accent.&quot;,
+  &quot;license&quot;: &quot;GPL-3.0-or-later&quot;,
+  &quot;repository&quot;: &quot;https://github.com/ChoiceZero/lwnchr-plugins&quot;,
+  &quot;scheme&quot;: &quot;dark&quot;,
+  &quot;colors&quot;: { &quot;bg&quot;: &quot;#0b0d12&quot;, &quot;accent&quot;: &quot;#f5a524&quot;, &quot;on-accent&quot;: &quot;#1a1204&quot; },
+  &quot;font&quot;: { &quot;family&quot;: &quot;Inter, system-ui, sans-serif&quot;, &quot;size&quot;: 12.5 },
+  &quot;radius&quot;: { &quot;large&quot;: 4, &quot;small&quot;: 3 },
+  &quot;layout&quot;: {
+    &quot;sidebar&quot;: &quot;right&quot;,
+    &quot;panel&quot;: &quot;bottom&quot;,
+    &quot;toolbar&quot;: &quot;bottom&quot;,
+    &quot;density&quot;: &quot;compact&quot;,
+    &quot;sidebarWidth&quot;: 180,
+    &quot;panelWidth&quot;: 420,
+    &quot;panelHeight&quot;: 280
+  },
+  &quot;css&quot;: &quot;.row .name { letter-spacing: .01em; }&quot;
+}</code></pre>
+
+<h2>Fields</h2>
+<p>Every field except <code>id</code> and <code>name</code> is optional. Anything left out keeps the Dark value. Values outside these lists are ignored.</p>
+<div class="table"><table><thead><tr><th scope="col">Field</th><th scope="col">Values</th></tr></thead><tbody><tr><td><code>id</code></td><td>Lowercase letters, digits and dashes. A theme you install replaces a built-in theme with the same id.</td></tr><tr><td><code>name</code></td><td>The name shown in Settings.</td></tr><tr><td><code>version</code>, <code>author</code>, <code>description</code>, <code>license</code>, <code>repository</code></td><td>Shown on the theme's card.</td></tr><tr><td><code>scheme</code></td><td><code>dark</code> or <code>light</code>. Sets the color of scroll bars and form controls.</td></tr><tr><td><code>colors</code></td><td>Each key becomes a CSS variable: <code>"accent"</code> sets <code>--accent</code>. lwnchr uses <code>bg</code>, <code>panel</code>, <code>raise</code>, <code>hover</code>, <code>line</code>, <code>line2</code>, <code>text</code>, <code>text2</code>, <code>muted</code>, <code>faint</code>, <code>accent</code>, <code>on-accent</code> (text on accent buttons), <code>danger</code>, <code>success</code> and <code>tip-bg</code>. Values can't contain <code>;</code>, <code>{</code>, <code>}</code> or <code>url(</code>.</td></tr><tr><td><code>font.family</code></td><td>A CSS font list.</td></tr><tr><td><code>font.size</code></td><td>Base size in pixels, 10 to 18.</td></tr><tr><td><code>radius.large</code></td><td>Corner radius for cards and panels, 0 to 24 pixels.</td></tr><tr><td><code>radius.small</code></td><td>Corner radius for buttons and fields, 0 to 16 pixels.</td></tr><tr><td><code>layout.sidebar</code></td><td><code>left</code>, <code>right</code> or <code>hidden</code>.</td></tr><tr><td><code>layout.panel</code></td><td>Where the details panel goes: <code>right</code>, <code>left</code> or <code>bottom</code>.</td></tr><tr><td><code>layout.toolbar</code></td><td><code>top</code> or <code>bottom</code>.</td></tr><tr><td><code>layout.density</code></td><td><code>comfortable</code> or <code>compact</code> (shorter rows and smaller grid tiles).</td></tr><tr><td><code>layout.sidebarWidth</code></td><td>140 to 320 pixels.</td></tr><tr><td><code>layout.panelWidth</code></td><td>320 to 640 pixels.</td></tr><tr><td><code>layout.panelHeight</code></td><td>200 to 520 pixels.</td></tr><tr><td><code>css</code></td><td>Extra CSS, added after the app's own styles. It may only use <code>data:</code> URLs, so a theme can't load anything from the network.</td></tr></tbody></table></div>
+<p>Your accent color in <strong>Settings → General</strong> applies on top of the theme.</p>
+
+<h2>Recovering</h2>
+<p>If a theme breaks the window, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> to go back to Dark.</p>
+
+<h2>Where themes are saved</h2>
+<p>Themes you install or write are saved in the <code>themes/</code> folder next to <code>library.json</code>. They are included in <a href="tutorial-backup.html">data exports</a>.</p>
+
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="settings.html"><span>Previous</span>Settings</a><a class="next" href="languages.html"><span>Next</span>Language packs</a></nav>
+</main>
+</div>
+<footer class="foot"><div class="in">
+  <div class="about">
+    <a class="brand" href="../index.html"><img src="../assets/icon.svg" alt="" width="26" height="26"><span>lwnchr</span></a>
+    <p>A quiet launcher for your games and apps. Free software under the GPL-3.0-or-later.</p>
+    <p>Third-party plugins are made by others and used at your own risk, and lwnchr does not endorse piracy. <a href="../docs/legal.html#third-party">Read the notice</a>.</p>
+  </div>
+  <div><h2>Get lwnchr</h2><ul>
+    <li><a href="https://github.com/ChoiceZero/lwnchr/releases">Download</a></li>
+    <li><a href="../docs/install.html">Install guide</a></li>
+    <li><a href="../docs/build.html">Build from source</a></li>
+    <li><a href="../docs/tutorial-backup.html">Back up your data</a></li>
+  </ul></div>
+  <div><h2>Learn</h2><ul>
+    <li><a href="../docs/index.html">Documentation</a></li>
+    <li><a href="../docs/plugins.html">Plugins</a></li>
+    <li><a href="../docs/themes.html">Themes</a></li>
+    <li><a href="../docs/faq.html">FAQ</a></li>
+  </ul></div>
+  <div><h2>Project</h2><ul>
+    <li><a href="https://github.com/ChoiceZero/lwnchr">Source code</a></li>
+    <li><a href="https://github.com/ChoiceZero/lwnchr-plugins">Plugin gallery</a></li>
+    <li><a href="https://buymeacoffee.com/choicezero">Buy me a coffee</a></li>
+    <li><a href="../docs/privacy.html">Privacy</a></li>
+    <li><a href="../docs/legal.html">Legal</a></li>
+  </ul></div>
+</div></footer>
+<script src="../assets/site.js"></script>
+</body>
+</html>

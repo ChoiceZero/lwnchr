@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <!-- Plugins run in a sandboxed frame (no same-origin access, so no Tauri IPC) and may not fetch anything.
+       Everything they need goes through the host's checked postMessage API in plugin-host.js. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: tauri://localhost http://tauri.localhost">
+</head>
+<body>
+  <script src="lib.js"></script>
+  <script src="plugin-host.js"></script>
+</body>
+</html>

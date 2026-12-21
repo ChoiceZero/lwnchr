@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Translate lwnchr | lwnchr docs</title>
+<meta name="description" content="Make a language pack from the English strings, use it right away, and share it.">
+<meta name="theme-color" content="#0e0f11">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body class="docs-page">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="in">
+  <a class="brand" href="../index.html"><img src="../assets/icon.svg" alt="" width="26" height="26"><span>lwnchr</span></a>
+  <nav aria-label="Site">
+    <a href="../docs/index.html" aria-current="true">Docs</a>
+    <a href="../docs/plugins.html" class="hide-sm">Plugins</a>
+    <a href="../docs/faq.html" class="hide-sm">FAQ</a>
+    <a href="https://github.com/ChoiceZero/lwnchr" class="hide-sm">GitHub</a>
+    <a class="btn primary" href="https://github.com/ChoiceZero/lwnchr/releases">Download</a>
+  </nav>
+</div></header>
+<div class="docs">
+<aside class="side"><details open><summary>Docs menu</summary><nav aria-label="Documentation"><h2>Start</h2><ul><li><a href="index.html">Overview</a></li><li><a href="install.html">Install</a></li><li><a href="getting-started.html">Getting started</a></li></ul><h2>Tutorials</h2><ul><li><a href="tutorial-emulators.html">Set up an emulator</a></li><li><a href="tutorial-proton.html">Proton profiles</a></li><li><a href="tutorial-achievements.html">Sync achievements</a></li><li><a href="tutorial-theme.html">Make a theme</a></li><li><a href="tutorial-plugin.html">Write your first plugin</a></li><li><a href="tutorial-translate.html" aria-current="page">Translate lwnchr</a></li><li><a href="tutorial-backup.html">Back up and move your data</a></li></ul><h2>Reference</h2><ul><li><a href="settings.html">Settings</a></li><li><a href="themes.html">Themes</a></li><li><a href="languages.html">Language packs</a></li></ul><h2>Plugins</h2><ul><li><a href="plugins.html">Overview and safety</a></li><li><a href="plugin-manifest.html">Manifest</a></li><li><a href="plugin-api.html">Hooks and ctx</a></li><li><a href="plugin-compatibility.html">Compatibility checks</a></li><li><a href="galleries.html">Galleries</a></li></ul><h2>Help</h2><ul><li><a href="faq.html">FAQ</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="build.html">Build from source</a></li><li><a href="legal.html">Legal</a></li></ul></nav></details></aside>
+<main id="main" class="doc">
+<h1>Translate lwnchr</h1>
+<p class="intro">Make a language pack from the English strings, use it right away, and share it.</p>
+
+<p>lwnchr ships in English, Spanish, French, German, Portuguese and Italian. Any other language is a language pack: one JSON file.</p>
+
+<h2>1. Duplicate English</h2>
+<p>Open <strong>Settings → Languages</strong> and press <strong>Duplicate</strong> on English. The editor opens a pack with every string in it.</p>
+
+<h2>2. Set the language code</h2>
+<p>Set <code>id</code> to the language code, such as <code>nl</code> or <code>pt-BR</code>, and <code>name</code> to the language's own name, such as <code>Nederlands</code>.</p>
+
+<h2>3. Translate</h2>
+<ul>
+  <li>Translate the values, never the keys.</li>
+  <li>Keep placeholders such as <code>{0}</code>, <code>{lib}</code> and <code>{rom}</code> exactly as they are.</li>
+  <li>Strings may use a little HTML, such as <code>b</code>, <code>code</code>, <code>kbd</code> and links to <code>https://</code> addresses. See <a href="languages.html">language packs</a> for the full list.</li>
+  <li>You don't have to finish. Anything you leave out shows in English, and the language's card shows how much it covers.</li>
+</ul>
+
+<h2>4. Use it</h2>
+<p>Save, then pick the language in <strong>Settings → General</strong>.</p>
+
+<h2>5. Share it</h2>
+<ul>
+  <li>Add it to a <a href="galleries.html">gallery</a> under <code>languages/</code>.</li>
+  <li>To ship it inside lwnchr, follow <a href="https://github.com/ChoiceZero/lwnchr/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>: save the pack as <code>src/langs/&lt;id&gt;.json</code>, add its id to <code>src/langs/index.json</code>, and open a pull request.</li>
+</ul>
+
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="tutorial-plugin.html"><span>Previous</span>Write your first plugin</a><a class="next" href="tutorial-backup.html"><span>Next</span>Back up and move your data</a></nav>
+</main>
+</div>
+<footer class="foot"><div class="in">
+  <div class="about">
+    <a class="brand" href="../index.html"><img src="../assets/icon.svg" alt="" width="26" height="26"><span>lwnchr</span></a>
+    <p>A quiet launcher for your games and apps. Free software under the GPL-3.0-or-later.</p>
+    <p>Third-party plugins are made by others and used at your own risk, and lwnchr does not endorse piracy. <a href="../docs/legal.html#third-party">Read the notice</a>.</p>
+  </div>
+  <div><h2>Get lwnchr</h2><ul>
+    <li><a href="https://github.com/ChoiceZero/lwnchr/releases">Download</a></li>
+    <li><a href="../docs/install.html">Install guide</a></li>
+    <li><a href="../docs/build.html">Build from source</a></li>
+    <li><a href="../docs/tutorial-backup.html">Back up your data</a></li>
+  </ul></div>
+  <div><h2>Learn</h2><ul>
+    <li><a href="../docs/index.html">Documentation</a></li>
+    <li><a href="../docs/plugins.html">Plugins</a></li>
+    <li><a href="../docs/themes.html">Themes</a></li>
+    <li><a href="../docs/faq.html">FAQ</a></li>
+  </ul></div>
+  <div><h2>Project</h2><ul>
+    <li><a href="https://github.com/ChoiceZero/lwnchr">Source code</a></li>
+    <li><a href="https://github.com/ChoiceZero/lwnchr-plugins">Plugin gallery</a></li>
+    <li><a href="https://buymeacoffee.com/choicezero">Buy me a coffee</a></li>
+    <li><a href="../docs/privacy.html">Privacy</a></li>
+    <li><a href="../docs/legal.html">Legal</a></li>
+  </ul></div>
+</div></footer>
+<script src="../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Write your first plugin | lwnchr docs</title>
+<meta name="description" content="Build a library plugin that finds games in a folder, test it, and share it.">
+<meta name="theme-color" content="#0e0f11">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body class="docs-page">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="in">
+  <a class="brand" href="../index.html"><img src="../assets/icon.svg" alt="" width="26" height="26"><span>lwnchr</span></a>
+  <nav aria-label="Site">
+    <a href="../docs/index.html" aria-current="true">Docs</a>
+    <a href="../docs/plugins.html" class="hide-sm">Plugins</a>
+    <a href="../docs/faq.html" class="hide-sm">FAQ</a>
+    <a href="https://github.com/ChoiceZero/lwnchr" class="hide-sm">GitHub</a>
+    <a class="btn primary" href="https://github.com/ChoiceZero/lwnchr/releases">Download</a>
+  </nav>
+</div></header>
+<div class="docs">
+<aside class="side"><details open><summary>Docs menu</summary><nav aria-label="Documentation"><h2>Start</h2><ul><li><a href="index.html">Overview</a></li><li><a href="install.html">Install</a></li><li><a href="getting-started.html">Getting started</a></li></ul><h2>Tutorials</h2><ul><li><a href="tutorial-emulators.html">Set up an emulator</a></li><li><a href="tutorial-proton.html">Proton profiles</a></li><li><a href="tutorial-achievements.html">Sync achievements</a></li><li><a href="tutorial-theme.html">Make a theme</a></li><li><a href="tutorial-plugin.html" aria-current="page">Write your first plugin</a></li><li><a href="tutorial-translate.html">Translate lwnchr</a></li><li><a href="tutorial-backup.html">Back up and move your data</a></li></ul><h2>Reference</h2><ul><li><a href="settings.html">Settings</a></li><li><a href="themes.html">Themes</a></li><li><a href="languages.html">Language packs</a></li></ul><h2>Plugins</h2><ul><li><a href="plugins.html">Overview and safety</a></li><li><a href="plugin-manifest.html">Manifest</a></li><li><a href="plugin-api.html">Hooks and ctx</a></li><li><a href="plugin-compatibility.html">Compatibility checks</a></li><li><a href="galleries.html">Galleries</a></li></ul><h2>Help</h2><ul><li><a href="faq.html">FAQ</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="build.html">Build from source</a></li><li><a href="legal.html">Legal</a></li></ul></nav></details></aside>
+<main id="main" class="doc">
+<h1>Write your first plugin</h1>
+<p class="intro">Build a library plugin that finds games in a folder, test it, and share it.</p>
+
+<p>This plugin scans a <code>Games</code> folder in your home folder and lists every subfolder that has a <code>start.sh</code> as a game. It uses one permission and one hook.</p>
+
+<h2>1. Start from the template</h2>
+<p>Open <strong>Settings → Plugins</strong> and press <strong>New plugin</strong>. lwnchr opens a template in the plugin editor. A plugin is a folder with a <code>plugin.json</code> and one JavaScript file.</p>
+
+<h2>2. Describe it in plugin.json</h2>
+<pre><code>{
+  &quot;id&quot;: &quot;games-folder&quot;,
+  &quot;name&quot;: &quot;Games folder&quot;,
+  &quot;version&quot;: &quot;1.0.0&quot;,
+  &quot;author&quot;: &quot;you&quot;,
+  &quot;description&quot;: &quot;Finds games in ~/Games that have a start.sh.&quot;,
+  &quot;license&quot;: &quot;MIT&quot;,
+  &quot;repository&quot;: &quot;https://github.com/you/your-gallery&quot;,
+  &quot;type&quot;: &quot;library&quot;,
+  &quot;platform&quot;: &quot;games-folder&quot;,
+  &quot;platforms&quot;: [&quot;linux&quot;],
+  &quot;entry&quot;: &quot;main.js&quot;,
+  &quot;permissions&quot;: [&quot;fs&quot;],
+  &quot;hosts&quot;: [],
+  &quot;settings&quot;: [
+    { &quot;key&quot;: &quot;folder&quot;, &quot;label&quot;: &quot;Games folder&quot;, &quot;type&quot;: &quot;text&quot;, &quot;placeholder&quot;: &quot;~/Games&quot; }
+  ],
+  &quot;minAppVersion&quot;: &quot;1.0.0&quot;
+}</code></pre>
+<p><code>permissions</code> asks only for <code>fs</code>, to read files. The plugin's card shows this to the user. <code>platform</code> gives the games their own sidebar entry, named after the plugin.</p>
+
+<h2>3. Write the scan hook</h2>
+<pre><code>/* global lwnchr */
+lwnchr.register({
+  async scan(ctx) {
+    const dir = ctx.config.folder || ctx.join(ctx.home, &#x27;Games&#x27;);
+    if (!(await ctx.fs.exists(dir))) return [];
+    const games = [];
+    for (const name of await ctx.fs.list(dir)) {
+      const path = ctx.join(dir, name, &#x27;start.sh&#x27;);
+      if (await ctx.fs.exists(path)) games.push({ name, path });
+    }
+    return games;
+  },
+});</code></pre>
+<p><code>scan</code> returns a list of <code>{ name, path }</code>. Everything the plugin reads goes through <code>ctx</code>. The plugin can't touch the file system, the network or lwnchr's window any other way. See <a href="plugin-api.html">hooks and ctx</a>.</p>
+
+<h2>4. Check and run it</h2>
+<ol>
+  <li>Save. lwnchr checks the plugin and lists any errors or warnings on its card, for example a permission it asked for but never used.</li>
+  <li>Turn the plugin on.</li>
+  <li>Click <strong>Scan libraries</strong> in the sidebar. Your games appear under <strong>Games folder</strong>.</li>
+</ol>
+<p>If something goes wrong, the card notes failed hooks and requests the sandbox refused. Press <strong>Check</strong> to run the checks again. See <a href="plugin-compatibility.html">compatibility checks</a>.</p>
+
+<h2>5. Share it</h2>
+<p>Put the plugin folder in a <a href="galleries.html">gallery</a>. Others add the gallery in <strong>Settings → Gallery</strong> and install from there.</p>
+
+<h2>Where to go next</h2>
+<ul>
+  <li>Add an <code>achievements</code> or <code>playtime</code> hook, or make a <code>metadata</code> plugin for artwork and prices. See <a href="plugin-api.html">hooks and ctx</a>.</li>
+  <li>Need data from the web? Add the <code>network</code> permission and list the <code>hosts</code>. See the <a href="plugin-manifest.html">manifest reference</a>.</li>
+</ul>
+<div class="callout" role="note"><p><strong>Third-party plugins.</strong> Plugins, themes and language packs that don't ship with lwnchr are made by third parties. The lwnchr developers don't review, control or endorse them. They are not responsible for any damage, data loss, malware, security problem or legal issue that comes from installing or using them. lwnchr does not endorse piracy: don't use lwnchr or its plugins to get, run or share games or software you have no right to use. Install and use third-party plugins at your own risk.</p></div>
+
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="tutorial-theme.html"><span>Previous</span>Make a theme</a><a class="next" href="tutorial-translate.html"><span>Next</span>Translate lwnchr</a></nav>
+</main>
+</div>
+<footer class="foot"><div class="in">
+  <div class="about">
+    <a class="brand" href="../index.html"><img src="../assets/icon.svg" alt="" width="26" height="26"><span>lwnchr</span></a>
+    <p>A quiet launcher for your games and apps. Free software under the GPL-3.0-or-later.</p>
+    <p>Third-party plugins are made by others and used at your own risk, and lwnchr does not endorse piracy. <a href="../docs/legal.html#third-party">Read the notice</a>.</p>
+  </div>
+  <div><h2>Get lwnchr</h2><ul>
+    <li><a href="https://github.com/ChoiceZero/lwnchr/releases">Download</a></li>
+    <li><a href="../docs/install.html">Install guide</a></li>
+    <li><a href="../docs/build.html">Build from source</a></li>
+    <li><a href="../docs/tutorial-backup.html">Back up your data</a></li>
+  </ul></div>
+  <div><h2>Learn</h2><ul>
+    <li><a href="../docs/index.html">Documentation</a></li>
+    <li><a href="../docs/plugins.html">Plugins</a></li>
+    <li><a href="../docs/themes.html">Themes</a></li>
+    <li><a href="../docs/faq.html">FAQ</a></li>
+  </ul></div>
+  <div><h2>Project</h2><ul>
+    <li><a href="https://github.com/ChoiceZero/lwnchr">Source code</a></li>
+    <li><a href="https://github.com/ChoiceZero/lwnchr-plugins">Plugin gallery</a></li>
+    <li><a href="https://buymeacoffee.com/choicezero">Buy me a coffee</a></li>
+    <li><a href="../docs/privacy.html">Privacy</a></li>
+    <li><a href="../docs/legal.html">Legal</a></li>
+  </ul></div>
+</div></footer>
+<script src="../assets/site.js"></script>
+</body>
+</html>

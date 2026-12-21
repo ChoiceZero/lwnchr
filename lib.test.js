@@ -1,0 +1,502 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const L = require('./src/lib');
+
+test('detectPlatform', () => {
+  assert.equal(L.detectPlatform('steam://rungameid/730'), 'steam');
+  assert.equal(L.detectPlatform('com.epicgames.launcher://apps/Fortnite?action=launch'), 'epic');
+  assert.equal(L.detectPlatform('https://example.com'), 'link');
+  assert.equal(L.detectPlatform('C:\\Games\\mc.exe'), 'local');
+  assert.equal(L.detectPlatform('/usr/bin/blender'), 'local');
+  assert.equal(L.detectPlatform(''), '');
+  assert.equal(L.detectPlatform('heroic://launch/legendary/Fortnite'), 'epic');
+  assert.equal(L.detectPlatform('heroic://launch?appName=1207658924&runner=gog'), 'gog');
+  assert.equal(L.detectPlatform('shell:AppsFolder\\Microsoft.Halo_8wekyb3d8bbwe!Game'), 'xbox');
+});
+
+test('platformOf prefers emulator, then recorded platform', () => {
+  assert.equal(L.platformOf({ emulator: 'x', path: '/roms/a.iso' }), 'emulator');
+  assert.equal(L.platformOf({ platform: 'gog', path: 'C:\\GOG\\w3.exe' }), 'gog');
+  assert.equal(L.platformOf({ path: 'steam://rungameid/1' }), 'steam');
+});
+
+test('storeUrl', () => {
+  assert.equal(L.storeUrl({ name: 'CS2', path: 'steam://rungameid/730' }), 'https://store.steampowered.com/app/730/');
+  assert.equal(L.storeUrl({ name: 'Hades II', platform: 'epic', path: 'heroic://launch/legendary/x' }), 'https://store.epicgames.com/browse?q=Hades%20II');
+  assert.equal(L.storeUrl({ name: 'Witcher 3', platform: 'gog', path: 'C:\\g.exe' }), 'https://www.gog.com/en/games?query=Witcher%203');
+  assert.equal(L.storeUrl({ name: 'Halo', path: 'shell:AppsFolder\\X!App' }), 'https://apps.microsoft.com/search?query=Halo');
+  assert.equal(L.storeUrl({ name: 'Minecraft', path: '/usr/bin/mc' }), null);
+  assert.equal(L.storeUrl({ name: 'Portal', path: '/games/portal', steamAppId: '400' }), 'https://store.steampowered.com/app/400/');
+});
+
+test('matches folds case and accents, needs every word', () => {
+  assert.ok(L.matches({ name: 'Pokémon Emerald' }, 'pokemon'));
+  assert.ok(L.matches({ name: 'Counter-Strike 2' }, 'strike count'));
+  assert.ok(!L.matches({ name: 'Minecraft' }, 'craft mine x'));
+  assert.ok(L.matches({ name: 'Anything' }, '  '));
+});
+
+test('sortGames', () => {
+  const g = [{ name: 'b', stats: { last: 1, playMs: 9 } }, { name: 'Á', stats: { last: 5 } }, { name: 'c' }];
+  assert.deepEqual(L.sortGames(g, 'name').map(x => x.name), ['Á', 'b', 'c']);
+  assert.deepEqual(L.sortGames(g, 'recent').map(x => x.name), ['Á', 'b', 'c']);
+  assert.deepEqual(L.sortGames(g, 'played').map(x => x.name), ['b', 'Á', 'c']);
+  assert.equal(L.sortGames(g, 'default'), g);
+});
+
+test('parseTags', () => {
+  assert.deepEqual(L.parseTags(' Co-op, favorites ,co-op,, '), ['Co-op', 'favorites']);
+  assert.deepEqual(L.parseTags(''), []);
+});
+
+test('groupGames', () => {
+  const a = { name: 'A', tags: ['RPG', 'Co-op'], path: 'steam://rungameid/1' };
+  const b = { name: 'B', tags: [], path: '/bin/b' };
+  const c = { name: 'C', tags: ['co-op'], platform: 'gog' };
+  assert.deepEqual(L.groupGames([a, b], 'none'), [{ key: null, games: [a, b] }]);
+  assert.deepEqual(L.groupGames([a, b, c], 'tag').map(g => [g.key, g.games.map(x => x.name).join('')]), [['Co-op', 'A'], ['co-op', 'C'], ['RPG', 'A'], ['', 'B']]);
+  assert.deepEqual(L.groupGames([a, b, c], 'platform').map(g => g.key), ['gog', 'local', 'steam']);
+});
+
+test('markdown renders the changelog subset and escapes HTML', () => {
+  assert.equal(L.markdown('## 1.0.0\n\n- **New** `x` [site](https://a.b/c)\n- <script>\n\nText'),
+    '<h3>1.0.0</h3><ul><li><b>New</b> <code>x</code> <a href="https://a.b/c">site</a></li><li>&#60;script&#62;</li></ul><p>Text</p>');
+  assert.equal(L.markdown('[bad](javascript:alert(1))'), '<p>[bad](javascript:alert(1))</p>');
+});
+
+test('parseVdf reads library folders and app manifests', () => {
+  const lf = L.parseVdf('"libraryfolders"\n{\n\t"0"\n\t{\n\t\t"path"\t\t"C:\\\\Program Files (x86)\\\\Steam"\n\t\t"apps" { "730" "123" }\n\t}\n\t"1" { "path" "/mnt/games/SteamLibrary" }\n}');
+  assert.equal(lf.libraryfolders['0'].path, 'C:\\Program Files (x86)\\Steam');
+  assert.equal(lf.libraryfolders['1'].path, '/mnt/games/SteamLibrary');
+  const am = L.parseVdf('"AppState"\n{\n\t"appid"\t\t"730"\n\t"name"\t\t"Counter-Strike 2"\n}');
+  assert.deepEqual(am.AppState, { appid: '730', name: 'Counter-Strike 2' });
+});
+
+test('isSteamTool', () => {
+  assert.ok(L.isSteamTool('Proton 9.0'));
+  assert.ok(L.isSteamTool('Steam Linux Runtime 3.0 (sniper)'));
+  assert.ok(!L.isSteamTool('Portal 2'));
+});
+
+test('parseRegQuery', () => {
+  const out = '\r\nHKEY_LOCAL_MACHINE\\SOFTWARE\\WOW6432Node\\GOG.com\\Games\\1207664643\r\n    gameName    REG_SZ    The Witcher 3\r\n    exe    REG_SZ    C:\\GOG Games\\Witcher 3\\bin\\witcher3.exe\r\n    dependsOn    REG_SZ    \r\n\r\n';
+  const [k] = L.parseRegQuery(out);
+  assert.equal(k.gameName, 'The Witcher 3');
+  assert.equal(k.exe, 'C:\\GOG Games\\Witcher 3\\bin\\witcher3.exe');
+  assert.equal(k.dependsOn, '');
+});
+
+test('splitArgs keeps quoted paths whole and fills placeholders', () => {
+  assert.deepEqual(L.splitArgs('-b -e "{rom}"', { rom: '/roms/Super Game.iso' }), ['-b', '-e', '/roms/Super Game.iso']);
+  assert.deepEqual(L.splitArgs('-L "/cores/snes core.so" {rom}', { rom: 'a.sfc' }), ['-L', '/cores/snes core.so', 'a.sfc']);
+  assert.deepEqual(L.splitArgs(''), []);
+  assert.deepEqual(L.splitArgs('--config="/a b.ini" -x'), ['--config=/a b.ini', '-x']);
+});
+
+test('steamIdFromPath', () => {
+  assert.equal(L.steamIdFromPath('steam://rungameid/553850'), '553850');
+  assert.equal(L.steamIdFromPath('/usr/bin/steam'), null);
+});
+
+test('pickSteamMatch needs an exact normalized name', () => {
+  const items = [{ id: 1, name: 'Minecraft Dungeons' }, { id: 730, name: 'Counter-Strike 2' }];
+  assert.equal(L.pickSteamMatch(items, 'Counter Strike 2').id, 730);
+  assert.equal(L.pickSteamMatch(items, 'Minecraft'), null);
+});
+
+test('decodeEntities', () => {
+  assert.equal(L.decodeEntities('Tom &amp; Jerry&#39;s &quot;game&quot; <b>x</b> &#x263A;'), 'Tom & Jerry\'s "game" x ☺');
+});
+
+test('infoboxImage', () => {
+  assert.equal(L.infoboxImage('{{Infobox video game\n| title = Minecraft\n| image = Minecraft Logo (higher quality).png\n| developer = Mojang'), 'Minecraft Logo (higher quality).png');
+  assert.equal(L.infoboxImage('| logo = [[File:FortniteLogo.svg|250px]]'), 'FortniteLogo.svg');
+  assert.equal(L.infoboxImage('| image = \n| caption = x'), null);
+});
+
+test('fmtDuration', () => {
+  assert.equal(L.fmtDuration(0), '0m');
+  assert.equal(L.fmtDuration(45 * 6e4), '45m');
+  assert.equal(L.fmtDuration(192 * 6e4), '3h 12m');
+});
+
+test('appendPrice dedupes same-day points and keeps changes', () => {
+  const d = Date.UTC(2026, 0, 1, 12);
+  let p = L.appendPrice([], { t: d, cents: 1999, currency: 'USD' });
+  p = L.appendPrice(p, { t: d + 1000, cents: 1999, currency: 'USD' });
+  assert.equal(p.length, 1);
+  p = L.appendPrice(p, { t: d + 2000, cents: 999, currency: 'USD' });
+  assert.deepEqual(p.map(x => x.cents), [999]);
+  p = L.appendPrice(p, { t: d + 864e5, cents: 999, currency: 'USD' });
+  assert.equal(p.length, 2);
+  // An older snapshot (a draft's Fetch) never replaces a newer live price.
+  assert.deepEqual(L.appendPrice(p, { t: d + 864e5 - 5000, cents: 1500, currency: 'USD' }), p);
+  // An unchanged live price still counts as the newest, so an older Fetch (10:00) can't replace it (11:00).
+  const h = Date.UTC(2026, 0, 3, 9), live = L.appendPrice(L.appendPrice([], { t: h, cents: 100 }), { t: h + 2 * 36e5, cents: 100 });
+  assert.deepEqual(L.appendPrice(live, { t: h + 36e5, cents: 200 }).map(x => x.cents), [100]);
+  // An older snapshot from another day keeps its place in the history.
+  assert.deepEqual(L.appendPrice(p, { t: d - 864e5, cents: 2500, currency: 'USD' }).map(x => x.cents), [2500, 999, 999]);
+});
+
+test('dailyTotals buckets sessions by day', () => {
+  const now = new Date(2026, 5, 10, 15).getTime();
+  const out = L.dailyTotals([{ t: now - 1000, ms: 60000 }, { t: now - 864e5, ms: 30000 }, { t: now - 30 * 864e5, ms: 1 }], 3, now);
+  assert.deepEqual(out.map(o => o.ms), [0, 30000, 60000]);
+  // 23:00 to 01:00 counts one hour on each day.
+  const late = new Date(2026, 5, 9, 23).getTime();
+  assert.deepEqual(L.dailyTotals([{ t: late, ms: 72e5 }], 3, now).map(o => o.ms), [0, 36e5, 36e5]);
+  // A huge session only walks the days in the chart.
+  const t0 = Date.now();
+  assert.deepEqual(L.dailyTotals([{ t: 0, ms: 8.64e14 }], 3, now).map(o => o.ms), [864e5, 864e5, 864e5]);
+  assert.ok(Date.now() - t0 < 1000);
+});
+
+test('parseEnv reads KEY=value lines and skips the rest', () => {
+  assert.deepEqual(L.parseEnv('DXVK_HUD=fps\n# comment\n\n PROTON_LOG = 1\nBAD-NAME=x\nWINEDLLOVERRIDES=d3d9=n,b\nEMPTY='),
+    { DXVK_HUD: 'fps', WINEDLLOVERRIDES: 'd3d9=n,b', EMPTY: '' });
+});
+
+test('fitEncoded keeps the encoded length under the limit', () => {
+  const s = 'ñ'.repeat(5000);
+  const out = L.fitEncoded(s, 6000);
+  assert.ok(encodeURIComponent(out).length <= 6000);
+  assert.ok(out.length > 900);
+  assert.equal(L.fitEncoded('short', 6000), 'short');
+  for (let n = 20; n < 60; n++) assert.doesNotThrow(() => encodeURIComponent(L.fitEncoded('😀'.repeat(40), n)));
+});
+
+test('galleryBase turns GitHub links into raw base URLs', () => {
+  assert.equal(L.galleryBase('https://github.com/ChoiceZero/lwnchr-plugins'), 'https://raw.githubusercontent.com/ChoiceZero/lwnchr-plugins/HEAD/');
+  assert.equal(L.galleryBase('https://github.com/a/b.git'), 'https://raw.githubusercontent.com/a/b/HEAD/');
+  assert.equal(L.galleryBase('https://github.com/a/b/tree/dev/'), 'https://raw.githubusercontent.com/a/b/dev/');
+  assert.equal(L.galleryBase('https://raw.githubusercontent.com/a/b/main/gallery.json'), 'https://raw.githubusercontent.com/a/b/main/');
+  assert.equal(L.galleryBase('http://github.com/a/b'), null);
+  assert.equal(L.galleryBase('https://example.com/gallery.json'), 'https://example.com/');
+  assert.equal(L.galleryBase('https://example.com/a?b=1'), null);
+});
+
+test('isNewer compares versions', () => {
+  assert.ok(L.isNewer('1.10.0', '1.9.9'));
+  assert.ok(!L.isNewer('1.0.0', '1.0.0'));
+  assert.ok(L.isNewer('1.0.0', '1.0.0-beta.1'));
+  assert.ok(!L.isNewer('1.0.0-beta.2', '1.0.0'));
+  assert.ok(L.isNewer('2', '1.9'));
+});
+
+test('themeStyle validates values and builds the layout grid', () => {
+  const s = L.themeStyle({ colors: { bg: '#fff', 'bad key': '#000', text: 'red;} body{display:none', accent: 'url(https://x)' },
+    font: { size: 40 }, layout: { sidebar: 'right', panel: 'bottom', toolbar: 'nope' } });
+  assert.deepEqual(s.vars, { '--bg': '#fff', '--font-size': '18px' });
+  const r = L.themeStyle({ colors: { a: 'image-set("https://x/y.png" 1x)', b: 'u\\72l(https://x)', c: '-webkit-image-set(x 1x)' }, font: { family: '"Segoe UI", sans-serif' } });
+  assert.deepEqual(r.vars, { '--font': '"Segoe UI", sans-serif' });
+  assert.deepEqual(s.attrs, { sidebar: 'right', panel: 'bottom', toolbar: 'top', density: 'comfortable' });
+  assert.deepEqual(s.grid, { areas: '"col side" "panel side"', columns: 'minmax(0, 1fr) var(--side-w)', rows: 'minmax(0, 1fr) var(--panel-h)' });
+  assert.equal(L.themeStyle({ layout: { panel: 'left', sidebar: 'hidden' } }).grid.areas, '"panel col"');
+  assert.equal(L.themeStyle(null).grid.areas, '"side col panel"');
+  assert.equal(L.themeStyle({ css: '.a{background:url("https://t.co/p.gif")} .b{background:url(data:image/png;base64,AA)}' }).css,
+    '.a{background:none} .b{background:url(data:image/png;base64,AA)}');
+  assert.equal(L.themeStyle({ css: '@import "https://x/a.css"; .a{background:u\\72l(https://x/p.gif)} .b{background:image-set("//x/p.png" 1x)} .c{content:"Note: hi"}' }).css,
+    ' .a{background:u72l(https://x/p.gif)} .b{background:image-set("" 1x)} .c{content:"Note: hi"}');
+});
+
+// Builds binary KeyValues the way Steam writes its appcache/stats files.
+function bkv(obj) {
+  const out = [];
+  const s = v => out.push(...Buffer.from(String(v)), 0);
+  const walk = o => {
+    for (const [k, v] of Object.entries(o)) {
+      if (v && typeof v === 'object') { out.push(0); s(k); walk(v); }
+      else if (typeof v === 'number') { out.push(2); s(k); const b = Buffer.alloc(4); b.writeInt32LE(v); out.push(...b); }
+      else { out.push(1); s(k); s(v); }
+    }
+    out.push(8);
+  };
+  walk(obj);
+  return new Uint8Array(out);
+}
+
+test('parseBinaryVdf reads nested maps, strings and ints', () => {
+  assert.deepEqual(L.parseBinaryVdf(bkv({ a: { b: 'x', n: -5 } })), { a: { b: 'x', n: -5 } });
+  assert.deepEqual(L.parseBinaryVdf(new Uint8Array([0, 0x61])), {});
+});
+
+test('steamAchievements joins the schema with the unlocked bits', () => {
+  const schema = L.parseBinaryVdf(bkv({ 10: { stats: {
+    1: { bits: {
+      0: { name: 'WIN', display: { name: { english: 'Win', french: 'Gagner', token: 'T' }, desc: { english: 'Win once' }, hidden: 0, icon: 'a.jpg', icon_gray: 'b.jpg' } },
+      31: { name: 'SECRET', display: { name: { english: 'Secret' }, desc: { english: 'Shh' }, hidden: '1', icon: 'c.jpg' } },
+    } },
+    2: { type: 1 },
+  } } }));
+  const user = L.parseBinaryVdf(bkv({ cache: { 1: { data: -2147483648, AchievementTimes: { 31: 1700000000 } } } }));
+  const list = L.steamAchievements(schema, user, '10', 'french');
+  assert.equal(list.length, 2);
+  assert.deepEqual(list[0], { id: 'WIN', name: 'Gagner', description: 'Win once', hidden: false, unlocked: false, unlockedAt: undefined,
+    icon: 'https://cdn.akamai.steamstatic.com/steamcommunity/public/images/apps/10/a.jpg' });
+  assert.equal(list[1].unlocked, true);
+  assert.equal(list[1].hidden, true);
+  assert.equal(list[1].unlockedAt, 1700000000000);
+  assert.deepEqual(L.steamAchievements(null, null, '10'), []);
+});
+
+test('RPCS3 trophies: TROPUSR.DAT and trophy XML', () => {
+  // Header (48 bytes), one table header (32 bytes), then two type-6 entries (16-byte header + 0x60 bytes).
+  const b = Buffer.alloc(48 + 32 + 2 * (16 + 0x60));
+  b.writeUInt32BE(0x818F54AD, 0); b.writeUInt32BE(1, 8);
+  b.writeUInt32BE(6, 48); b.writeUInt32BE(0x60, 52); b.writeUInt32BE(2, 60); b.writeBigUInt64BE(80n, 64);
+  const tick = BigInt(Date.UTC(2024, 0, 2) + 62135596800000) * 1000n;
+  for (const [i, id, state] of [[0, 0, 1], [1, 1, 0]]) {
+    const e = 80 + i * (16 + 0x60);
+    b.writeUInt32BE(6, e); b.writeUInt32BE(0x60, e + 4); b.writeUInt32BE(id, e + 16); b.writeUInt32BE(state, e + 20);
+    if (state) b.writeBigUInt64BE(tick, e + 32);
+  }
+  assert.deepEqual(L.parseTropusr(new Uint8Array(b)), { 0: { unlocked: true, at: Date.UTC(2024, 0, 2) }, 1: { unlocked: false, at: undefined } });
+  assert.equal(L.parseTropusr(new Uint8Array(10)), null);
+  // A cut-off table header or entry is a broken file, not "all locked".
+  assert.equal(L.parseTropusr(new Uint8Array(b.subarray(0, 60))), null);
+  assert.equal(L.parseTropusr(new Uint8Array(b.subarray(0, 48 + 32 + 16 + 0x60 + 20))), null);
+  const xml = `<trophyconf><npcommid>NPWR1_00</npcommid><title-name>My &amp; Game</title-name>
+    <trophy id="000" hidden="no" ttype="P" pid="-1"><name>All</name><detail>Get all</detail></trophy>
+    <trophy id="001" hidden="yes" ttype="B" pid="000"><name>One</name><detail>Get one</detail></trophy></trophyconf>`;
+  assert.deepEqual(L.parseTrophyXml(xml), { title: 'My & Game', npcommid: 'NPWR1_00', trophies: [
+    { id: 0, name: 'All', description: 'Get all', hidden: false, grade: 'platinum' },
+    { id: 1, name: 'One', description: 'Get one', hidden: true, grade: 'bronze' },
+  ] });
+});
+
+test('mergeAchievements keeps manual changes until the platform agrees', () => {
+  const prev = [
+    { id: 'a', name: 'A', unlocked: true, manual: true, synced: false },
+    { id: 'b', name: 'B', unlocked: false, synced: false },
+    { id: 'm', name: 'Mine', unlocked: true, manual: true, added: true },
+    { id: 'c', name: 'C', unlocked: false, manual: true, synced: true },
+  ];
+  const fresh = [{ id: 'a', name: 'A', unlocked: false }, { id: 'b', name: 'B', unlocked: true, unlockedAt: 5 }, { id: 'c', name: 'C', unlocked: false }];
+  assert.deepEqual(L.mergeAchievements(prev, fresh), [
+    { id: 'a', name: 'A', unlocked: true, unlockedAt: undefined, manual: true, synced: false, syncedAt: undefined },
+    { id: 'b', name: 'B', unlocked: true, unlockedAt: 5, synced: true, syncedAt: 5 },
+    { id: 'c', name: 'C', unlocked: false, synced: false, syncedAt: undefined },
+    { id: 'm', name: 'Mine', unlocked: true, manual: true, added: true },
+  ]);
+});
+
+test('localeEnv and steamLang map language codes', () => {
+  assert.deepEqual(L.localeEnv('pt-BR'), { LANG: 'pt_BR.UTF-8', LC_ALL: 'pt_BR.UTF-8', LANGUAGE: 'pt_BR' });
+  assert.deepEqual(L.localeEnv('fr'), { LANG: 'fr_FR.UTF-8', LC_ALL: 'fr_FR.UTF-8', LANGUAGE: 'fr_FR' });
+  assert.deepEqual(L.localeEnv(''), {});
+  assert.equal(L.steamLang('pt-BR'), 'brazilian');
+  assert.equal(L.steamLang('zh-CN'), 'schinese');
+  assert.equal(L.steamLang('xx'), 'english');
+});
+
+test('safeHtml keeps simple markup and drops the rest', () => {
+  assert.equal(L.safeHtml('<p>Hi <b>there</b> <a href="https://x.y/z" onclick="e()">link</a></p>'), '<p>Hi <b>there</b> <a href="https://x.y/z">link</a></p>');
+  assert.equal(L.safeHtml('<img src=x onerror=alert(1)><script>x</script><a href="javascript:1">j</a>'),
+    '&lt;img src=x onerror=alert(1)&gt;&lt;script&gt;x&lt;/script&gt;<a>j</a>');
+  assert.equal(L.safeHtml('<dl class="kv"><dt>A</dt></dl> <a href="#" data-page="bug">b</a> 1 < 2'), '<dl class="kv"><dt>A</dt></dl> <a href="#" data-page="bug">b</a> 1 &lt; 2');
+});
+
+test('steamAchievements reads a real Steam cache when one is present', { skip: !require('fs').existsSync(`${process.env.HOME}/.local/share/Steam/appcache/stats/UserGameStatsSchema_553850.bin`) }, () => {
+  const fs = require('fs'), dir = `${process.env.HOME}/.local/share/Steam/appcache/stats`;
+  const user = fs.readdirSync(dir).find(f => /^UserGameStats_\d+_553850\.bin$/.test(f));
+  const list = L.steamAchievements(L.parseBinaryVdf(fs.readFileSync(`${dir}/UserGameStatsSchema_553850.bin`)), user ? L.parseBinaryVdf(fs.readFileSync(`${dir}/${user}`)) : null, '553850');
+  assert.ok(list.length > 20);
+  // Only parsing: whether anything is unlocked depends on whoever runs the test.
+  assert.ok(list.every(a => typeof a.unlocked === 'boolean' && (a.unlockedAt === undefined || a.unlockedAt > 1e12)));
+  assert.equal(list[0].name, 'Hell Dive');
+});
+
+test('cleanStoreItem keeps known fields and drops unsafe values', () => {
+  const g = L.cleanStoreItem({
+    id: 42, name: 'Game', image: 'javascript:alert(1)', hero: 'https://x.test/h.jpg', url: 'http://x.test', steamAppId: '42x',
+    description: 7, meta: { developer: 'Dev', metacritic: 88, url: 'https://x.test/g', evil: '<b>' }, price: { cents: 1999, currency: 'usd' },
+    players: NaN, badge: 'hot',
+  }, 'gog');
+  assert.equal(g.key, 'gog:42');
+  assert.equal(g.image, '');
+  assert.equal(g.hero, 'https://x.test/h.jpg');
+  assert.equal(g.url, L.storeUrl({ name: 'Game', platform: 'gog' }) || '');
+  assert.equal(g.steamAppId, undefined);
+  assert.equal(g.description, '');
+  assert.deepEqual(g.meta, { developer: 'Dev', metacritic: 88, url: 'https://x.test/g' });
+  assert.deepEqual(g.price, { cents: 1999, base: undefined, discount: undefined, currency: 'USD' });
+  assert.equal(g.players, undefined);
+  assert.equal(g.badge, undefined);
+  assert.equal(L.cleanStoreItem({ name: '' }, 'steam'), null);
+  assert.equal(L.cleanStoreItem({ name: 'Portal', steamAppId: 400, service: 'steam' }, 'x').key, 'steam:400');
+  assert.equal(L.cleanPrice({ cents: -5 }), null);
+});
+
+test('pluginIssues finds access, sandbox, manifest and hook problems', () => {
+  const keys = list => list.map(x => `${x.level}:${x.key}${x.args.length ? ':' + x.args.join(',') : ''}`).sort();
+  const m = { id: 'x', name: 'X', type: 'metadata', permissions: ['network', 'registry'], hosts: [], provides: ['details', 'live'], minAppVersion: '9.0.0', platforms: ['windows'],
+    settings: [{ key: 'a', type: 'text' }, { key: 'a', type: 'text' }, { key: 'b', type: 'select' }] };
+  const code = 'lwnchr.register({ async details(ctx) { await fetch("x"); return ctx.fs.read("/"); }, search() {} })';
+  assert.deepEqual(keys(L.pluginIssues(m, code, { appVersion: '1.0.0', platform: 'linux', hooks: ['details', 'search', 'scan'] })), [
+    'error:missingHook:live', 'error:needsApp:9.0.0', 'error:needsPerm:fs', 'error:noHosts',
+    'warning:badSetting:a', 'warning:badSetting:b', 'warning:missingField:author', 'warning:missingField:description',
+    'warning:missingField:license', 'warning:missingField:repository', 'warning:missingField:version',
+    'warning:otherSystem:windows', 'warning:sandboxApi:fetch()', 'warning:unlistedHook:search', 'warning:unusedPerm:network',
+    'warning:unusedPerm:registry', 'warning:wrongHook:scan,metadata',
+  ]);
+  assert.deepEqual(keys(L.pluginIssues({ type: 'library', permissions: [] }, 'x()')), [
+    'error:noRegister', 'warning:missingField:author', 'warning:missingField:description', 'warning:missingField:license',
+    'warning:missingField:repository', 'warning:missingField:version']);
+  assert.equal(L.pluginIssues({ type: 'library', permissions: [] }, 'lwnchr.register({})', { hooks: [] }).some(x => x.key === 'noHooks'), true);
+});
+
+test('matches searches descriptions, genres and collections', () => {
+  const g = { name: 'Hades', description: 'A rogue-like dungeon crawler', meta: { genres: 'Action' }, tags: ['Favorites'] };
+  assert.equal(L.matches(g, 'dungeon'), true);
+  assert.equal(L.matches(g, 'action favorites'), true);
+  assert.equal(L.matches(g, 'hades puzzle'), false);
+  assert.equal(L.decodeEntities('&#99999999;'), '&#99999999;');
+  assert.equal(L.galleryBase('https://example.com/lwnchr/gallery.json'), 'https://example.com/lwnchr/');
+  assert.equal(L.galleryBase('http://example.com/'), null);
+});
+
+test('detectPlatform knows Heroic Amazon, sideloaded and Lutris links', () => {
+  assert.equal(L.detectPlatform('heroic://launch/nile/amzn1'), 'amazon');
+  assert.equal(L.detectPlatform('heroic://launch/sideload/abc'), 'heroic');
+  assert.equal(L.detectPlatform('heroic://launch/gog/123'), 'gog');
+  assert.equal(L.detectPlatform('lutris:rungame/hollow-knight'), 'lutris');
+  assert.equal(L.STORE_REGIONS.jp, 'JPY');
+});
+
+test('sqliteRows reads a table, overflow pages included', t => {
+  let DatabaseSync;
+  try { ({ DatabaseSync } = require('node:sqlite')); } catch { return t.skip('node:sqlite is not available'); }
+  const fs = require('fs'), os = require('os'), path = require('path');
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'lw-')), 'pga.db');
+  const db = new DatabaseSync(file);
+  db.exec("CREATE TABLE games (id INTEGER PRIMARY KEY, name TEXT, slug TEXT, installed INTEGER, playtime REAL, big BLOB, UNIQUE(slug))");
+  const add = db.prepare('INSERT INTO games (name, slug, installed, playtime, big) VALUES (?, ?, ?, ?, ?)');
+  for (let i = 0; i < 300; i++) add.run(`Game ${i}`, `game-${i}`, i % 2, i / 4, null);
+  add.run('Huge', 'huge', 1, -1.5, Buffer.alloc(20000, 7));
+  db.exec("ALTER TABLE games ADD COLUMN year INTEGER");
+  db.close();
+  const rows = L.sqliteRows(fs.readFileSync(file), 'games');
+  assert.equal(rows.length, 301);
+  assert.deepEqual({ ...rows[5], big: null }, { id: 6, name: 'Game 5', slug: 'game-5', installed: 1, playtime: 1.25, big: null, year: null });
+  const huge = rows.find(r => r.slug === 'huge');
+  assert.equal(huge.big.length, 20000);
+  assert.equal(huge.big[19999], 7);
+  assert.equal(huge.playtime, -1.5);
+  assert.deepEqual(L.sqliteRows(fs.readFileSync(file), 'nope'), []);
+  assert.equal(L.sqliteRows(new Uint8Array(200), 'games'), null);
+});
+
+test('appendPrice keeps a separate entry per currency on the same day', () => {
+  const day = Date.UTC(2026, 0, 5, 12);
+  let list = L.appendPrice([], { t: day, cents: 2999, currency: 'USD' });
+  list = L.appendPrice(list, { t: day + 1000, cents: 400000, currency: 'JPY' });
+  assert.equal(list.length, 2);
+  list = L.appendPrice(list, { t: day + 2000, cents: 390000, currency: 'JPY' });
+  assert.deepEqual(list.map(p => p.currency + p.cents), ['USD2999', 'JPY390000']);
+});
+
+test('pluginConflicts checks requires, conflicts and overlaps, and blocks what can not run', () => {
+  const m = (id, o, extra) => ({ id, manifest: { id, name: id.toUpperCase(), version: '1.0.0', ...o }, enabled: true, ...extra });
+  const { issues, blocked } = L.pluginConflicts([
+    m('a', { type: 'library', platform: 'steam', requires: ['b', 'c', 'd>=2.0', 'bad id'], conflicts: ['e'] }),
+    m('b', { type: 'library' }, { enabled: false }),
+    m('d', { type: 'metadata', provides: ['details', 'live'] }),
+    m('e', { type: 'library', platform: 'steam' }),
+    m('f', { type: 'library', platform: 'steam' }, { hooks: ['owned'] }),
+    m('g', { type: 'metadata', provides: ['live', 'search'] }),
+    m('h', { type: 'metadata', provides: ['details'], priority: 10 }),
+    m('x', { type: 'library', requires: ['nothing'] }, { enabled: false }),
+    m('y', { type: 'library', requires: ['a'] }),
+    m('p', { type: 'library', conflicts: ['q'] }), m('q', { type: 'library', conflicts: ['p'] }),
+  ]);
+  const keys = id => (issues[id] || []).map(i => i.key);
+  assert.deepEqual(keys('a'), ['needsOn', 'needsPlugin', 'needsVersion', 'badRequire', 'conflicts']);
+  assert.deepEqual(keys('e'), ['conflictedBy']);
+  assert.deepEqual(keys('y'), ['needsBlocked']);
+  assert.deepEqual(issues.d, [{ level: 'warning', key: 'samePriority', args: ['G', 'live', '50'] }]);
+  assert.deepEqual([keys('f'), keys('h'), keys('x')], [[], [], []]);
+  // a is blocked, so y (which needs it) is too; of two plugins that conflict with each other, the later one runs.
+  assert.deepEqual(blocked.sort(), ['a', 'p', 'y']);
+  assert.deepEqual([keys('p'), keys('q')], [['conflicts'], ['conflictedBy']]);
+  // s conflicts with t, but t can't run (it needs a missing plugin), so s runs.
+  const two = L.pluginConflicts([m('s', { type: 'library', conflicts: ['t'] }), m('t', { type: 'library', requires: ['gone'] })]);
+  assert.deepEqual([two.blocked, Object.getPrototypeOf(two.issues)], [['t'], null]);
+  // c's conflict blocks it, so b (which needs c) can't run, so a (which conflicts with b) runs.
+  const chain = L.pluginConflicts([m('a', { conflicts: ['b'] }), m('b', { requires: ['c'] }), m('c', { conflicts: ['d'] }), m('d', {})]);
+  assert.deepEqual(chain.blocked.sort(), ['b', 'c']);
+  assert.equal(chain.issues.a, undefined);
+  // a conflicts with b and b needs a: no stable answer, so both are blocked.
+  const cycle = L.pluginConflicts([m('a', { conflicts: ['b'] }), m('b', { requires: ['a'] }), m('c', {})]);
+  assert.deepEqual(cycle.blocked.sort(), ['a', 'b']);
+  assert.ok(cycle.issues.a.some(i => i.key === 'conflicts' && i.args[0] === 'B'));
+  assert.ok(cycle.issues.b.some(i => i.key === 'conflictedBy' && i.args[0] === 'A'));
+  // A long chain that doesn't settle within the round limit: a and c (which conflict) never both run.
+  const long = L.pluginConflicts([m('a', { conflicts: ['b', 'c'] }), m('b', { requires: ['c', 'g'], conflicts: ['c'] }), m('c', { requires: ['a'], conflicts: ['f'] }),
+    m('d', { requires: ['e'], conflicts: ['a'] }), m('e', { conflicts: ['d'] }), m('f', { requires: ['a'], conflicts: ['d'] }), m('g', { conflicts: ['a'] })]);
+  assert.ok(long.blocked.includes('a') || long.blocked.includes('c'));
+});
+
+test('applyEdits writes only what the editor changed', () => {
+  const base = { name: 'A', tags: ['x'], meta: { source: 'S' }, image: 'old' };
+  // Meanwhile a scan added a publisher and new artwork; the editor renamed, fetched a developer and kept the image.
+  const g = { ...base, meta: { source: 'S', publisher: 'P' }, image: 'new', stats: { playMs: 5 } };
+  const d = { ...base, name: 'B', meta: { source: 'S', developer: 'D' } };
+  L.applyEdits(g, d, base, ['name', 'tags', 'meta', 'image', 'hero']);
+  assert.deepEqual(g, { name: 'B', tags: ['x'], meta: { source: 'S', publisher: 'P', developer: 'D' }, image: 'new', stats: { playMs: 5 } });
+});
+
+test('revertEdits undoes a save but keeps what changed meanwhile', () => {
+  const keys = ['name', 'image', 'meta'];
+  const g = { name: 'A', image: 'i', meta: { source: 'S' } }, before = JSON.parse(JSON.stringify(g));
+  Object.assign(g, { name: 'B', meta: { source: 'S', developer: 'D' } });
+  const after = JSON.parse(JSON.stringify(g));
+  // While the save was pending a merge set new artwork and a publisher.
+  g.image = 'new'; g.meta.publisher = 'P';
+  assert.deepEqual(L.revertEdits(g, before, after, keys), [['name'], ['meta', 'developer']]);
+  assert.deepEqual(g, { name: 'A', image: 'new', meta: { source: 'S', publisher: 'P' } });
+});
+
+test('updateKeepsKeys keeps keys only for same-gallery updates with no new hosts', () => {
+  const g = 'https://github.com/a/gallery', other = 'https://github.com/b/gallery';
+  assert.equal(L.updateKeepsKeys(g, g, ['api.x.com'], ['api.x.com']), true);
+  assert.equal(L.updateKeepsKeys(g, other, ['api.x.com'], ['api.x.com']), false); // another publisher
+  assert.equal(L.updateKeepsKeys(g, g, ['api.x.com'], ['api.x.com', 'evil.example']), false); // new host
+  assert.equal(L.updateKeepsKeys(undefined, g, ['api.x.com'], ['api.x.com']), false); // provenance unknown
+});
+
+test('anySignal fires when any signal does', () => {
+  const a = new AbortController(), b = new AbortController(), s = L.anySignal([a.signal, b.signal]);
+  assert.equal(s.aborted, false);
+  b.abort();
+  assert.equal(s.aborted, true);
+  assert.equal(L.anySignal([AbortSignal.abort()]).aborted, true);
+});
+
+test('upgradeManifest converts older plugin.json shapes', () => {
+  const { manifest, changes } = L.upgradeManifest({ id: 'x', permissions: 'network', hosts: ['https://api.x.com/v1', 'y.org'], priority: '20' });
+  assert.deepEqual([manifest.permissions, manifest.hosts, manifest.priority], [['network'], ['api.x.com', 'y.org'], 20]);
+  assert.deepEqual(changes, ['permissions', 'hosts', 'priority']);
+  assert.deepEqual(L.upgradeManifest({ id: 'x', permissions: [] }).changes, []);
+});
+
+test('backups leave secrets out, read back safely and merge or replace', () => {
+  const settings = { lang: 'fr', galleries: ['g1'], plugins: { igdb: { enabled: true, config: { clientId: 'id', secret: 's' } } } };
+  const keys = { igdb: ['secret'] };
+  const b = L.makeBackup({ games: [{ id: '1', name: 'A', path: '/a' }], settings, files: { plugins: { 'x/main.js': 'code', '../evil': 'no' } }, app: '1.0.0', secretKeys: keys, now: 0 });
+  assert.equal(b.settings.plugins.igdb.config.secret, undefined);
+  assert.equal(settings.plugins.igdb.config.secret, 's');
+  assert.equal(L.makeBackup({ settings, secretKeys: keys, secrets: true }).settings.plugins.igdb.config.secret, 's');
+  const r = L.readBackup(JSON.stringify({ ...b, games: [...b.games, { id: 2 }] }));
+  assert.deepEqual([r.backup.games.length, Object.keys(r.backup.files.plugins)], [1, ['x/main.js']]);
+  assert.deepEqual(L.backupIds(r.backup.files, 'plugins'), ['x']);
+  const odd = L.readBackup(JSON.stringify({ ...b, games: [{ id: '3', name: 'C', path: '/c', tags: 'x', sessions: [{ t: 1, ms: 2 }, 'no'], stats: 5, achievements: { list: 'no' } }] })).backup.games[0];
+  assert.deepEqual([odd.tags, odd.sessions, odd.stats, odd.achievements.list], [[], [{ t: 1, ms: 2 }], undefined, []]);
+  assert.deepEqual([L.readBackup('{').error, L.readBackup('{}').error, L.readBackup(JSON.stringify({ ...b, version: 2 })).error], ['notJson', 'notBackup', 'newer']);
+  const cur = { games: [{ id: '9', name: 'B', path: '/b' }, { id: '8', name: 'A2', path: '/a' }], settings: { lang: 'en', galleries: ['g2'], plugins: { igdb: { config: { secret: 'mine' } } } } };
+  const merged = L.applyBackup(cur, r.backup, 'merge', keys);
+  const twice = L.applyBackup({ games: [], settings: {} }, { ...r.backup, games: [{ id: 'x', name: 'One', path: '/g' }, { id: 'x', name: 'Two', path: '/o' }, { id: 'y', name: 'Three', path: '/g' }] }, 'merge', keys);
+  assert.deepEqual(twice.games.map(g => g.name), ['One']);
+  assert.deepEqual([merged.added, merged.games.length, merged.settings.lang, merged.settings.galleries], [0, 2, 'en', ['g2', 'g1']]);
+  const replaced = L.applyBackup(cur, r.backup, 'replace', keys);
+  assert.deepEqual([replaced.games.length, replaced.settings.lang, replaced.settings.plugins.igdb.config], [1, 'fr', { clientId: 'id', secret: 'mine' }]);
+});

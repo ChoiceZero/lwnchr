@@ -1,0 +1,1415 @@
+'use strict';
+/* global LW, api */
+
+const STR = {
+  en: {
+    add: 'New shortcut', del: 'Delete mode', settings: 'Settings', close: 'Close', help: 'Help', aboutApp: 'About lwnchr', plugins: 'Plugins, themes and languages', theme: 'Theme', manage: 'Manage', setGeneral: 'General', setLook: 'Appearance', setData: 'Data', backToLib: 'Back to library', hide: 'Hide', unhide: 'Show again', hiddenSec: 'Hidden', showAdult: 'Adult content', adultNote: 'Show games Steam marks as having adult-only or frequent sexual content or nudity',
+    launching: 'Launching {0} in {1}', escCancel: 'Esc to cancel', launched: 'Launched {0}', launchFail: "Couldn't launch: {0}",
+    about: 'About', stats: 'Stats', price: 'Price', edit: 'Edit', noDesc: 'No description yet.',
+    name: 'Name', path: 'Path or URI', browse: 'Browse', artwork: 'Artwork', artPath: 'Image', fetch: 'Fetch',
+    fetching: 'Fetching artwork…', fetched: 'Filled from {0}', notFound: 'Nothing found online for this name',
+    icon: 'Platform icon', iconPath: 'Icon', description: 'Description', save: 'Save', cancel: 'Cancel', newShortcut: 'New shortcut',
+    empty: 'No shortcuts yet. Press {0} to add one, or drop a program here.', playtime: 'Playtime', launches: 'Launches', lastPlayed: 'Last played', never: 'Never',
+    playersNow: 'Players now', metacritic: 'Metacritic', reviews: 'Steam reviews', last14: 'Playtime · last 14 days',
+    developer: 'Developer', publisher: 'Publisher', release: 'Release', genres: 'Genres', source: 'Source',
+    current: 'Current price', lowest: 'Lowest ever', history: 'Price history', stores: 'Prices by store', free: 'Free',
+    noPrice: 'Store prices and history are available for Steam titles.', onePoint: 'One price recorded so far. History grows each time you open this tab.',
+    table: 'View as table', date: 'Date', loading: 'Loading…', offline: 'Live data unavailable',
+    accent: 'Accent color', apply: 'Apply', language: 'Language', version: 'Version', build: 'Build',
+    untracked: 'URI launches are counted, but playtime is not tracked.', retail: 'retail',
+    libraries: 'Libraries', all: 'All games', scanLibs: 'Scan libraries', platformLibs: 'Platform libraries', rescan: 'Scan again',
+    scanning: 'Looking for installed games…', noneFound: 'No installed games found.', winOnly: 'Not available on this system.', added: 'Added',
+    selectAll: 'Select all', importN: 'Import {0}', importing: 'Imported {0}. Fetching artwork…', libNote: 'Each enabled library plugin looks for installed games. Manage them in Plugins, themes and languages.',
+    emulators: 'Emulators', addEmulator: 'Add', emuName: 'Name', emuPath: 'Emulator executable', argsHint: '{rom} is replaced by the shortcut\'s path. Keep it in quotes.',
+    remove: 'Remove', runWith: 'Run with', direct: 'Directly', emuMissing: 'its emulator was removed',
+    compat: 'Compatibility', compatDefault: 'Default for Windows programs', native: 'Native', useDefault: 'Default ({0})',
+    compatNote: 'Runs Windows programs with Wine or Proton. Uses umu-run when installed.',
+    searchPh: 'Search games', sortBy: 'Sort by', sortDefault: 'Library order', sortName: 'Name', sortRecent: 'Recently played', sortPlayed: 'Most played',
+    addExe: 'Add program', addExeLong: 'Add a program manually', viewList: 'List', viewGrid: 'Grid', groupBy: 'Group by',
+    groupNone: 'No grouping', groupPlatform: 'By platform', groupTag: 'By collection', collections: 'Collections', tags: 'Collections',
+    tagsPh: 'Comma-separated, e.g. Favorites, Co-op', noTag: 'No collection',
+    tabLibrary: 'Library', tabOwned: 'Not installed', tabExplore: 'Explore', trendingSteam: 'Trending on Steam', details: 'Details',
+    searchStore: 'Search stores', searchOwned: 'Search your games', svcAll: 'All', sortTrending: 'Trending', sortPopular: 'Most played',
+    owned: 'Owned', installed: 'Installed', notOwned: 'Not owned', freeNow: 'Free now', peak: 'peak', status: 'Status',
+    storeError: 'Store data unavailable', storeNone: 'No games match.', storeSearching: 'Searching the stores…',
+    ownedEmpty: 'No uninstalled games found. lwnchr reads the Steam library on this computer and Heroic\'s Epic and GOG libraries.',
+    storeSource: 'Charts and search come from your metadata providers: {0}. Prices for {1}; change the region in Settings.',
+    noMeta: 'No metadata provider is on, so lwnchr can\'t fetch artwork, store charts or prices.',
+    noServices: 'No game service is on, so lwnchr can\'t find the games you own.',
+    fixHint: 'Turn one on in Plugins, or run setup again.',
+    openPlugins: 'Open plugins',
+    dealCurrency: 'Store deals and the lowest price are in {0}: their provider has no prices for your region.', playN: 'Play {0}', emuArgs: 'Arguments', maximize: 'Maximize', region: 'Store region', regionNote: 'Prices and store charts follow this region.',
+    noLive: 'No metadata provider gives live prices or player counts. Turn one on in Plugins.', platPlaytime: 'On {0}',
+    profiles: 'Proton profiles', addProfile: 'New profile', newProfile: 'Proton profile', duplicate: 'Duplicate', profilesGroup: 'Profiles',
+    ppName: 'Profile name', ppTool: 'Runs with', ppOptions: 'Options', ppWrapper: 'Wrapper', ppArgs: 'Game arguments', ppPrefix: 'Prefix', ppEnv: 'Variables',
+    ppPrefixPh: 'Empty: one per game. A name or full path: shared', noTools: 'No Wine or Proton found. Install one, then restart lwnchr.',
+    ppHint: 'Choose a profile as the default above, or for one shortcut in its Compatibility field. Variables are KEY=value, one per line.',
+    profileMissing: 'its Proton profile was removed',
+    ppHud: 'Show FPS (DXVK HUD)', ppWayland: 'Native Wayland', ppNvapi: 'NVIDIA DLSS (NVAPI)', ppWined3d: 'OpenGL (WineD3D)',
+    ppNoEsync: 'Turn off esync', ppNoFsync: 'Turn off fsync', ppLaa: 'Large address aware', ppLog: 'Proton log in your home folder',
+    noMatch: 'No games match “{0}”.', openStore: 'Open in {0} store', saveFail: 'Could not save the library: {0}', minimize: 'Minimize', fullscreen: 'Fullscreen', exitFullscreen: 'Exit fullscreen',
+    achievements: 'Achievements', trophies: 'Trophies', achSync: 'Sync', achSyncing: 'Syncing…', achSynced: 'Synced from {0} · {1}', achNotSynced: 'Not synced',
+    achNone: 'No achievements yet. Sync them from a platform, or add your own.',
+    achNoSource: 'No plugin found achievements for this game. Turn on an achievements plugin in Plugins, themes and languages, or add them by hand.',
+    achFailed: 'Some sources failed: {0}', achView: 'View online', achProgress: '{0} of {1} unlocked',
+    achAdd: 'Add manually', achName: 'Name', achDesc: 'Description (optional)', achUnlocked: 'Unlocked', achUnlockedAt: 'Unlocked {0}', achLocked: 'Locked',
+    achHidden: 'Secret', achRarity: '{0}% of players', achToggle: 'Unlocked: {0}', achUndo: 'Go back to the synced value',
+    manuallySet: 'Manually set', achManualTip: 'You set this yourself. No platform has confirmed it.',
+    achManualWarn: '{0} manually set. They are not verified by any platform. A sync keeps them until the platform agrees.',
+    achSetWarn: '“{0}” is now manually set. It is not verified by any platform.',
+    achAddWarn: 'Achievements you add yourself are labelled “Manually set” and are never verified.',
+    grades: { platinum: 'Platinum', gold: 'Gold', silver: 'Silver', bronze: 'Bronze' },
+    gameLang: 'Language', langDefault: 'Default',
+    gameLangNote: 'Sets the language for programs lwnchr starts, including Wine, Proton and emulators, and for achievement names. Steam and Epic links use the language set in those apps.',
+    plat: { steam: 'Steam', epic: 'Epic', gog: 'GOG', xbox: 'Xbox', amazon: 'Amazon', heroic: 'Heroic', emulator: 'Emulator', link: 'Link', local: 'Local' },
+  },
+  es: {
+    add: 'Nuevo acceso', del: 'Modo borrar', settings: 'Ajustes', close: 'Cerrar', help: 'Ayuda', aboutApp: 'Acerca de lwnchr', plugins: 'Plugins, temas e idiomas', theme: 'Tema', manage: 'Gestionar', setGeneral: 'General', setLook: 'Apariencia', setData: 'Datos', backToLib: 'Volver a la biblioteca', hide: 'Ocultar', unhide: 'Volver a mostrar', hiddenSec: 'Ocultos', showAdult: 'Contenido adulto', adultNote: 'Mostrar juegos que Steam marca con contenido sexual solo para adultos o desnudos frecuentes',
+    launching: 'Iniciando {0} en {1}', escCancel: 'Esc para cancelar', launched: '{0} iniciado', launchFail: 'No se pudo iniciar: {0}',
+    about: 'Info', stats: 'Estadísticas', price: 'Precio', edit: 'Editar', noDesc: 'Sin descripción.',
+    name: 'Nombre', path: 'Ruta o URI', browse: 'Buscar', artwork: 'Imagen', artPath: 'Imagen', fetch: 'Obtener',
+    fetching: 'Obteniendo imagen…', fetched: 'Datos de {0}', notFound: 'No se encontró nada con ese nombre',
+    icon: 'Icono plataforma', iconPath: 'Icono', description: 'Descripción', save: 'Guardar', cancel: 'Cancelar', newShortcut: 'Nuevo acceso',
+    empty: 'Aún no hay accesos. Pulsa {0} para añadir uno o suelta un programa aquí.', playtime: 'Tiempo jugado', launches: 'Inicios', lastPlayed: 'Última vez', never: 'Nunca',
+    playersNow: 'Jugadores ahora', metacritic: 'Metacritic', reviews: 'Reseñas Steam', last14: 'Tiempo jugado · 14 días',
+    developer: 'Desarrollador', publisher: 'Editor', release: 'Lanzamiento', genres: 'Géneros', source: 'Fuente',
+    current: 'Precio actual', lowest: 'Mínimo histórico', history: 'Historial de precio', stores: 'Precio por tienda', free: 'Gratis',
+    noPrice: 'Precios e historial disponibles para juegos de Steam.', onePoint: 'Un precio registrado. El historial crece cada vez que abres esta pestaña.',
+    table: 'Ver como tabla', date: 'Fecha', loading: 'Cargando…', offline: 'Datos en vivo no disponibles',
+    accent: 'Color de acento', apply: 'Aplicar', language: 'Idioma', version: 'Versión', build: 'Build',
+    untracked: 'Los inicios por URI se cuentan, pero no el tiempo jugado.', retail: 'PVP',
+    libraries: 'Bibliotecas', all: 'Todos los juegos', scanLibs: 'Buscar bibliotecas', platformLibs: 'Bibliotecas de plataformas', rescan: 'Buscar de nuevo',
+    scanning: 'Buscando juegos instalados…', noneFound: 'No se encontraron juegos instalados.', winOnly: 'No disponible en este sistema.', added: 'Añadido',
+    selectAll: 'Seleccionar todo', importN: 'Importar {0}', importing: '{0} importados. Obteniendo imágenes…', libNote: 'Cada plugin de biblioteca activo busca juegos instalados. Gestiónalos en Plugins, temas e idiomas.',
+    emulators: 'Emuladores', addEmulator: 'Añadir', emuName: 'Nombre', emuPath: 'Ejecutable del emulador', argsHint: '{rom} se sustituye por la ruta del acceso. Mantenlo entre comillas.',
+    remove: 'Quitar', runWith: 'Ejecutar con', direct: 'Directamente', emuMissing: 'su emulador fue eliminado',
+    compat: 'Compatibilidad', compatDefault: 'Por defecto para programas de Windows', native: 'Nativo', useDefault: 'Por defecto ({0})',
+    compatNote: 'Ejecuta programas de Windows con Wine o Proton. Usa umu-run si está instalado.',
+    searchPh: 'Buscar juegos', sortBy: 'Ordenar por', sortDefault: 'Orden de la biblioteca', sortName: 'Nombre', sortRecent: 'Jugados recientemente', sortPlayed: 'Más jugados',
+    addExe: 'Añadir programa', addExeLong: 'Añadir un programa manualmente', viewList: 'Lista', viewGrid: 'Cuadrícula', groupBy: 'Agrupar por',
+    groupNone: 'Sin agrupar', groupPlatform: 'Por plataforma', groupTag: 'Por colección', collections: 'Colecciones', tags: 'Colecciones',
+    tagsPh: 'Separadas por comas, p. ej. Favoritos, Cooperativo', noTag: 'Sin colección',
+    tabLibrary: 'Biblioteca', tabOwned: 'No instalados', tabExplore: 'Explorar', trendingSteam: 'Tendencia en Steam', details: 'Detalles',
+    searchStore: 'Buscar en las tiendas', searchOwned: 'Buscar en tus juegos', svcAll: 'Todas', sortTrending: 'Tendencias', sortPopular: 'Más jugados',
+    owned: 'Comprado', installed: 'Instalado', notOwned: 'No comprado', freeNow: 'Gratis ahora', peak: 'pico', status: 'Estado',
+    storeError: 'Datos de la tienda no disponibles', storeNone: 'Ningún juego coincide.', storeSearching: 'Buscando en las tiendas…',
+    ownedEmpty: 'No hay juegos sin instalar. lwnchr lee la biblioteca de Steam de este equipo y las bibliotecas de Epic y GOG de Heroic.',
+    storeSource: 'Las listas y la búsqueda vienen de tus proveedores de metadatos: {0}. Precios para {1}; cambia la región en Ajustes.',
+    noMeta: 'No hay ningún proveedor de metadatos activo, así que lwnchr no puede obtener imágenes, listas de tiendas ni precios.',
+    noServices: 'No hay ningún servicio de juegos activo, así que lwnchr no puede encontrar los juegos que posees.',
+    fixHint: 'Activa uno en Plugins o repite la configuración inicial.',
+    openPlugins: 'Abrir plugins',
+    dealCurrency: 'Las ofertas y el precio más bajo están en {0}: su proveedor no tiene precios para tu región.', playN: 'Jugar a {0}', emuArgs: 'Argumentos', maximize: 'Maximizar', region: 'Región de las tiendas', regionNote: 'Los precios y las listas de las tiendas siguen esta región.',
+    noLive: 'Ningún proveedor de metadatos da precios ni jugadores en directo. Activa uno en Plugins.', platPlaytime: 'En {0}',
+    profiles: 'Perfiles de Proton', addProfile: 'Nuevo perfil', newProfile: 'Perfil de Proton', duplicate: 'Duplicar', profilesGroup: 'Perfiles',
+    ppName: 'Nombre del perfil', ppTool: 'Se ejecuta con', ppOptions: 'Opciones', ppWrapper: 'Envoltorio', ppArgs: 'Argumentos del juego', ppPrefix: 'Prefijo', ppEnv: 'Variables',
+    ppPrefixPh: 'Vacío: uno por juego. Un nombre o ruta: compartido', noTools: 'No se encontró Wine ni Proton. Instala uno y reinicia lwnchr.',
+    ppHint: 'Elige un perfil como predeterminado arriba, o para un acceso directo en su campo Compatibilidad. Las variables son CLAVE=valor, una por línea.',
+    profileMissing: 'se eliminó su perfil de Proton',
+    ppHud: 'Mostrar FPS (DXVK HUD)', ppWayland: 'Wayland nativo', ppNvapi: 'NVIDIA DLSS (NVAPI)', ppWined3d: 'OpenGL (WineD3D)',
+    ppNoEsync: 'Desactivar esync', ppNoFsync: 'Desactivar fsync', ppLaa: 'Large address aware', ppLog: 'Registro de Proton en tu carpeta',
+    noMatch: 'Ningún juego coincide con «{0}».', openStore: 'Abrir en la tienda de {0}', saveFail: 'No se pudo guardar la biblioteca: {0}', minimize: 'Minimizar', fullscreen: 'Pantalla completa', exitFullscreen: 'Salir de pantalla completa',
+    achievements: 'Logros', trophies: 'Trofeos', achSync: 'Sincronizar', achSyncing: 'Sincronizando…', achSynced: 'Sincronizado desde {0} · {1}', achNotSynced: 'Sin sincronizar',
+    achNone: 'Aún no hay logros. Sincronízalos desde una plataforma o añade los tuyos.',
+    achNoSource: 'Ningún plugin encontró logros para este juego. Activa un plugin de logros en Plugins, temas e idiomas, o añádelos a mano.',
+    achFailed: 'Algunas fuentes fallaron: {0}', achView: 'Ver en línea', achProgress: '{0} de {1} desbloqueados',
+    achAdd: 'Añadir a mano', achName: 'Nombre', achDesc: 'Descripción (opcional)', achUnlocked: 'Desbloqueado', achUnlockedAt: 'Desbloqueado {0}', achLocked: 'Bloqueado',
+    achHidden: 'Secreto', achRarity: '{0}% de los jugadores', achToggle: 'Desbloqueado: {0}', achUndo: 'Volver al valor sincronizado',
+    manuallySet: 'Puesto a mano', achManualTip: 'Lo has marcado tú. Ninguna plataforma lo ha confirmado.',
+    achManualWarn: '{0} puestos a mano. Ninguna plataforma los verifica. Al sincronizar se mantienen hasta que la plataforma coincida.',
+    achSetWarn: '«{0}» ahora está puesto a mano. Ninguna plataforma lo verifica.',
+    achAddWarn: 'Los logros que añades tú se marcan como «Puesto a mano» y nunca se verifican.',
+    grades: { platinum: 'Platino', gold: 'Oro', silver: 'Plata', bronze: 'Bronce' },
+    gameLang: 'Idioma', langDefault: 'Predeterminado',
+    gameLangNote: 'Define el idioma de los programas que inicia lwnchr, incluidos Wine, Proton y emuladores, y el de los nombres de logros. Los enlaces de Steam y Epic usan el idioma configurado en esas apps.',
+    plat: { steam: 'Steam', epic: 'Epic', gog: 'GOG', xbox: 'Xbox', amazon: 'Amazon', heroic: 'Heroic', emulator: 'Emulador', link: 'Enlace', local: 'Local' },
+  },
+};
+
+const ICON = {
+  new: '<path d="M12 5v14M5 12h14"/>',
+  deleting: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
+  settings: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  play: '<path d="M7 4.5v15l12.5-7.5z" fill="currentColor" stroke="none"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  fetch: '<path d="M12 4v10M8 10l4 4 4-4M5 20h14"/>',
+  refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+  hide: '<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a14 14 0 0 1-3.3 4.4M6.3 6.3C4.2 7.7 2.7 9.8 2 12c1 2.5 5 7 10 7 1.7 0 3.3-.5 4.7-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+  tag: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+  list: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  grid: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+  external: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  minimize: '<path d="M6 12h12"/>',
+  maximize: '<rect x="5" y="5" width="14" height="14" rx="2"/>',
+  fullscreen: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  unfullscreen: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
+  gamepad: '<path d="M7 11h4M9 9v4M15.5 12h.01M18 10h.01"/><path d="M17 6H7a4 4 0 0 0-3.9 3.2l-1 5.3a2.5 2.5 0 0 0 4.3 2.1L8 15h8l1.6 1.6a2.5 2.5 0 0 0 4.3-2.1l-1-5.3A4 4 0 0 0 17 6z"/>',
+  store: '<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17h.01"/>',
+  about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>',
+  legal: '<path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/>',
+  github: '<path d="M9 19c-4 1.5-4-2-6-2.5M15 21v-3.5a3 3 0 0 0-.9-2.4c3-.3 6-1.4 6-6.6a5 5 0 0 0-1.4-3.6 4.7 4.7 0 0 0-.1-3.5s-1.1-.3-3.6 1.4a12.4 12.4 0 0 0-6.5 0C6 1.1 4.9 1.4 4.9 1.4a4.7 4.7 0 0 0-.1 3.5A5 5 0 0 0 3.4 8.5c0 5.2 3 6.3 6 6.6a3 3 0 0 0-.9 2.4V21"/>',
+  plugins: '<path d="M9 4a2 2 0 0 1 4 0v2h4v4h2a2 2 0 0 1 0 4h-2v5H5v-5h2a2 2 0 0 0 0-4H5V6h4z"/>',
+  palette: '<path d="M12 3a9 9 0 0 0 0 18c1 0 1.5-.7 1.5-1.5 0-1-.8-1.4-.8-2.3 0-.9.7-1.7 1.7-1.7H17a4 4 0 0 0 4-4c0-4.7-4-8.5-9-8.5z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7.5" r="1"/><circle cx="15" cy="8" r="1"/>',
+  trend: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+  trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3M12 13v4M8 20h8M10 17h4"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>',
+  warn: '<path d="M12 4l9 16H3zM12 10v4M12 17h.01"/>',
+  coffee: '<path d="M5 8h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2M11 3v2M14 3v2"/>',
+};
+const svg = k => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
+
+const S = { gen: 0, setSec: 'general', main: 'library', store: { owned: null, trending: null, popular: null, q: '', svc: 'all', sort: 'trending', search: null, sel: null }, query: '', full: false, games: [], settings: {}, sel: null, mode: 'view', tab: 'about', deleting: false, countdown: null, draft: null, live: {}, playtime: {}, info: {}, ach: { busy: new Set(), tried: new Set(), errors: {}, adding: false }, filter: 'all', scan: null, compat: { tools: [] } };
+
+// Starting points; users fix paths and cores in Settings → Emulators.
+const EMU_PRESETS = [
+  ['RetroArch', '-L "/path/to/core" "{rom}"'], ['Dolphin', '-b -e "{rom}"'], ['PCSX2', '-batch -- "{rom}"'],
+  ['DuckStation', '-batch "{rom}"'], ['PPSSPP', '"{rom}"'], ['RPCS3', '--no-gui "{rom}"'], ['Ryujinx', '"{rom}"'],
+  ['Cemu', '-g "{rom}"'], ['mGBA', '"{rom}"'], ['melonDS', '"{rom}"'], ['Custom', '"{rom}"'],
+];
+// Proton profile switches: [variable, value when on, label key].
+const PROTON_FLAGS = [
+  ['DXVK_HUD', 'fps', 'ppHud'], ['PROTON_ENABLE_WAYLAND', '1', 'ppWayland'], ['PROTON_ENABLE_NVAPI', '1', 'ppNvapi'],
+  ['PROTON_USE_WINED3D', '1', 'ppWined3d'], ['PROTON_NO_ESYNC', '1', 'ppNoEsync'], ['PROTON_NO_FSYNC', '1', 'ppNoFsync'],
+  ['PROTON_FORCE_LARGE_ADDRESS_AWARE', '1', 'ppLaa'], ['PROTON_LOG', '1', 'ppLog'],
+];
+// Languages a game can be set to; LW.localeEnv turns one into LANG for the program.
+const GAME_LANGS = Object.keys(LW.steamLangs);
+const langLabel = code => { try { return new Intl.DisplayNames([S.settings.lang, 'en'], { type: 'language' }).of(code); } catch { return code; } };
+const PLATS = ['steam', 'epic', 'gog', 'xbox', 'emulator', 'link', 'local'];
+// Platforms a plugin adds are labelled with the plugin's name.
+const platLabel = p => (STR[S.settings.lang] || STR.en).plat[p] || Ext.plugins.find(x => x.manifest?.platform === p)?.manifest.name || p;
+const emus = () => S.settings.emulators || [];
+const profiles = () => S.settings.protonProfiles || [];
+// A compatibility choice ('native', 'wine', 'proton:<dir>' or 'profile:<id>') as withCompat's input; null if the profile is gone.
+function compatFor(sel) {
+  if (!sel?.startsWith('profile:')) return { tool: sel };
+  const p = profiles().find(x => x.id === sel.slice(8));
+  if (!p) return null;
+  const flags = Object.fromEntries(PROTON_FLAGS.filter(([k]) => p.flags?.includes(k)).map(([k, v]) => [k, v]));
+  return { tool: p.tool, env: { ...flags, ...LW.parseEnv(p.env) }, wrapper: LW.splitArgs(p.wrapper), args: LW.splitArgs(p.args), prefix: (p.prefix || '').trim() };
+}
+// S.filter: 'all', a platform id, or 'tag:<collection>'.
+// Hidden games show only in the Hidden section.
+const inFilter = g => S.filter === 'hidden' ? !!g.hidden : !g.hidden && (S.filter === 'all' || (S.filter.startsWith('tag:') ? (g.tags || []).includes(S.filter.slice(4)) : (LW.platformOf(g) || 'local') === S.filter));
+const visible = () => LW.sortGames(S.games.filter(g => inFilter(g) && LW.matches(g, S.query)), S.settings.sort);
+const allTags = () => [...new Set(S.games.filter(g => !g.hidden).flatMap(g => g.tags || []))].sort((a, b) => a.localeCompare(b));
+const filterLabel = f => f === 'hidden' ? t('hiddenSec') : f.startsWith('tag:') ? f.slice(4) : platLabel(f);
+// Brand logo where Simple Icons has one, a neutral glyph otherwise.
+const GLYPH = { xbox: 'store', emulator: 'gamepad', link: 'link', local: 'monitor' };
+const platIcon = p => LOGO[p] ? `<svg class="i logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${LOGO[p]}"/></svg>` : GLYPH[p] ? svg(GLYPH[p]) : '';
+const LINUX = () => S.info.platform === 'linux';
+const compatLabel = id => !id || id === 'native' ? t('native')
+  : id.startsWith('profile:') ? profiles().find(p => p.id === id.slice(8))?.name || t('newProfile')
+  : S.compat.tools.find(x => x.id === id)?.label || id.split('/').pop();
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const t = (k, ...a) => (STR[S.settings.lang]?.[k] ?? STR.en[k]).replace(/\{(\d)\}/g, (_, i) => a[i]);
+// Local artwork goes through Tauri's asset protocol.
+const src = p => !p ? '' : /^(https?|data|asset):/i.test(p) ? p : api.fileSrc(p.replace(/^file:\/\//i, ''));
+const game = id => S.games.find(g => g.id === id);
+const cur = () => game(S.sel);
+// persist() rejects when the write fails; save() is for background saves and shows the error instead.
+const persist = () => api.save({ games: S.games, settings: S.settings });
+const save = () => persist().catch(e => flash(esc(t('saveFail', e?.message || e)), true));
+let saveTimer;
+const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 400); };
+// Closing the window (the title bar button or the system) writes a save that is still waiting first.
+// Before the library has loaded, S holds empty defaults, so there is nothing to write.
+api.onClose(() => { clearTimeout(saveTimer); return S.ready ? save() : null; });
+const money = (cents, currency = 'USD') => cents === 0 ? t('free')
+  : new Intl.NumberFormat(S.settings.lang, { style: 'currency', currency }).format(cents / 100);
+const num = n => n == null ? '—' : new Intl.NumberFormat(S.settings.lang, { notation: n > 99999 ? 'compact' : 'standard' }).format(n);
+const regionName = r => { try { return new Intl.DisplayNames([S.settings.lang || 'en'], { type: 'region' }).of(r.toUpperCase()); } catch { return r.toUpperCase(); } };
+const day = ms => !ms ? '' : new Date(ms).toLocaleDateString(S.settings.lang, { month: 'short', day: 'numeric' });
+const UNITS = [['year', 525600], ['month', 43200], ['day', 1440], ['hour', 60], ['minute', 1]];
+function ago(ms) {
+  if (!ms) return t('never');
+  const m = (ms - Date.now()) / 6e4;
+  const [unit, size] = UNITS.find(([, n]) => Math.abs(m) >= n) || UNITS[4];
+  return new Intl.RelativeTimeFormat(S.settings.lang, { numeric: 'auto' }).format(Math.round(m / size), unit);
+}
+
+// Wikipedia art is usually a logo: fit it instead of cropping.
+const fit = g => g.meta?.source === 'Wikipedia' && g.image === g.hero ? 'fit' : '';
+
+function chip(g) {
+  if (g.showIcon && g.icon) return `<span class="chip img"><img src="${esc(src(g.icon))}" alt=""></span>`;
+  const p = LW.platformOf(g);
+  const label = p === 'emulator' ? emus().find(m => m.id === g.emulator)?.name || platLabel(p) : platLabel(p);
+  return p ? `<span class="chip">${platIcon(p)}${esc(label)}</span>` : '';
+}
+
+/* ---------- toolbar ---------- */
+let statusTimer;
+function flash(html, err) {
+  clearTimeout(statusTimer);
+  const el = $('#status');
+  el.innerHTML = html; el.classList.toggle('err', !!err);
+  statusTimer = setTimeout(() => { el.textContent = ''; el.classList.remove('err'); }, 4000);
+}
+function renderBar() {
+  document.querySelectorAll('.bar [data-act]').forEach(b => {
+    const a = b.dataset.act;
+    b.innerHTML = svg(a === 'fullscreen' && S.full ? 'unfullscreen' : a);
+    if (a === 'fullscreen') b.dataset.i18nTitle = S.full ? 'exitFullscreen' : 'fullscreen';
+    b.title = b.ariaLabel = t(b.dataset.i18nTitle);
+    b.classList.toggle('on', ['settings', 'help', 'about', 'plugins'].includes(a) ? S.mode === a : a === 'new' && S.mode === 'edit' && S.draft?.isNew);
+    b.classList.toggle('danger', a === 'deleting' && S.deleting);
+  });
+  const c = S.countdown;
+  if (c) {
+    clearTimeout(statusTimer);
+    $('#status').classList.remove('err');
+    $('#status').innerHTML = t('launching', `<b>${esc(game(c.id)?.name)}</b>`, `<span class="count">${c.n}</span>`) + `<kbd>${t('escCancel')}</kbd>`;
+  }
+}
+
+/* ---------- list ---------- */
+function rowHtml(g, draft) {
+  const s = g.stats || {};
+  const sub = draft ? '' : [s.playMs ? LW.fmtDuration(s.playMs) : '', s.last ? ago(s.last) : ''].filter(Boolean).join(' · ');
+  const art = g.showImage !== false && g.image ? `<img class="art ${fit(g)}" src="${esc(src(g.image))}" alt="">` : '<div class="art ph"></div>';
+  return `<div class="row ${S.sel === g.id ? 'sel' : ''} ${S.countdown?.id === g.id ? 'launching' : ''}" data-id="${esc(g.id)}" role="option" aria-selected="${S.sel === g.id}">
+    ${art}
+    <button class="play" data-act="play" aria-label="${esc(t('playN', g.name))}">${svg('play')}</button>
+    <div class="txt"><div class="name">${esc(g.name || t('newShortcut'))}</div>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}</div>
+    ${chip(g)}${draft ? '' : rowBtn()}
+  </div>`;
+}
+const rowBtn = () => S.deleting
+  ? `<button class="icon-btn danger" data-act="remove" title="${esc(t('del'))}" aria-label="${esc(t('del'))}">${svg('deleting')}</button>`
+  : `<button class="icon-btn" data-act="edit" title="${esc(t('edit'))}" aria-label="${esc(t('edit'))}">${svg('edit')}</button>`;
+function tileHtml(g) {
+  const art = g.showImage !== false && g.image ? `<img class="${fit(g)}" src="${esc(src(g.image))}" alt="">` : `<div class="ph">${esc((g.name || '?').slice(0, 1).toUpperCase())}</div>`;
+  return `<div class="tile-c ${S.sel === g.id ? 'sel' : ''} ${S.countdown?.id === g.id ? 'launching' : ''}" data-id="${esc(g.id)}" role="option" aria-selected="${S.sel === g.id}">
+    <div class="cover">${art}<button class="play" data-act="play" aria-label="${esc(t('playN', g.name))}">${svg('play')}</button>${rowBtn()}</div>
+    <div class="tc-meta"><div class="name">${esc(g.name)}</div>${chip(g)}</div>
+  </div>`;
+}
+function renderList() {
+  const d = S.mode === 'edit' && S.draft?.isNew ? rowHtml(S.draft, true) : '';
+  renderSide();
+  const v = visible(), grid = S.settings.view === 'grid', by = S.settings.group;
+  const head = ({ key, games }) => key === null ? '' : `<div class="group-h">${key === '' ? esc(t('noTag'))
+    : by === 'platform' ? platIcon(key) + esc(platLabel(key)) : svg('tag') + esc(key)}<span class="n">${games.length}</span></div>`;
+  const body = v.length ? LW.groupGames(v, by).map(gr =>
+    head(gr) + `<div class="items ${grid ? 'grid' : 'rows'}">${gr.games.map(g => grid ? tileHtml(g) : rowHtml(g)).join('')}</div>`).join('') : '';
+  $('#list').innerHTML = d + body ||
+    `<div class="empty">${S.games.length ? esc(t('noMatch', S.query.trim() || filterLabel(S.filter))) : t('empty', '<kbd>N</kbd>')}</div>`;
+  $('#group').ariaLabel = t('groupBy');
+  $('#group').innerHTML = [['none', 'groupNone'], ['platform', 'groupPlatform'], ['tag', 'groupTag']].map(([k, l]) =>
+    `<option value="${k}" ${(by || 'none') === k ? 'selected' : ''}>${t(l)}</option>`).join('');
+  document.querySelectorAll('[data-act=view]').forEach(b => {
+    const on = (b.dataset.view === 'grid') === grid;
+    b.innerHTML = svg(b.dataset.view); b.classList.toggle('on', on); b.ariaPressed = on;
+    b.title = b.ariaLabel = t(b.dataset.view === 'grid' ? 'viewGrid' : 'viewList');
+  });
+  $('#q').placeholder = t('searchPh');
+  $('#q').ariaLabel = t('searchPh');
+  $('#sort').ariaLabel = t('sortBy');
+  $('#sort').innerHTML = ['default', 'name', 'recent', 'played'].map(k =>
+    `<option value="${k}" ${(S.settings.sort || 'default') === k ? 'selected' : ''}>${t('sort' + k[0].toUpperCase() + k.slice(1))}</option>`).join('');
+}
+
+/* ---------- charts (hand-rolled SVG, single series, accent color) ---------- */
+function lineChart(pts, fmtV) {
+  const W = 400, H = 130, P = { l: 2, r: 2, t: 16, b: 20 };
+  const now = Date.now();
+  const x0 = pts[0].t, x1 = Math.max(now, pts[pts.length - 1].t + 1);
+  const yMax = Math.max(...pts.map(p => p.v)) * 1.2 || 1;
+  const X = v => P.l + (v - x0) / (x1 - x0) * (W - P.l - P.r);
+  const Y = v => H - P.b - v / yMax * (H - P.t - P.b);
+  // Prices hold until they change, so draw steps, extended to today.
+  let d = `M${X(pts[0].t)},${Y(pts[0].v)}`;
+  for (const p of pts.slice(1)) d += `H${X(p.t)}V${Y(p.v)}`;
+  d += `H${X(x1)}`;
+  const hits = pts.map((p, i) => {
+    const a = i ? (X(pts[i - 1].t) + X(p.t)) / 2 : 0;
+    const b = i < pts.length - 1 ? (X(p.t) + X(pts[i + 1].t)) / 2 : W;
+    return `<rect class="hit" x="${a}" y="0" width="${b - a}" height="${H}" data-tip="${esc(`${day(p.t)} · ${fmtV(p.v)}`)}" data-x="${X(p.t)}" data-y="${Y(p.v)}"/>`;
+  }).join('');
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('history'))}">
+    <line class="grid" x1="0" x2="${W}" y1="${Y(yMax / 1.2)}" y2="${Y(yMax / 1.2)}"/>
+    <line class="grid" x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}"/>
+    <text x="0" y="${Y(yMax / 1.2) - 4}">${esc(fmtV(yMax / 1.2))}</text>
+    <text x="0" y="${H - 4}">${esc(day(x0))}</text><text x="${W}" y="${H - 4}" text-anchor="end">${esc(day(x1))}</text>
+    <path class="ln" d="${d}"/>
+    <line class="xh" y1="${P.t}" y2="${H - P.b}"/><circle class="xd" r="4"/>
+    ${hits}
+  </svg>`;
+}
+function barChart(vals, fmtV) {
+  const W = 400, H = 110, B = 18, gap = 2, bw = (W - gap * (vals.length - 1)) / vals.length;
+  const max = Math.max(...vals.map(v => v.v)) || 1;
+  const bars = vals.map((v, i) => {
+    const x = i * (bw + gap), h = v.v / max * (H - B - 14), y = H - B - h, r = Math.min(4, h, bw / 2);
+    const tip = esc(`${day(v.t)} · ${fmtV(v.v)}`);
+    const shape = h ? `<path class="bar" d="M${x},${H - B}V${y + r}Q${x},${y} ${x + r},${y}H${x + bw - r}Q${x + bw},${y} ${x + bw},${y + r}V${H - B}Z" data-tip="${tip}"/>` : '';
+    return `<rect class="hit" x="${x}" y="0" width="${bw}" height="${H}" data-tip="${tip}"/>${shape}`;
+  }).join('');
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('last14'))}">
+    <line class="grid" x1="0" x2="${W}" y1="${H - B}" y2="${H - B}"/>
+    ${bars}
+    <text x="0" y="${H - 4}">${esc(day(vals[0].t))}</text><text x="${W}" y="${H - 4}" text-anchor="end">${esc(day(vals[vals.length - 1].t))}</text>
+  </svg>`;
+}
+const table = (rows, head) => `<details><summary>${t('table')}</summary><table><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></details>`;
+const tile = (l, v) => `<div class="tile"><div class="l">${esc(l)}</div><div class="v">${v}</div></div>`;
+
+/* ---------- panel ---------- */
+function tabAbout(g) {
+  const m = g.meta || {};
+  const rows = [['developer', m.developer], ['publisher', m.publisher], ['release', m.release], ['genres', m.genres], ['source', m.source]].filter(r => r[1]);
+  const desc = g.showDesc !== false && g.description ? `<p class="desc">${esc(g.description)}</p>` : `<p class="desc muted">${t('noDesc')}</p>`;
+  // Wikipedia text is CC BY-SA: keep the source linked.
+  const val = (k, v) => k === 'source' && m.url ? `<a href="${esc(m.url)}">${esc(v)}</a>${v === 'Wikipedia' ? ' · CC BY-SA 4.0' : ''}` : esc(v);
+  if (g.tags?.length) rows.push(['tags', g.tags.join(', ')]);
+  return desc + (rows.length ? `<dl class="kv">${rows.map(([k, v]) => `<dt>${t(k)}</dt><dd>${val(k, v)}</dd>`).join('')}</dl>` : '');
+}
+function tabStats(g) {
+  const s = g.stats || {}, m = g.meta || {}, live = S.live[g.id];
+  const players = g.steamAppId ? (live ? num(live.players) : `<small>${t('loading')}</small>`) : null;
+  const days = LW.dailyTotals(g.sessions, 14).map(d => ({ t: d.day, v: d.ms }));
+  const pt = S.playtime[g.id];
+  return `<div class="tiles">
+      ${tile(t('playtime'), esc(LW.fmtDuration(s.playMs)))}
+      ${pt?.minutes ? tile(`${t('playtime')} · ${t('platPlaytime', pt.source)}`, esc(LW.fmtDuration(pt.minutes * 6e4))) : ''}
+      ${tile(t('launches'), esc(num(s.launches || 0)))}
+      ${tile(t('lastPlayed'), `<small>${esc(ago(s.last))}</small>`)}
+      ${players != null ? tile(t('playersNow'), players) : ''}
+      ${m.metacritic != null ? tile(t('metacritic'), esc(m.metacritic)) : ''}
+      ${m.reviews != null ? tile(t('reviews'), esc(num(m.reviews))) : ''}
+    </div>
+    <h3>${t('last14')}</h3>
+    ${barChart(days, LW.fmtDuration)}
+    ${table(days.filter(d => d.v).map(d => [day(d.t), LW.fmtDuration(d.v)]), [t('date'), t('playtime')])}
+    ${LW.isUri(g.path) ? `<p class="note">${t('untracked')}</p>` : ''}`;
+}
+function tabPrice(g) {
+  if (!g.steamAppId) return `<p class="desc muted">${t('noPrice')}</p>`;
+  const live = S.live[g.id];
+  // Only prices in one currency are charted together: the region's, else the latest one's.
+  const all = g.prices || [], cur = LW.STORE_REGIONS[S.settings.region] || 'USD', same = c => p => (p.currency || 'USD') === c;
+  const prices = all.some(same(cur)) ? all.filter(same(cur)) : all.filter(same(all.at(-1)?.currency || 'USD'));
+  const last = prices[prices.length - 1];
+  const fmt = v => money(Math.round(v), last?.currency);
+  const lowest = live?.lowest ? `${esc(money(live.lowest.cents, live.lowest.currency))} <small>${esc(day(live.lowest.t))}</small>` : live ? '—' : `<small>${t('loading')}</small>`;
+  let html = `<div class="tiles">${tile(t('current'), last ? esc(money(last.cents, last.currency)) : live ? '—' : `<small>${t('loading')}</small>`)}${tile(t('lowest'), lowest)}</div>`;
+  const paid = prices.some(p => p.cents);
+  if (paid && prices.length > 1) {
+    html += `<h3>${t('history')}</h3>${lineChart(prices.map(p => ({ t: p.t, v: p.cents })), fmt)}` +
+      table(prices.map(p => [day(p.t), money(p.cents, p.currency)]).reverse(), [t('date'), t('price')]);
+  } else if (paid) html += `<h3>${t('history')}</h3><p class="note">${t('onePoint')}</p>`;
+  const deals = (live?.deals || []).slice().sort((a, b) => a.cents - b.cents).slice(0, 8);
+  if (deals.length) {
+    const max = Math.max(...deals.map(d => d.cents)) || 1;
+    html += `<h3>${t('stores')}</h3><div class="hbars">${deals.map(d =>
+      `<div class="hbar" data-tip="${esc(`${d.store}: ${money(d.cents, d.currency)} · ${t('retail')} ${money(d.retail, d.currency)}${d.savings ? ` · −${d.savings}%` : ''}`)}">
+        <span class="hl">${esc(d.store)}</span><span class="track"><span class="fill" style="width:${d.cents / max * 100}%"></span></span><span class="hv">${esc(money(d.cents, d.currency))}</span>
+      </div>`).join('')}</div>`;
+  }
+  // Deals from a provider without prices for this region (CheapShark: US dollars only) say so.
+  const other = [live?.lowest?.currency, ...deals.map(d => d.currency)].find(c => c && c !== (LW.STORE_REGIONS[S.settings.region] || 'USD'));
+  if (other) html += `<p class="note">${esc(t('dealCurrency', other))}</p>`;
+  if (live?.error) html += `<p class="note">${t('offline')}</p>`;
+  if (!Ext.hasProvider('live')) html += `<p class="note ext-warn">${esc(t('noLive'))}</p>`;
+  return html;
+}
+
+/* ---------- achievements ---------- */
+const achList = g => g.achievements?.list || [];
+const achSource = g => { const id = g.achievements?.source; return id && (Ext.plugins.find(p => p.id === id)?.manifest?.name || id); };
+
+async function syncAchievements(g) {
+  if (S.ach.busy.has(g.id)) return;
+  S.ach.busy.add(g.id); S.ach.tried.add(g.id);
+  if (S.sel === g.id) renderPanel();
+  const r = await Ext.achievements(g).catch(e => ({ errors: [String(e?.message || e)] }));
+  S.ach.busy.delete(g.id);
+  S.ach.errors[g.id] = r.list ? (r.errors.length ? r.errors : null) : r.errors.length ? r.errors : ['none'];
+  if (r.list) {
+    g.achievements = { source: r.source, kind: r.kind, url: r.url, synced: Date.now(), list: LW.mergeAchievements(achList(g), r.list) };
+    save();
+  }
+  if (S.sel === g.id && S.mode === 'view') renderPanel();
+}
+
+// A manual change is labelled until it matches what the platform last said again.
+function toggleAchievement(g, id, on) {
+  const a = achList(g).find(x => x.id === id);
+  if (!a) return;
+  a.manual = !!a.added || a.synced === undefined || on !== a.synced;
+  Object.assign(a, { unlocked: on, unlockedAt: !a.manual ? a.syncedAt : on ? Date.now() : undefined });
+  if (a.manual) flash(esc(t('achSetWarn', a.name)), true);
+  save(); renderPanel();
+}
+
+function achItem(a) {
+  const secret = a.hidden && !a.unlocked;
+  const when = a.unlocked ? (a.unlockedAt ? t('achUnlockedAt', new Date(a.unlockedAt).toLocaleDateString(S.settings.lang, { dateStyle: 'medium' })) : t('achUnlocked')) : t('achLocked');
+  const grade = a.grade ? `<span class="grade ${a.grade}">${esc({ ...STR.en.grades, ...STR[S.settings.lang]?.grades }[a.grade])}</span>` : '';
+  return `<div class="ach ${a.unlocked ? 'on' : ''} ${secret ? 'secret' : ''}">
+    <span class="ach-icon">${a.icon ? `<img src="${esc(src(a.icon))}" alt="" loading="lazy">` : svg('trophy')}</span>
+    <div class="ach-t">
+      <div class="ach-n"><span>${esc(a.name)}</span>${grade}${a.manual ? `<span class="tag warn" title="${esc(t('achManualTip'))}">${svg('warn')}${esc(t('manuallySet'))}</span>` : ''}</div>
+      ${secret ? `<div class="ach-d muted">${esc(t('achHidden'))}</div>` : ''}
+      ${a.description ? `<div class="ach-d ${secret ? 'blur' : ''}">${esc(a.description)}</div>` : ''}
+      <div class="ach-m">${esc(when)}${a.percent != null ? ` · ${esc(t('achRarity', a.percent.toFixed(1)))}` : ''}</div>
+    </div>
+    ${a.manual ? `<button class="icon-btn" data-act="ach-undo" data-ach="${esc(a.id)}" title="${esc(a.added ? t('remove') : t('achUndo'))}" aria-label="${esc(a.added ? t('remove') : t('achUndo'))}">${svg(a.added ? 'deleting' : 'refresh')}</button>` : ''}
+    <input type="checkbox" class="switch" data-ach-toggle="${esc(a.id)}" ${a.unlocked ? 'checked' : ''} aria-label="${esc(t('achToggle', a.name))}">
+  </div>`;
+}
+
+function tabAchievements(g) {
+  if (!S.ach.tried.has(g.id)) setTimeout(() => syncAchievements(g));
+  const list = achList(g), busy = S.ach.busy.has(g.id), errs = S.ach.errors[g.id];
+  const done = list.filter(a => a.unlocked).length, manual = list.filter(a => a.manual).length, pct = list.length ? Math.round(done / list.length * 100) : 0;
+  const status = busy ? t('achSyncing') : g.achievements?.synced ? t('achSynced', achSource(g), ago(g.achievements.synced)) : t('achNotSynced');
+  const sorted = [...list].sort((a, b) => (b.unlocked - a.unlocked) || ((b.unlockedAt || 0) - (a.unlockedAt || 0)));
+  const add = S.ach.adding ? `<div class="ach-add form">
+      <label for="ach-name">${t('achName')}</label><input class="input" id="ach-name">
+      <label for="ach-desc">${t('achDesc')}</label><input class="input" id="ach-desc">
+      <label for="ach-on">${t('achUnlocked')}</label><input type="checkbox" class="switch" id="ach-on" checked>
+      <p class="note warn full">${svg('warn')}${esc(t('achAddWarn'))}</p>
+      <div class="actions full"><button class="btn" data-act="ach-add-cancel">${t('cancel')}</button><button class="btn primary" data-act="ach-add-save">${t('save')}</button></div>
+    </div>` : '';
+  return `<div class="ach-head">
+      <div class="ach-sum">${list.length ? `<span><b>${done}</b> / ${list.length} <span class="muted">· ${pct}%</span></span>` : ''}<span class="note">${esc(status)}</span></div>
+      <div class="ach-acts">${g.achievements?.url ? `<a class="icon-btn" href="${esc(g.achievements.url)}" title="${esc(t('achView'))}" aria-label="${esc(t('achView'))}">${svg('external')}</a>` : ''}
+      <button class="btn sm" data-act="ach-sync" ${busy ? 'disabled' : ''}>${svg('refresh')}${t('achSync')}</button>
+      <button class="btn sm" data-act="ach-add">${svg('new')}${t('achAdd')}</button></div>
+    </div>
+    ${list.length ? `<div class="ach-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(t('achProgress', done, list.length))}"><span style="width:${pct}%"></span></div>` : ''}
+    ${manual ? `<p class="note warn">${svg('warn')}${esc(t('achManualWarn', manual))}</p>` : ''}
+    ${errs && !busy ? `<p class="note">${esc(errs[0] === 'none' ? t('achNoSource') : t('achFailed', errs.join(' · ')))}</p>` : ''}
+    ${add}
+    ${list.length ? `<div class="ach-list">${sorted.map(achItem).join('')}</div>` : busy || add ? '' : `<p class="desc muted">${t('achNone')}</p>`}`;
+}
+
+function viewHtml(g) {
+  const hero = g.showImage !== false && (g.hero || g.image)
+    ? `<img class="${fit(g)}" src="${esc(src(g.hero || g.image))}" data-fallback="${esc(src(g.image))}" alt="">`
+    : `<div class="ph">${esc((g.name || '?').slice(0, 1).toUpperCase())}</div>`;
+  const body = { about: tabAbout, stats: tabStats, price: tabPrice, achievements: tabAchievements }[S.tab](g);
+  return `<div class="hero">${hero}${chip(g)}</div>
+    <div class="card">
+      <div class="card-head"><h2>${esc(g.name)}</h2>
+        ${LW.storeUrl(g) ? `<a class="icon-btn" href="${esc(LW.storeUrl(g))}" title="${esc(t('openStore', platLabel(LW.storeUrl(g).includes('steampowered') ? 'steam' : LW.platformOf(g))))}" aria-label="${esc(t('openStore', platLabel(LW.platformOf(g))))}">${svg('external')}</a>` : ''}
+        <button class="icon-btn" data-act="hide-game" aria-pressed="${!!g.hidden}" title="${esc(t(g.hidden ? 'unhide' : 'hide'))}" aria-label="${esc(t(g.hidden ? 'unhide' : 'hide'))}">${svg('hide')}</button>
+        <button class="icon-btn" data-act="edit" title="${esc(t('edit'))}" aria-label="${esc(t('edit'))}">${svg('edit')}</button></div>
+      <div class="tabs" role="tablist">${['about', 'stats', 'price', 'achievements'].map(k =>
+        `<button class="tab ${S.tab === k ? 'on' : ''}" role="tab" aria-selected="${S.tab === k}" data-act="tab" data-tab="${k}">${t(k === 'achievements' && g.achievements?.kind === 'trophies' ? 'trophies' : k)}</button>`).join('')}</div>
+      <div role="tabpanel">${body}</div>
+    </div>`;
+}
+
+function editHtml(d) {
+  const sw = (n, on) => `<input type="checkbox" class="switch" name="${n}" ${on !== false ? 'checked' : ''}>`;
+  return `<div class="card">
+    <div class="card-head"><h2>${esc(d.isNew ? t('newShortcut') : d.name)}</h2></div>
+    <form class="form" id="form" autocomplete="off">
+      <label for="f-name">${t('name')}</label><input class="input" id="f-name" name="name" value="${esc(d.name)}">
+      <label for="f-path">${t('path')}</label>
+      <div class="field"><input class="input" id="f-path" name="path" value="${esc(d.path)}" placeholder="steam://rungameid/730">
+        <button type="button" class="btn" data-act="browse" data-for="path">${svg('folder')}</button></div>
+      <label for="f-tags">${t('tags')}</label>
+      <input class="input" id="f-tags" name="tags" value="${esc((d.tags || []).join(', '))}" placeholder="${esc(t('tagsPh'))}" list="tag-list">
+      <datalist id="tag-list">${allTags().map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+      <label for="f-emu">${t('runWith')}</label>
+      <select class="input" id="f-emu" name="emulator"><option value="">${t('direct')}</option>${emus().map(m =>
+        `<option value="${esc(m.id)}" ${d.emulator === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>
+      ${LINUX() ? `<label for="f-compat">${t('compat')}</label>
+      <select class="input" id="f-compat" name="compat"><option value="">${esc(t('useDefault', compatLabel(S.settings.compatDefault)))}</option>${compatOptions(d.compat)}</select>` : ''}
+      <label for="f-lang">${t('gameLang')}</label>
+      <div><select class="input" id="f-lang" name="lang"><option value="">${t('langDefault')}</option>${GAME_LANGS.map(c =>
+        `<option value="${c}" ${d.lang === c ? 'selected' : ''}>${esc(langLabel(c))}</option>`).join('')}</select>
+        <div class="note">${t('gameLangNote')}</div></div>
+      <hr>
+      <label>${t('artwork')}</label>${sw('showImage', d.showImage)}
+      <label for="f-image">${t('artPath')}</label>
+      <div class="field"><input class="input" id="f-image" name="image" value="${esc(d.image)}" placeholder="https://… or /path/to/image.jpg">
+        <button type="button" class="btn" data-act="browse" data-for="image" data-kind="image">${svg('folder')}</button>
+        <button type="button" class="btn" data-act="fetch">${svg('fetch')}${t('fetch')}</button></div>
+      <span></span><div>${d.image ? `<img class="preview" id="p-image" src="${esc(src(d.image))}" alt="">` : '<img class="preview" id="p-image" alt="" hidden>'}<div class="note" id="fetch-note"></div></div>
+      <hr>
+      <label>${t('icon')}</label>${sw('showIcon', d.showIcon)}
+      <label for="f-icon">${t('iconPath')}</label>
+      <div class="field"><input class="input" id="f-icon" name="icon" value="${esc(d.icon)}">
+        <button type="button" class="btn" data-act="browse" data-for="icon" data-kind="image">${svg('folder')}</button>
+        <img class="preview sm" id="p-icon" src="${esc(src(d.icon))}" alt="" ${d.icon ? '' : 'hidden'}></div>
+      <hr>
+      <label>${t('description')}</label>${sw('showDesc', d.showDesc)}
+      <textarea class="input full" name="description" aria-label="${esc(t('description'))}">${esc(d.description)}</textarea>
+    </form>
+    <div class="actions"><button class="btn" data-act="cancel">${t('cancel')}</button><button class="btn primary" data-act="save">${t('save')}</button></div>
+  </div>`;
+}
+
+// The Settings page fills the window. Sections: [id, label, icon]. Plugins, languages, gallery and data come from extensions.js.
+const SET_SECS = () => [['general', 'setGeneral', 'settings'], ['appearance', 'setLook', 'palette'], ...(LINUX() ? [['compat', 'compat', 'monitor']] : []),
+  ['emulators', 'emulators', 'gamepad'], ['plugins', 'x:plugins', 'plugins'], ['langs', 'x:langs', 'globe'], ['gallery', 'x:gallery', 'github'], ['data', 'setData', 'folder']];
+const secLabel = l => l.startsWith('x:') ? xt(l.slice(2)) : t(l);
+
+function settingsSection(sec) {
+  // The color picker needs #rrggbb; a theme may use any CSS color, so fall back to the default accent.
+  const live = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+  const a = S.settings.accent || (/^#[\da-f]{6}$/i.test(live) ? live : '#5e6ad2');
+  const rgb = [1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16));
+  const form = html => `<div class="form">${html}</div>`;
+  switch (sec) {
+    case 'general': return form(`
+      <label for="s-lang">${t('language')}</label>
+      <div class="field"><select class="input" id="s-lang">${languages().map(l =>
+        `<option value="${esc(l.id)}" ${l.id === S.settings.lang ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></div>
+      <label for="s-region">${t('region')}</label>
+      <div><select class="input" id="s-region">${Object.keys(LW.STORE_REGIONS).map(r => [r, regionName(r)]).sort((a, b) => a[1].localeCompare(b[1])).map(([r, n]) =>
+        `<option value="${r}" ${r === (S.settings.region || 'us') ? 'selected' : ''}>${esc(n)} · ${LW.STORE_REGIONS[r]}</option>`).join('')}</select>
+        <div class="note">${t('regionNote')}</div></div>
+      <hr>
+      <span></span><div class="field"><button class="btn" data-act="page" data-page="setup">${esc(pt('runSetup'))}</button></div>`) + `
+    <div class="foot"><a href="#" data-page="about">${esc(pt('about'))}</a><a href="#" data-page="help">${esc(pt('help'))}</a><a href="#" data-page="legal">${esc(pt('legal'))}</a><a href="#" data-page="changelog">${esc(pt('changelog'))}</a><a href="#" data-page="bug">${esc(pt('bug'))}</a><a href="${DEV.coffee}">${esc(pt('coffee'))}</a></div>
+    <div class="foot tight"><span>${t('version')} <b>v${esc(S.info.version)}</b></span><span>${t('build')} <b>${esc(S.info.arch)}</b></span></div>`;
+    case 'appearance': return form(`
+      <label>${t('accent')}</label>
+      <div class="field"><input type="color" id="s-color" value="${esc(a)}" aria-label="${esc(t('accent'))}">
+        <input class="input hex" id="s-hex" value="${esc(a)}" maxlength="7" aria-label="HEX">
+        <button class="btn primary" data-act="apply">${t('apply')}</button></div>
+      <label>RGB</label>
+      <div class="field">${rgb.map((v, i) => `<input class="input num" type="number" min="0" max="255" data-rgb="${i}" value="${v}" aria-label="${'RGB'[i]}">`).join('')}</div>
+      <hr>
+      <label for="s-theme">${t('theme')}</label>
+      <div class="field"><select class="input" id="s-theme">${Ext.themes.map(x => `<option value="${esc(x.id)}" ${x.id === currentTheme().id ? 'selected' : ''}>${esc(x.theme.name)}</option>`).join('')}</select></div>`) + `<h3>${esc(xt('themes'))}</h3>${Ext.section('themes')}`;
+    case 'compat': return form(`
+      <label for="s-compat">${t('compat')}</label>
+      <div><select class="input" id="s-compat" aria-label="${esc(t('compatDefault'))}">${compatOptions(S.settings.compatDefault || 'native')}</select>
+        <div class="note">${t('compatDefault')}. ${t('compatNote')}</div></div>
+      <hr>
+      <label class="full">${t('profiles')}</label>
+      <div class="emu-list full">${profiles().map(profileHtml).join('')}
+        <div class="field"><button class="btn" data-act="pp-add">${svg('new')}${t('addProfile')}</button></div>
+        <div class="note">${esc(S.compat.tools.length ? t('ppHint') : t('noTools'))}</div>
+      </div>`);
+    case 'emulators': return form(`
+      <label>${t('emulators')}</label>
+      <div class="emu-list">${emus().map((m, i) => `<div class="emu" data-i="${i}">
+          <div class="field"><input class="input" data-emu="name" value="${esc(m.name)}" placeholder="${esc(t('emuName'))}" aria-label="${esc(t('emuName'))}">
+            <button class="btn" data-act="emu-remove" title="${esc(t('remove'))}" aria-label="${esc(t('remove'))}">${svg('deleting')}</button></div>
+          <div class="field"><input class="input" data-emu="path" value="${esc(m.path)}" placeholder="${esc(t('emuPath'))}" aria-label="${esc(t('emuPath'))}">
+            <button class="btn" data-act="emu-browse" aria-label="${esc(t('browse'))}">${svg('folder')}</button></div>
+          <input class="input mono" data-emu="args" value="${esc(m.args)}" aria-label="${esc(t('emuArgs'))}">
+        </div>`).join('')}
+        <div class="field"><select class="input" id="emu-preset" aria-label="${esc(t('emulators'))}">${EMU_PRESETS.map(([n], i) => `<option value="${i}">${n}</option>`).join('')}</select>
+          <button class="btn" data-act="emu-add">${svg('new')}${t('addEmulator')}</button></div>
+        <div class="note">${esc(t('argsHint'))}</div>
+      </div>`);
+    default: return Ext.section(sec);
+  }
+}
+
+function renderSettings() {
+  const secs = SET_SECS();
+  if (!secs.some(([k]) => k === S.setSec)) S.setSec = 'general';
+  const [, label] = secs.find(([k]) => k === S.setSec);
+  $('#set-nav').innerHTML = `<button class="side-item" data-act="settings-close">${svg('close')}<span>${esc(t('backToLib'))}</span></button>
+    <div class="side-h">${esc(t('settings'))}</div>
+    ${secs.map(([k, l, icon]) => `<button class="side-item ${S.setSec === k ? 'on' : ''}" data-act="set-sec" data-sec="${k}" ${S.setSec === k ? 'aria-current="page"' : ''}>${svg(icon)}<span>${esc(secLabel(l))}</span></button>`).join('')}`;
+  $('#set-body').innerHTML = Ext.ui.edit ? Ext.section() : `<div class="card page">${pageHead(secLabel(label))}${settingsSection(S.setSec)}</div>`;
+}
+
+function renderPanel() {
+  const g = cur(), settings = S.mode === 'settings';
+  $('main').classList.toggle('settings-on', settings);
+  if (settings) return renderSettings();
+  const page = { libraries: librariesPage, about: aboutPage, help: helpPage, legal: legalPage, setup: setupPage, bug: bugPage, changelog: changelogPage }[S.mode];
+  $('#panel').innerHTML = page ? page()
+    : S.mode === 'store' ? storeInfoHtml(withOwnership([findStoreItem(S.store.sel)].filter(Boolean))[0])
+    : S.mode === 'edit' ? editHtml(S.draft)
+    : g ? viewHtml(g) : '';
+  if (S.mode === 'view' && g?.steamAppId && (S.tab === 'stats' || S.tab === 'price')) loadLive(g);
+  if (S.mode === 'view' && g && S.tab === 'stats' && !(g.id in S.playtime)) loadPlaytime(g);
+}
+
+// Playtime the game's platform recorded, once per session per game.
+async function loadPlaytime(g) {
+  S.playtime[g.id] = null;
+  S.playtime[g.id] = await Ext.playtime(g).catch(() => null);
+  if (S.playtime[g.id] && S.sel === g.id && S.mode === 'view' && S.tab === 'stats') renderPanel();
+}
+function render() { renderBar(); renderTabs(); renderList(); renderPanel(); }
+
+/* ---------- store tabs: Not installed, Explore ---------- */
+const MAIN_TABS = [['library', 'tabLibrary'], ['owned', 'tabOwned'], ['explore', 'tabExplore']];
+const listOf = v => Array.isArray(v) ? v : [];
+let bannerI = 0, storeSearchTimer;
+
+function renderTabs() {
+  $('#tabs').innerHTML = MAIN_TABS.map(([k, l]) =>
+    `<button class="mtab ${S.main === k ? 'on' : ''}" role="tab" id="tab-${k}" aria-selected="${S.main === k}" aria-controls="${k === 'library' ? 'lib-panel' : 'store'}" tabindex="${S.main === k ? 0 : -1}" data-act="main-tab" data-main="${k}">${t(l)}</button>`).join('');
+  const store = S.main !== 'library';
+  $('#lib-panel').hidden = store;
+  $('#store').hidden = !store;
+  $('#store').setAttribute('aria-labelledby', `tab-${S.main}`);
+}
+
+// Fetch one store list once per session: 'owned', 'trending' or 'popular'.
+async function loadStore(which) {
+  if (S.store[which] !== null) return;
+  S.store[which] = 'loading';
+  const gen = S.gen;
+  let r;
+  try { r = which === 'owned' ? await Ext.owned() : await Ext.trending(which); }
+  catch (e) { r = { error: String(e?.message || e) }; }
+  if (gen !== S.gen) return; // the plugin setup changed while loading; a newer request owns the cache
+  S.store[which] = r;
+  if (S.main !== 'library') renderStore();
+}
+
+// A store item is "in the library" when a shortcut points at the same game.
+function inLibrary(g) {
+  const n = LW.norm(g.name), app = g.key.split(':')[1];
+  return S.games.some(x => (g.steamAppId && (x.steamAppId || LW.steamIdFromPath(x.path)) === g.steamAppId)
+    || x.path === `heroic://launch/${g.service === 'epic' ? 'legendary' : 'gog'}/${app}` || LW.norm(x.name) === n);
+}
+
+// Mark Explore results the user owns, using the owned list (Steam by app id, Epic and GOG by name).
+function withOwnership(list) {
+  const owned = listOf(S.store.owned);
+  const byKey = new Map(owned.map(g => [g.key, g]));
+  const byId = new Map(owned.filter(g => g.steamAppId).map(g => [g.steamAppId, g]));
+  const byName = new Map(owned.map(g => [`${g.service}:${LW.norm(g.name)}`, g]));
+  return list.map(g => {
+    const o = byKey.get(g.key) || (g.steamAppId && byId.get(g.steamAppId)) || byName.get(`${g.service}:${LW.norm(g.name)}`);
+    const lib = inLibrary(g);
+    return o || lib ? { ...g, owned: true, installed: !!o?.installed || lib } : g;
+  });
+}
+
+// What the grid shows: { items } once loaded, or { state } while loading or after an error.
+function storeSource() {
+  const st = S.store, q = st.q.trim();
+  if (S.main === 'owned') {
+    if (!Array.isArray(st.owned)) return { state: st.owned?.error ? 'error' : 'loading' };
+    return { items: st.owned.filter(g => !g.installed && !inLibrary(g)), empty: 'ownedEmpty' };
+  }
+  if (q.length > 1 && st.search?.q === q) return st.search.pending ? { state: 'searching' } : { items: withOwnership(st.search.items) };
+  const list = st[st.sort];
+  if (!Array.isArray(list)) return { state: list?.error ? 'error' : 'loading' };
+  return { items: withOwnership(list) };
+}
+
+const findStoreItem = key => [listOf(S.store.owned), listOf(S.store.trending), listOf(S.store.popular), listOf(S.store.search?.items)]
+  .flat().find(g => g.key === key);
+const priceHtml = g => !g.price ? '' : g.price.discount && g.price.base
+  ? `<s>${esc(money(g.price.base, g.price.currency))}</s> <b>${esc(money(g.price.cents, g.price.currency))}</b> <span class="disc">−${g.price.discount}%</span>`
+  : esc(money(g.price.cents, g.price.currency));
+
+function storeCard(g) {
+  // Everything in Not installed is owned, so the badge only marks ownership in Explore.
+  const badge = g.installed ? 'installed' : g.owned && S.main === 'explore' ? 'owned' : g.badge;
+  return `<div class="scard" data-act="store-open" data-key="${esc(g.key)}" role="link" tabindex="0" title="${esc(t('openStore', platLabel(g.service)))}">
+    <div class="cover"><img src="${esc(g.image)}" alt="" loading="lazy">
+      ${badge ? `<span class="badge ${badge}">${esc(t(badge))}</span>` : ''}
+      <button class="icon-btn info" data-act="store-info" data-key="${esc(g.key)}" title="${esc(t('details'))}" aria-label="${esc(`${t('details')}: ${g.name}`)}">${svg('about')}</button></div>
+    <div class="smeta"><div class="name">${esc(g.name)}</div>
+      <div class="sub">${platIcon(g.service)}<span>${esc(platLabel(g.service))}</span>${g.players ? `<span>· ${esc(num(g.players))} ${esc(t('peak'))}</span>` : ''}
+        ${g.owned ? '' : `<span class="price">${priceHtml(g)}</span>`}</div></div>
+  </div>`;
+}
+
+// What the open store tab is missing: no game service (Not installed) or no metadata provider (both tabs).
+function storeWarnings() {
+  const missing = [S.main === 'owned' && !Ext.hasServices() && 'noServices', !Ext.hasProvider(S.main === 'owned' ? 'items' : 'trending') && 'noMeta'].filter(Boolean);
+  return missing.map(k => `<div class="note warn store-warn" role="alert">${svg('warn')}<span>${esc(`${t(k)} ${t('fixHint')}`)}</span>
+    <button class="btn sm" data-act="plugins" data-ext-tab="plugins">${svg('plugins')}${esc(t('openPlugins'))}</button>
+    <button class="btn sm" data-act="page" data-page="setup">${esc(pt('runSetup'))}</button></div>`).join('');
+}
+
+// Recommendations the user can see: adult games only with the toggle on, and never ones they hid.
+const storeHidden = g => (S.settings.hiddenStore || []).includes(g.key);
+const storeShown = g => (S.settings.showAdult || !g.adult) && !storeHidden(g);
+const bannerItems = () => listOf(S.store.trending).filter(g => g.service === 'steam' && storeShown(g)).slice(0, 5);
+function bannerHtml() {
+  if (!Ext.hasProvider('trending')) return '';
+  const items = bannerItems();
+  if (!items.length) return `<div class="banner ph">${esc(S.store.trending?.error ? t('storeError') : t('loading'))}</div>`;
+  bannerI %= items.length;
+  return `<div class="banner" aria-roledescription="carousel">${items.map((g, i) => `
+    <div class="slide ${i === bannerI ? 'on' : ''}" data-act="store-open" data-key="${esc(g.key)}" aria-hidden="${i !== bannerI}">
+      <img src="${esc(g.hero || g.image)}" data-fallback="${esc(g.image)}" alt="">
+      <div class="slide-txt"><div class="kicker">${svg('trend')}${esc(t('trendingSteam'))} · #${i + 1}</div>
+        <h2>${esc(g.name)}</h2><p>${esc(g.description)}</p>
+        <div class="slide-meta"><span class="price">${priceHtml(g)}</span>
+          <button class="btn" data-act="store-info" data-key="${esc(g.key)}">${svg('about')}${esc(t('details'))}</button></div></div>
+    </div>`).join('')}
+    <div class="dots">${items.map((g, i) => `<button class="dot ${i === bannerI ? 'on' : ''}" data-act="banner-go" data-i="${i}" aria-label="${esc(g.name)}"></button>`).join('')}</div>
+  </div>`;
+}
+function showSlide() {
+  document.querySelectorAll('.banner .slide').forEach((el, i) => { el.classList.toggle('on', i === bannerI); el.ariaHidden = i !== bannerI; });
+  document.querySelectorAll('.banner .dot').forEach((el, i) => el.classList.toggle('on', i === bannerI));
+}
+// Rotate the banner unless the pointer is on it or the store is hidden.
+setInterval(() => {
+  const n = bannerItems().length;
+  if (S.main === 'library' || !n || document.hidden || $('.banner:hover')) return;
+  bannerI = (bannerI + 1) % n; showSlide();
+}, 7000);
+
+function renderStore() {
+  const explore = S.main === 'explore', st = S.store;
+  const typing = document.activeElement?.id === 'sq';
+  const src = storeSource();
+  const services = PLATS.filter(p => (src.items || []).some(g => g.service === p));
+  const hiddenN = (src.items || []).filter(storeHidden).length;
+  if (st.svc === 'hidden' ? !hiddenN : st.svc !== 'all' && !services.includes(st.svc)) st.svc = 'all';
+  const chipBtn = (act, key, val, label, icon = '') => `<button class="chip-btn ${val === key ? 'on' : ''}" data-act="${act}" data-v="${key}" aria-pressed="${val === key}">${icon}${esc(label)}</button>`;
+  $('#store').innerHTML = `${storeWarnings()}${bannerHtml()}
+    <div class="store-tools">
+      <label class="search">${svg('search')}<input id="sq" type="search" autocomplete="off" spellcheck="false" value="${esc(st.q)}" placeholder="${esc(t(explore ? 'searchStore' : 'searchOwned'))}" aria-label="${esc(t(explore ? 'searchStore' : 'searchOwned'))}"></label>
+      <div class="chips" role="group">${chipBtn('store-svc', 'all', st.svc, t('svcAll'))}${services.map(s => chipBtn('store-svc', s, st.svc, platLabel(s), platIcon(s))).join('')}${hiddenN ? chipBtn('store-svc', 'hidden', st.svc, `${t('hiddenSec')} · ${hiddenN}`, svg('hide')) : ''}</div>
+      <button class="chip-btn ${S.settings.showAdult ? 'on' : ''}" data-act="store-adult" aria-pressed="${!!S.settings.showAdult}" title="${esc(t('adultNote'))}">${esc(t('showAdult'))}</button>
+      ${explore ? `<div class="chips" role="group">${chipBtn('store-sort', 'trending', st.sort, t('sortTrending'), svg('trend'))}${chipBtn('store-sort', 'popular', st.sort, t('sortPopular'))}</div>` : ''}
+    </div>
+    <div id="store-grid"></div>
+    ${explore && Ext.hasProvider('trending') ? `<p class="note">${esc(t('storeSource', Ext.providerNames('trending').join(', '), regionName(S.settings.region || 'us')))}</p>` : ''}`;
+  renderStoreGrid();
+  if (typing) { const q = $('#sq'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+}
+
+function renderStoreGrid() {
+  const grid = $('#store-grid');
+  if (!grid) return;
+  const src = storeSource();
+  // No chart provider: the warning above says why the grid is empty.
+  if (S.main === 'explore' && !Ext.hasProvider('trending') && !S.store.search) { grid.className = ''; grid.textContent = ''; return; }
+  if (src.state) { grid.className = 'store-empty'; grid.textContent = t(src.state === 'error' ? 'storeError' : src.state === 'searching' ? 'storeSearching' : 'loading'); return; }
+  const q = S.store.q.trim();
+  const svc = S.store.svc;
+  const items = src.items.filter(g => (svc === 'hidden' ? storeHidden(g) : storeShown(g) && (svc === 'all' || g.service === svc)) && (S.settings.showAdult || !g.adult) && LW.matches(g, q));
+  grid.className = items.length ? 'store-grid' : 'store-empty';
+  if (!items.length) { grid.textContent = t(!q && src.empty ? src.empty : 'storeNone'); return; }
+  grid.innerHTML = items.map(storeCard).join('');
+}
+
+// Explore searches Steam and GOG as you type; Not installed only filters what is loaded.
+function searchStoreSoon() {
+  clearTimeout(storeSearchTimer);
+  const q = S.store.q.trim();
+  if (S.main !== 'explore' || q.length < 2) return;
+  storeSearchTimer = setTimeout(async () => {
+    const gen = S.gen;
+    S.store.search = { q, pending: true, items: [] };
+    renderStoreGrid();
+    let items;
+    try { items = await Ext.search(q); } catch { items = []; }
+    if (S.store.search?.q !== q || gen !== S.gen) return; // a newer search, or the plugin setup changed
+    S.store.search = { q, items };
+    renderStore();
+  }, 450);
+}
+
+function openMain(tab) {
+  S.main = tab;
+  Object.assign(S.store, { q: '', svc: 'all', search: null });
+  if (S.mode === 'store') S.mode = 'view';
+  renderTabs(); renderPanel();
+  if (tab === 'library') return renderList();
+  refreshStore();
+}
+
+// Load what the open store tab needs (each list once) and draw it.
+function refreshStore() {
+  loadStore('owned'); loadStore('trending');
+  if (S.main === 'explore') loadStore(S.store.sort);
+  renderStore();
+}
+
+function storeInfoHtml(g) {
+  if (!g) return '';
+  const m = g.meta || {}, live = g.steamAppId && S.live['store:' + g.steamAppId];
+  const loading = `<small>${esc(t('loading'))}</small>`;
+  const rows = [['developer', m.developer], ['publisher', m.publisher], ['release', m.release], ['genres', m.genres], ['reviews', m.reviews]].filter(r => r[1]);
+  return `<div class="hero"><img src="${esc(g.hero || g.image)}" data-fallback="${esc(g.image)}" alt=""><span class="chip">${platIcon(g.service)}${esc(platLabel(g.service))}</span></div>
+    <div class="card">
+      <div class="card-head"><h2>${esc(g.name)}</h2>
+        <button class="icon-btn" data-act="store-hide" data-key="${esc(g.key)}" aria-pressed="${storeHidden(g)}" title="${esc(t(storeHidden(g) ? 'unhide' : 'hide'))}" aria-label="${esc(t(storeHidden(g) ? 'unhide' : 'hide'))}">${svg('hide')}</button></div>
+      <div class="tiles">
+        ${tile(t('price'), g.price ? `<span class="price">${priceHtml(g)}</span>` : '—')}
+        ${tile(t('status'), esc(t(g.installed ? 'installed' : g.owned ? 'owned' : 'notOwned')))}
+        ${g.steamAppId ? tile(t('playersNow'), live && !live.pending ? esc(num(live.players)) : loading) : ''}
+        ${g.steamAppId ? tile(t('lowest'), live && !live.pending ? (live.lowest ? `${esc(money(live.lowest.cents, live.lowest.currency))} <small>${esc(day(live.lowest.t))}</small>` : '—') : loading) : ''}
+      </div>
+      ${g.description ? `<p class="desc store-desc">${esc(g.description)}</p>` : ''}
+      ${rows.length ? `<dl class="kv">${rows.map(([k, v]) => `<dt>${t(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
+      <div class="actions"><a class="btn primary" href="${esc(g.url)}">${svg('external')}${esc(t('openStore', platLabel(g.service)))}</a></div>
+    </div>`;
+}
+
+async function loadStoreLive(g) {
+  const k = 'store:' + g.steamAppId;
+  if (!g.steamAppId || S.live[k]) return;
+  S.live[k] = { pending: true };
+  const gen = S.gen;
+  let r;
+  try { r = await Ext.live(g.steamAppId); } catch { r = { players: null }; }
+  if (gen !== S.gen) { if (S.live[k]?.pending) delete S.live[k]; return; } // from the old plugin setup
+  S.live[k] = r;
+  if (S.mode === 'store' && S.store.sel === g.key) renderPanel();
+}
+
+/* ---------- sidebar + platform libraries ---------- */
+function renderSide() {
+  const counts = {}, shown = S.games.filter(g => !g.hidden), hidden = S.games.length - shown.length;
+  for (const g of shown) { const p = LW.platformOf(g) || 'local'; counts[p] = (counts[p] || 0) + 1; }
+  const tags = allTags();
+  if (S.filter === 'hidden' ? !hidden : S.filter.startsWith('tag:') ? !tags.includes(S.filter.slice(4)) : S.filter !== 'all' && !counts[S.filter]) S.filter = 'all';
+  const item = (id, label, n) => `<button class="side-item ${S.filter === id ? 'on' : ''}" data-act="filter" data-filter="${esc(id)}">${id === 'all' ? svg('gamepad') : id === 'hidden' ? svg('hide') : id.startsWith('tag:') ? svg('tag') : platIcon(id)}<span>${esc(label)}</span><span class="n">${n}</span></button>`;
+  $('#side').innerHTML = `<div class="side-h">${t('libraries')}</div>
+    ${item('all', t('all'), shown.length)}
+    ${[...PLATS, ...Object.keys(counts).filter(p => !PLATS.includes(p))].filter(p => counts[p]).map(p => item(p, platLabel(p), counts[p])).join('')}
+    ${tags.length ? `<div class="side-h">${t('collections')}</div>` + tags.map(x => item('tag:' + x, x, shown.filter(g => g.tags?.includes(x)).length)).join('') : ''}
+    ${hidden ? item('hidden', t('hiddenSec'), hidden) : ''}
+    <button class="side-item add" data-act="add-exe" title="${esc(t('addExe'))}">${svg('new')}<span>${t('addExe')}</span></button>
+    <button class="side-item scan ${S.mode === 'libraries' ? 'on' : ''}" data-act="libraries" title="${esc(t('scanLibs'))}">${svg('refresh')}<span>${t('scanLibs')}</span></button>`;
+}
+
+const opt = (v, label, sel) => `<option value="${esc(v)}" ${sel === v ? 'selected' : ''}>${esc(label)}</option>`;
+const compatOptions = sel => opt('native', t('native'), sel) + S.compat.tools.map(x => opt(x.id, x.label, sel)).join('') +
+  (profiles().length ? `<optgroup label="${esc(t('profilesGroup'))}">${profiles().map(p => opt('profile:' + p.id, p.name || t('newProfile'), sel)).join('')}</optgroup>` : '');
+
+// One Proton profile in Settings. Edits save as you type (see the input handler).
+function profileHtml(p, i) {
+  const row = (label, field) => `<span class="pp-l">${esc(t(label))}</span>${field}`;
+  const input = (key, ph) => `<input class="input mono" data-pp="${key}" value="${esc(p[key])}" placeholder="${esc(ph)}" aria-label="${esc(t('pp' + key[0].toUpperCase() + key.slice(1)))}">`;
+  return `<div class="emu" data-i="${i}">
+    <div class="field"><input class="input" data-pp="name" value="${esc(p.name)}" placeholder="${esc(t('ppName'))}" aria-label="${esc(t('ppName'))}">
+      <button class="btn" data-act="pp-dup" title="${esc(t('duplicate'))}" aria-label="${esc(t('duplicate'))}">${svg('copy')}</button>
+      <button class="btn" data-act="pp-remove" title="${esc(t('remove'))}" aria-label="${esc(t('remove'))}">${svg('deleting')}</button></div>
+    <div class="pp-grid">
+      ${row('ppTool', `<select class="input" data-pp="tool" aria-label="${esc(t('ppTool'))}">${S.compat.tools.map(x => opt(x.id, x.label, p.tool)).join('')}</select>`)}
+      <span class="pp-l wide">${esc(t('ppOptions'))}</span><div class="pp-flags">${PROTON_FLAGS.map(([k, , l]) =>
+        `<label class="check"><input type="checkbox" data-flag="${k}" ${p.flags?.includes(k) ? 'checked' : ''}>${esc(t(l))}</label>`).join('')}</div>
+      ${row('ppWrapper', input('wrapper', 'gamemoderun mangohud'))}
+      ${row('ppArgs', input('args', '-dx11 -skipintro'))}
+      ${row('ppPrefix', input('prefix', t('ppPrefixPh')))}
+      ${row('ppEnv', `<textarea class="input mono" data-pp="env" rows="3" placeholder="DXVK_FRAME_RATE=60&#10;WINEDLLOVERRIDES=dinput8=n,b" aria-label="${esc(t('ppEnv'))}">${esc(p.env)}</textarea>`)}
+    </div>
+  </div>`;
+}
+
+async function scanLibraries() {
+  S.scan = { pending: true };
+  if (S.mode === 'libraries') renderPanel();
+  const gen = S.gen, r = await Ext.scan();
+  if (gen !== S.gen) return;
+  S.scan = r;
+  if (S.mode === 'libraries') renderPanel();
+}
+
+function librariesPage() {
+  const have = new Set(S.games.map(g => g.path));
+  const libs = S.scan?.pending || !S.scan ? `<p class="note">${t('scanning')}</p>`
+    : !S.scan.length ? `<p class="note ext-warn">${esc(t('noServices'))} ${esc(t('fixHint'))}</p>` : S.scan.map(lib => {
+    const fresh = lib.games.filter(g => !have.has(g.path)).length;
+    const rows = lib.games.map((g, i) => have.has(g.path)
+      ? `<label class="lib-row done"><input type="checkbox" checked disabled><span>${esc(g.name)}</span><span class="muted">${t('added')}</span></label>`
+      : `<label class="lib-row"><input type="checkbox" name="imp" data-lib="${lib.id}" value="${i}"><span>${esc(g.name)}</span></label>`).join('');
+    return `<div class="lib"><div class="lib-h">${platIcon(lib.platform) || svg('plugins')}<b>${esc(lib.name)}</b><span class="muted">${lib.games.length}</span>
+        ${fresh > 1 ? `<button class="link-btn" data-act="lib-all" data-lib="${lib.id}">${t('selectAll')}</button>` : ''}</div>
+      ${rows || `<p class="note">${esc(lib.unsupported || lib.error || t('noneFound'))}</p>`}</div>`;
+  }).join('');
+  return `<div class="card">
+    <div class="card-head"><h2>${t('platformLibs')}</h2>
+      <button class="icon-btn" data-act="lib-scan" title="${esc(t('rescan'))}" aria-label="${esc(t('rescan'))}">${svg('refresh')}</button></div>
+    <p class="note" style="margin:0 0 8px">${t('libNote')}</p>
+    ${libs}
+    <div class="actions"><button class="btn" data-act="add-exe" style="margin-right:auto">${svg('folder')}${t('addExeLong')}</button><button class="btn primary" data-act="lib-import" disabled>${t('importN', 0)}</button></div>
+  </div>`;
+}
+
+function updateImportBtn() {
+  const n = document.querySelectorAll('input[name=imp]:checked').length;
+  const b = $('[data-act=lib-import]');
+  b.textContent = t('importN', n); b.disabled = !n;
+}
+
+async function importSelected() {
+  const picks = [...document.querySelectorAll('input[name=imp]:checked')].map(c => S.scan.find(l => l.id === c.dataset.lib).games[+c.value]);
+  return addGames(picks);
+}
+
+const nameFromPath = p => p.split(/[\\/]/).pop().replace(/\.[^.]+$/, '');
+
+// Pick a program and open the editor with it filled in; saving fetches artwork.
+async function addProgram(p) {
+  p ??= await api.pick('exe');
+  if (!p) return;
+  startEdit(null, { path: p, name: nameFromPath(p) });
+}
+
+async function addGames(picks) {
+  const added = picks.map(p => ({ id: crypto.randomUUID(), name: p.name, path: p.path, platform: p.platform, steamAppId: p.steamAppId,
+    image: '', icon: '', description: '', showImage: true, showIcon: true, showDesc: true }));
+  if (!added.length) return;
+  S.games.push(...added);
+  save(); flash(esc(t('importing', added.length))); renderList(); renderPanel();
+  // Fetch art one by one so the list fills in as results arrive.
+  for (const g of added) {
+    const m = await Ext.details(g.name, g.path).catch(() => null);
+    if (!m || m.error) continue;
+    merge(g, m); save(); renderList();
+    if (S.sel === g.id && S.mode === 'view') renderPanel();
+  }
+}
+
+async function loadLive(g) {
+  const l = S.live[g.id];
+  if (l && (l.pending || Date.now() - l.at < 5 * 6e4)) return;
+  S.live[g.id] = { ...l, pending: true };
+  const gen = S.gen;
+  let r;
+  try { r = await Ext.live(g.steamAppId); } catch { r = { error: true, deals: [], at: Date.now() }; }
+  if (gen !== S.gen) { if (S.live[g.id]?.pending) delete S.live[g.id]; return; } // from the old plugin setup
+  S.live[g.id] = r;
+  if (r.price) { g.prices = LW.appendPrice(g.prices, { t: r.at, ...r.price }); save(); }
+  if (S.sel === g.id && S.mode === 'view') renderPanel();
+}
+
+/* ---------- actions ---------- */
+function select(id) { S.sel = id; S.mode = 'view'; S.draft = null; render(); }
+
+function startLaunch(id) {
+  if (S.countdown) { const same = S.countdown.id === id; cancelLaunch(); if (same) return; }
+  S.countdown = { id, n: 3 };
+  S.countdown.timer = setInterval(() => {
+    if (--S.countdown.n > 0) { renderBar(); return; }
+    clearInterval(S.countdown.timer); S.countdown = null;
+    launch(game(id));
+    renderList();
+  }, 1000);
+  renderBar(); renderList();
+}
+function cancelLaunch() { clearInterval(S.countdown?.timer); S.countdown = null; $('#status').textContent = ''; renderBar(); renderList(); }
+
+async function launch(g) {
+  if (!g) return;
+  const emu = g.emulator && emus().find(m => m.id === g.emulator);
+  if (g.emulator && !emu) return flash(esc(t('launchFail', t('emuMissing'))), true);
+  // The default compatibility tool is for Windows programs; a per-game choice applies to anything.
+  const winProgram = !emu && /\.(exe|bat|cmd|msi|lnk)$/i.test(g.path);
+  const compat = compatFor(g.compat || (winProgram && S.settings.compatDefault) || 'native');
+  if (!compat) return flash(esc(t('launchFail', t('profileMissing'))), true);
+  const r = await api.launch({ id: g.id, path: g.path, emulator: emu ? { path: emu.path, args: emu.args } : null, compat, lang: g.lang });
+  if (r.error) return flash(esc(t('launchFail', r.error)), true);
+  g.stats = { ...g.stats, launches: (g.stats?.launches || 0) + 1, last: Date.now() };
+  save(); flash(esc(t('launched', g.name))); renderList();
+  if (S.sel === g.id && S.mode === 'view') renderPanel();
+}
+
+api.onFullscreen(on => { S.full = on; renderBar(); });
+
+// Drop programs or files on the window: one opens the editor, several are added at once.
+api.onDrop(paths => {
+  if (paths.length === 1) return addProgram(paths[0]);
+  addGames(paths.map(p => ({ name: nameFromPath(p), path: p })));
+});
+
+api.onExit(({ id, ms }) => {
+  const g = game(id);
+  if (!g) return;
+  g.stats = { ...g.stats, playMs: (g.stats?.playMs || 0) + ms };
+  g.sessions = [...(g.sessions || []), { t: Date.now() - ms, ms }].slice(-500);
+  save(); renderList();
+  if (S.sel === id && S.mode === 'view') renderPanel();
+});
+
+function startEdit(g, prefill) {
+  S.mode = 'edit';
+  // The game as it was when editing started, so saving only writes what the editor changed.
+  S.draftBase = g ? JSON.parse(JSON.stringify(g)) : null;
+  S.draft = g ? { ...g } : { id: crypto.randomUUID(), isNew: true, name: '', path: '', image: '', icon: '', description: '', showImage: true, showIcon: true, showDesc: true, ...prefill };
+  render();
+  $('#f-name').focus();
+}
+
+// Fill only what the user left empty, plus the hidden fetched fields.
+function merge(d, m) {
+  for (const k of ['image', 'description']) if (!d[k] && m[k]) d[k] = m[k];
+  if (d.image === m.image) d.hero = m.hero;
+  Object.assign(d, { steamAppId: m.steamAppId || d.steamAppId, meta: { ...d.meta, ...m.meta } });
+  if (m.price) d.prices = LW.appendPrice(d.prices, { t: Date.now(), ...m.price });
+}
+
+function readForm() {
+  const f = $('#form');
+  const d = S.draft;
+  const prevImage = d.image;
+  for (const k of ['name', 'path', 'image', 'icon', 'description']) d[k] = f.elements[k].value.trim();
+  d.emulator = f.elements.emulator.value;
+  d.compat = f.elements.compat?.value || '';
+  d.lang = f.elements.lang.value;
+  // Reuse an existing collection's spelling so "co-op" joins "Co-op".
+  d.tags = LW.parseTags(f.elements.tags.value).map(x => allTags().find(y => y.toLowerCase() === x.toLowerCase()) || x);
+  for (const k of ['showImage', 'showIcon', 'showDesc']) d[k] = f.elements[k].checked;
+  if (d.image !== prevImage) d.hero = '';
+  return d;
+}
+
+async function fetchMeta(d, note) {
+  if (!d.name) return false;
+  if (note) note.textContent = t('fetching');
+  const m = await Ext.details(d.name, d.path).catch(e => ({ error: String(e?.message || e) }));
+  if (!m || m.error) { if (note) note.textContent = m?.error ? `${t('offline')} (${m.error})` : t('notFound'); return false; }
+  merge(d, m);
+  if (note) note.textContent = t('fetched', m.meta?.source);
+  return true;
+}
+
+async function saveDraft(btn) {
+  const d = readForm(), draft = S.draft;
+  if (!d.name) { $('#f-name').classList.add('bad'); $('#f-name').focus(); return; }
+  btn.disabled = true;
+  if (d.isNew && !d.image) {
+    await fetchMeta(d, $('#fetch-note'));
+    if (S.draft !== draft || S.mode !== 'edit') return; // cancelled while the artwork loaded
+  }
+  delete d.isNew;
+  const g = game(d.id);
+  // An existing game keeps its object and what changed while editing (playtime, sessions, metadata that arrived);
+  // only fields the editor changed are written.
+  const keys = [...EDIT_KEYS, 'prices'], snap = () => JSON.parse(JSON.stringify(Object.fromEntries(keys.filter(k => k in g).map(k => [k, g[k]]))));
+  const undo = g && snap();
+  let applied;
+  if (g) {
+    LW.applyEdits(g, d, S.draftBase, EDIT_KEYS);
+    // Prices Fetch found go onto the current history, which may have grown while the editor was open.
+    for (const p of d.prices || []) if (!(S.draftBase?.prices || []).some(x => x.t === p.t)) g.prices = LW.appendPrice(g.prices, p);
+    applied = snap();
+  } else S.games.unshift(d);
+  try { await persist(); } catch (e) {
+    // Put back what this save changed, so a retry compares the form against what is really saved;
+    // fields a scan or merge wrote meanwhile stay.
+    const restored = g ? LW.revertEdits(g, undo, applied, keys) : [];
+    // An editor for the same game opened while this save was pending started from the saved values: its baseline
+    // takes the restored ones (its form stays), so saving it writes what it shows.
+    if (S.draft !== draft && S.draft?.id === d.id && S.draftBase) {
+      for (const [k, f] of restored) {
+        const o = f ? (S.draftBase.meta ??= {}) : S.draftBase, key = f ?? k, v = f ? g.meta?.[f] : g[k];
+        if (v === undefined) delete o[key]; else o[key] = JSON.parse(JSON.stringify(v));
+      }
+    }
+    btn.disabled = false;
+    return flash(esc(t('saveFail', e?.message || e)), true);
+  }
+  if (S.draft === draft && S.mode === 'edit') select(d.id); // not if another editor opened meanwhile
+}
+const EDIT_KEYS = ['name', 'path', 'image', 'hero', 'icon', 'description', 'emulator', 'compat', 'lang', 'tags', 'showImage', 'showIcon', 'showDesc', 'steamAppId', 'meta'];
+
+function removeGame(id) {
+  const i = S.games.findIndex(g => g.id === id);
+  if (i < 0) return;
+  S.games.splice(i, 1);
+  delete S.live[id];
+  if (S.sel === id) S.sel = S.games[Math.min(i, S.games.length - 1)]?.id ?? null;
+  if (!S.games.length) S.deleting = false;
+  save(); render();
+}
+
+function applyAccent(hex) {
+  document.documentElement.style.setProperty('--accent', hex);
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', async e => {
+  const link = e.target.closest('a[href]');
+  if (link) {
+    e.preventDefault();
+    if (link.dataset.page) { S.mode = link.dataset.page; S.draft = null; return render(); }
+    return api.open(link.href);
+  }
+  const b = e.target.closest('[data-act]');
+  const row = e.target.closest('#list [data-id]');
+  const act = b?.dataset.act;
+  if (row && row.dataset.id === S.draft?.id && S.draft?.isNew) return;
+  if (row && !b) return select(row.dataset.id);
+  if (!act) return;
+  const id = row?.dataset.id;
+  switch (act) {
+    case 'new': return S.mode === 'edit' && S.draft?.isNew ? select(S.sel) : startEdit();
+    case 'deleting': S.deleting = !S.deleting && S.games.length > 0; return render();
+    case 'help': case 'about': S.mode = S.mode === act ? 'view' : act; S.draft = null; Ext.ui.edit = null; return render();
+    // Settings: the gear toggles it; "plugins" buttons elsewhere open one of its sections.
+    case 'settings': case 'plugins': {
+      const sec = { themes: 'appearance', plugins: 'plugins', langs: 'langs', gallery: 'gallery' }[b.dataset.extTab || (act === 'plugins' ? 'plugins' : '')];
+      if (S.mode === 'settings' && !sec) return select(S.sel);
+      S.mode = 'settings'; S.draft = null; Ext.ui.edit = null;
+      if (sec) S.setSec = sec;
+      render(); $('#set-body').scrollTop = 0; return;
+    }
+    case 'set-sec': S.setSec = b.dataset.sec; Ext.ui.edit = null; renderPanel(); $('#set-body').scrollTop = 0; return;
+    case 'settings-close': return select(S.sel);
+    case 'page': S.mode = b.dataset.page; S.setupStep = 0; return render();
+    case 'bug-copy': {
+      const r = bugReport();
+      try { await navigator.clipboard.writeText(`# ${r.title}\n\n${r.body}`); $('#bug-note').textContent = pt('bugCopied'); } catch { $('#bug-note').textContent = '—'; }
+      return;
+    }
+    case 'bug-open': {
+      const r = bugReport();
+      if (!r.title) { $('#b-title').classList.add('bad'); return $('#b-title').focus(); }
+      // GitHub prefills the issue; the user reviews it there before anything is posted.
+      return api.open(`${DEV.repo}/issues/new?labels=bug&title=${encodeURIComponent(r.title)}&body=${encodeURIComponent(LW.fitEncoded(r.body, 6000))}`);
+    }
+    case 'swatch': S.settings.accent = b.dataset.color; applyAccent(b.dataset.color); save(); return renderPanel();
+    case 'setup-done': return select(S.sel);
+    case 'setup-step': S.setupStep = +b.dataset.step; return renderPanel();
+    case 'setup-add': return startEdit();
+    case 'filter': S.filter = b.dataset.filter; return S.main === 'library' ? renderList() : openMain('library');
+    case 'main-tab': openMain(b.dataset.main); return $(`#tab-${b.dataset.main}`).focus(); // the tabs were redrawn
+    case 'store-open': { const g = findStoreItem(b.dataset.key); return g && api.open(g.url); }
+    case 'store-info': {
+      const g = findStoreItem(b.dataset.key);
+      if (!g) return;
+      Object.assign(S, { mode: 'store', draft: null }); S.store.sel = g.key;
+      renderBar(); renderPanel(); return loadStoreLive(g);
+    }
+    case 'store-svc': S.store.svc = b.dataset.v; return renderStore();
+    case 'store-adult': S.settings.showAdult = !S.settings.showAdult; save(); return renderStore();
+    case 'store-hide': {
+      const k = b.dataset.key, list = S.settings.hiddenStore ||= [];
+      if (list.includes(k)) list.splice(list.indexOf(k), 1); else list.push(k);
+      save(); renderStore(); return renderPanel();
+    }
+    case 'hide-game': { const g = cur(); if (!g) return; g.hidden = !g.hidden; save(); return render(); }
+    case 'store-sort': S.store.sort = b.dataset.v; loadStore(S.store.sort); return renderStore();
+    case 'banner-go': bannerI = +b.dataset.i; return showSlide();
+    case 'libraries': S.mode = 'libraries'; S.draft = null; render(); if (!S.scan) scanLibraries(); return;
+    case 'lib-scan': return scanLibraries();
+    case 'lib-all': document.querySelectorAll(`input[name=imp][data-lib="${b.dataset.lib}"]`).forEach(c => { c.checked = true; }); return updateImportBtn();
+    case 'lib-import': return importSelected();
+    case 'emu-add': {
+      const [name, args] = EMU_PRESETS[$('#emu-preset').value];
+      S.settings.emulators = [...emus(), { id: crypto.randomUUID(), name, path: '', args }];
+      save(); return renderPanel();
+    }
+    case 'pp-add': case 'pp-dup': {
+      const from = act === 'pp-dup' ? profiles()[+b.closest('.emu').dataset.i] : null;
+      const tool = S.compat.tools.find(x => x.id.startsWith('proton:'))?.id || S.compat.tools[0]?.id || '';
+      const p = from ? { ...from, flags: [...(from.flags || [])], name: `${from.name} (2)` } : { name: t('newProfile'), tool, flags: [], wrapper: '', args: '', prefix: '', env: '' };
+      S.settings.protonProfiles = [...profiles(), { ...p, id: crypto.randomUUID() }];
+      save(); return renderPanel();
+    }
+    case 'pp-remove': {
+      const gone = profiles()[+b.closest('.emu').dataset.i];
+      S.settings.protonProfiles = profiles().filter(p => p !== gone);
+      // Shortcuts that used it go back to the default instead of failing to launch.
+      for (const g of S.games) if (g.compat === 'profile:' + gone.id) g.compat = '';
+      if (S.settings.compatDefault === 'profile:' + gone.id) S.settings.compatDefault = 'native';
+      save(); return renderPanel();
+    }
+    case 'emu-remove': S.settings.emulators = emus().filter((_, i) => i !== +b.closest('.emu').dataset.i); save(); return renderPanel();
+    case 'emu-browse': {
+      const p = await api.pick();
+      if (!p) return;
+      const i = +b.closest('.emu').dataset.i;
+      emus()[i].path = p;
+      if (emus()[i].name === 'Custom') emus()[i].name = p.split(/[\\/]/).pop().replace(/\.[^.]+$/, '');
+      save(); return renderPanel();
+    }
+    case 'close': return api.close();
+    case 'minimize': return api.minimize();
+    case 'maximize': return api.maximize();
+    case 'view': S.settings.view = b.dataset.view; save(); return renderList();
+    case 'add-exe': return addProgram();
+    case 'fullscreen': return api.fullscreen();
+    case 'play': if (id !== S.sel) select(id); return startLaunch(id);
+    case 'remove': return removeGame(id);
+    case 'edit': if (id) S.sel = id; return startEdit(cur());
+    case 'tab': S.tab = b.dataset.tab; S.ach.adding = false; return renderPanel();
+    case 'ach-sync': return syncAchievements(cur());
+    case 'ach-add': S.ach.adding = true; renderPanel(); return $('#ach-name')?.focus();
+    case 'ach-add-cancel': S.ach.adding = false; return renderPanel();
+    case 'ach-add-save': {
+      const g = cur(), name = $('#ach-name').value.trim();
+      if (!name) return $('#ach-name').classList.add('bad');
+      const on = $('#ach-on').checked;
+      g.achievements ??= { kind: 'achievements', list: [] };
+      g.achievements.list.push({ id: `manual-${crypto.randomUUID()}`, name, description: $('#ach-desc').value.trim() || undefined, unlocked: on, unlockedAt: on ? Date.now() : undefined, manual: true, added: true });
+      S.ach.adding = false; save(); flash(esc(t('achSetWarn', name)), true); return renderPanel();
+    }
+    case 'ach-undo': {
+      const g = cur(), a = achList(g).find(x => x.id === b.dataset.ach);
+      if (!a) return;
+      if (a.added) g.achievements.list = achList(g).filter(x => x !== a);
+      else Object.assign(a, { unlocked: !!a.synced, unlockedAt: a.syncedAt, manual: false });
+      save(); return renderPanel();
+    }
+    case 'cancel': return select(S.sel);
+    case 'save': return saveDraft(b);
+    case 'browse': {
+      const p = await api.pick(b.dataset.kind);
+      if (!p) return;
+      const input = $(`#f-${b.dataset.for}`);
+      input.value = p;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      if (b.dataset.for === 'path' && !$('#f-name').value) $('#f-name').value = p.split(/[\\/]/).pop().replace(/\.[^.]+$/, '');
+      return;
+    }
+    case 'fetch': {
+      const d = readForm(), draft = S.draft;
+      b.disabled = true;
+      // Fetch replaces the artwork the user is asking about.
+      d.image = '';
+      const ok = await fetchMeta(d, $('#fetch-note'));
+      if (S.draft !== draft || S.mode !== 'edit') return; // the editor closed or opened another game meanwhile
+      if (ok) {
+        const f = $('#form');
+        f.elements.image.value = d.image || '';
+        if (!f.elements.description.value) f.elements.description.value = d.description || '';
+        f.elements.image.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      b.disabled = false;
+      return;
+    }
+    case 'apply': {
+      const hex = $('#s-hex').value;
+      if (!/^#[\da-f]{6}$/i.test(hex)) return $('#s-hex').classList.add('bad');
+      S.settings.accent = hex.toLowerCase(); applyAccent(hex); save();
+      return;
+    }
+  }
+});
+
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.name === 'image' || el.name === 'icon') {
+    const p = $(`#p-${el.name}`);
+    p.hidden = !el.value; p.classList.remove('broken'); p.src = src(el.value);
+  }
+  if (el.id === 'f-name' || el.id === 'b-title') el.classList.remove('bad');
+  if (el.id === 'q') { S.query = el.value; renderList(); }
+  if (el.id === 'sq') { S.store.q = el.value; renderStoreGrid(); searchStoreSoon(); }
+  if (el.dataset.emu) { emus()[+el.closest('.emu').dataset.i][el.dataset.emu] = el.value; saveSoon(); }
+  if (el.dataset.pp) { profiles()[+el.closest('.emu').dataset.i][el.dataset.pp] = el.value; saveSoon(); }
+  if (el.dataset.flag) {
+    const p = profiles()[+el.closest('.emu').dataset.i];
+    p.flags = (p.flags || []).filter(k => k !== el.dataset.flag).concat(el.checked ? [el.dataset.flag] : []);
+    saveSoon();
+  }
+  // Keep color picker, hex and RGB fields in sync; Apply commits.
+  let hex;
+  if (el.id === 's-color') hex = el.value;
+  if (el.id === 's-hex' && /^#[\da-f]{6}$/i.test(el.value)) hex = el.value;
+  if (el.dataset.rgb) hex = '#' + [...document.querySelectorAll('[data-rgb]')].map(i => Math.max(0, Math.min(255, +i.value || 0)).toString(16).padStart(2, '0')).join('');
+  if (hex) {
+    $('#s-hex').classList.remove('bad');
+    if (el.id !== 's-color') $('#s-color').value = hex;
+    if (el.id !== 's-hex') $('#s-hex').value = hex;
+    if (!el.dataset.rgb) document.querySelectorAll('[data-rgb]').forEach((i, n) => { i.value = parseInt(hex.slice(1 + n * 2, 3 + n * 2), 16); });
+  }
+});
+
+document.addEventListener('change', e => {
+  if (e.target.id === 'group') { S.settings.group = e.target.value; save(); renderList(); }
+  if (e.target.id === 'sort') { S.settings.sort = e.target.value; save(); renderList(); }
+  if (e.target.id === 's-compat') { S.settings.compatDefault = e.target.value; save(); }
+  // Prices and charts already loaded are for the old region.
+  if (e.target.id === 's-region') { S.settings.region = e.target.value; S.live = {}; invalidateScans(); save(); }
+  if (e.target.name === 'imp') updateImportBtn();
+  if (e.target.dataset.achToggle) toggleAchievement(cur(), e.target.dataset.achToggle, e.target.checked);
+});
+
+document.addEventListener('keydown', e => {
+  const typing = e.target.closest?.('input, textarea, select');
+  if (e.key === 'F11') { e.preventDefault(); return api.fullscreen(); }
+  if (e.target.id === 'q') {
+    if (e.key === 'Escape') { e.target.value = S.query = ''; e.target.blur(); return renderList(); }
+    if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); e.target.blur(); const first = visible()[0]; if (first) select(first.id); return; }
+  }
+  if (e.key === 'Enter' && (e.target.id === 'ach-name' || e.target.id === 'ach-desc')) return $('[data-act="ach-add-save"]').click();
+  if (e.target.id === 'sq' && e.key === 'Escape') { e.target.value = S.store.q = ''; e.target.blur(); return renderStoreGrid(); }
+  if (!typing && (e.key === '/' || (e.key.toLowerCase() === 'f' && (e.ctrlKey || e.metaKey)))) { e.preventDefault(); return $(S.main === 'library' ? '#q' : '#sq').focus(); }
+  // Store cards are links: Enter or Space opens the store page.
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset?.act === 'store-open') { e.preventDefault(); return e.target.click(); }
+  // Escape in a text area (the plugin code editor) only leaves it, so unsaved text stays.
+  if (e.key === 'Escape' && e.target.tagName === 'TEXTAREA') return e.target.blur();
+  if (e.key === 'Escape') {
+    if (S.countdown) return cancelLaunch();
+    if (S.mode === 'settings' && Ext.ui.edit) { Ext.ui.edit = null; return renderPanel(); }
+    if (S.mode !== 'view') return select(S.sel);
+    if (S.deleting) { S.deleting = false; return render(); }
+  }
+  if (typing) {
+    if (e.key === 'Enter' && e.target.tagName === 'INPUT' && S.mode === 'edit') { e.preventDefault(); saveDraft($('[data-act=save]')); }
+    return;
+  }
+  // Left and Right move between the main tabs; other keys on a tab don't reach the list.
+  if (e.target.closest?.('#tabs')) {
+    const step = { ArrowRight: 1, ArrowLeft: MAIN_TABS.length - 1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const k = MAIN_TABS[(MAIN_TABS.findIndex(([x]) => x === S.main) + step) % MAIN_TABS.length][0];
+    openMain(k);
+    return $(`#tab-${k}`).focus();
+  }
+  if (S.main !== 'library') return;
+  // Move through what is on screen, so grouping and grid layout are respected.
+  const ids = [...new Set([...document.querySelectorAll('#list [data-id]')].map(el => el.dataset.id))].filter(game);
+  const i = ids.indexOf(S.sel);
+  const gridEl = S.settings.view === 'grid' && $('#list .items.grid');
+  const cols = gridEl ? getComputedStyle(gridEl).gridTemplateColumns.split(' ').length : 1;
+  const step = { ArrowDown: cols, ArrowUp: -cols, ArrowRight: gridEl ? 1 : 0, ArrowLeft: gridEl ? -1 : 0 }[e.key];
+  if (step) {
+    e.preventDefault();
+    const n = ids[Math.max(0, Math.min(ids.length - 1, i < 0 ? 0 : i + step))];
+    if (n) { select(n); $('#list .sel')?.scrollIntoView({ block: 'nearest' }); }
+  } else if (e.key === 'Enter' && !e.target.closest?.('button') && S.sel && S.mode === 'view') startLaunch(S.sel);
+  else if (e.key.toLowerCase() === 'n' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); startEdit(); }
+});
+
+// Broken artwork: try the fallback (hero -> header), then hide.
+document.addEventListener('error', e => {
+  const img = e.target;
+  if (img.tagName !== 'IMG') return;
+  if (img.dataset.fallback && img.src !== img.dataset.fallback) { img.src = img.dataset.fallback; delete img.dataset.fallback; }
+  else img.classList.add('broken');
+}, true);
+
+// Shared tooltip + line-chart crosshair.
+let hoverSvg;
+document.addEventListener('mousemove', e => {
+  const tip = $('#tip');
+  const el = e.target.closest?.('[data-tip]');
+  if (hoverSvg && hoverSvg !== el?.ownerSVGElement) { hoverSvg.classList.remove('hover'); hoverSvg = null; }
+  if (!el) { tip.style.display = 'none'; return; }
+  tip.textContent = el.dataset.tip;
+  tip.style.display = 'block';
+  tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + 'px';
+  tip.style.top = (e.clientY - 32) + 'px';
+  if (el.dataset.x) {
+    hoverSvg = el.ownerSVGElement;
+    hoverSvg.classList.add('hover');
+    const xh = hoverSvg.querySelector('.xh'), xd = hoverSvg.querySelector('.xd');
+    xh.setAttribute('x1', el.dataset.x); xh.setAttribute('x2', el.dataset.x);
+    xd.setAttribute('cx', el.dataset.x); xd.setAttribute('cy', el.dataset.y);
+  }
+});
+
+(async () => {
+  const [data, info, compat] = await Promise.all([api.load(), api.info(), api.compat()]);
+  Object.assign(S, { games: data.games, settings: data.settings, info, compat, sel: data.games[0]?.id ?? null, ready: true });
+  document.documentElement.lang = S.settings.lang;
+  await Ext.init();
+  // First run: show setup once; Settings can bring it back.
+  if (!S.settings.setupDone && !S.games.length) { S.mode = 'setup'; S.settings.setupDone = true; save(); }
+  render();
+})();

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>lwnchr</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="bar" data-tauri-drag-region>
+    <button class="icon-btn" data-act="new" data-i18n-title="add"></button>
+    <button class="icon-btn" data-act="deleting" data-i18n-title="del"></button>
+    <span class="sep"></span>
+    <button class="icon-btn" data-act="settings" data-i18n-title="settings"></button>
+    <div id="status" class="status" aria-live="polite" data-tauri-drag-region></div>
+    <button class="icon-btn" data-act="help" data-i18n-title="help"></button>
+    <button class="icon-btn" data-act="about" data-i18n-title="aboutApp"></button>
+    <span class="sep"></span>
+    <button class="icon-btn" data-act="minimize" data-i18n-title="minimize"></button>
+    <button class="icon-btn" data-act="maximize" data-i18n-title="maximize"></button>
+    <button class="icon-btn" data-act="fullscreen" data-i18n-title="fullscreen"></button>
+    <button class="icon-btn" data-act="close" data-i18n-title="close"></button>
+  </header>
+  <main>
+    <nav id="side" class="side"></nav>
+    <section class="col">
+      <div id="tabs" class="mtabs" role="tablist"></div>
+      <div id="lib-panel" class="lib-panel" role="tabpanel" aria-labelledby="tab-library">
+      <div class="list-head">
+        <label class="search"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="q" type="search" autocomplete="off" spellcheck="false"><kbd>/</kbd></label>
+        <select id="group" class="input"></select>
+        <select id="sort" class="input"></select>
+        <div class="seg"><button class="icon-btn" data-act="view" data-view="list"></button><button class="icon-btn" data-act="view" data-view="grid"></button></div>
+      </div>
+      <div id="list" class="list" role="listbox"></div>
+      </div>
+      <div id="store" class="store" role="tabpanel" hidden></div>
+    </section>
+    <aside id="panel" class="panel"></aside>
+    <section id="settings-page" class="set-page"><nav id="set-nav" class="set-nav"></nav><div id="set-body" class="set-body"></div></section>
+  </main>
+  <div id="tip" class="tip" role="tooltip"></div>
+  <script src="lib.js"></script>
+  <script src="api.js"></script>
+  <script src="logos.js"></script>
+  <script src="pages.js"></script>
+  <script src="extensions.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

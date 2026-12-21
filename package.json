@@ -1,0 +1,30 @@
+{
+  "name": "lwnchr",
+  "productName": "lwnchr",
+  "version": "1.0.0",
+  "description": "A quiet, Linear-style launcher for games and apps",
+  "author": {
+    "name": "Unax Martinez Llorente (ChoiceZero)",
+    "url": "https://github.com/ChoiceZero"
+  },
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/ChoiceZero/lwnchr",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ChoiceZero/lwnchr.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ChoiceZero/lwnchr/issues"
+  },
+  "private": true,
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "test": "node --test",
+    "sync-gallery": "node scripts/sync-gallery.mjs",
+    "smoke": "node scripts/plugin-smoke.mjs"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1"
+  }
+}

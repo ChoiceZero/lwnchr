@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install | lwnchr docs</title>
+<meta name="description" content="lwnchr runs on Windows, Linux and macOS. Every build is on the GitHub releases page.">
+<meta name="theme-color" content="#0e0f11">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body class="docs-page">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="in">
+  <a class="brand" href="../index.html"><img src="../assets/icon.svg" alt="" width="26" height="26"><span>lwnchr</span></a>
+  <nav aria-label="Site">
+    <a href="../docs/index.html" aria-current="true">Docs</a>
+    <a href="../docs/plugins.html" class="hide-sm">Plugins</a>
+    <a href="../docs/faq.html" class="hide-sm">FAQ</a>
+    <a href="https://github.com/ChoiceZero/lwnchr" class="hide-sm">GitHub</a>
+    <a class="btn primary" href="https://github.com/ChoiceZero/lwnchr/releases">Download</a>
+  </nav>
+</div></header>
+<div class="docs">
+<aside class="side"><details open><summary>Docs menu</summary><nav aria-label="Documentation"><h2>Start</h2><ul><li><a href="index.html">Overview</a></li><li><a href="install.html" aria-current="page">Install</a></li><li><a href="getting-started.html">Getting started</a></li></ul><h2>Tutorials</h2><ul><li><a href="tutorial-emulators.html">Set up an emulator</a></li><li><a href="tutorial-proton.html">Proton profiles</a></li><li><a href="tutorial-achievements.html">Sync achievements</a></li><li><a href="tutorial-theme.html">Make a theme</a></li><li><a href="tutorial-plugin.html">Write your first plugin</a></li><li><a href="tutorial-translate.html">Translate lwnchr</a></li><li><a href="tutorial-backup.html">Back up and move your data</a></li></ul><h2>Reference</h2><ul><li><a href="settings.html">Settings</a></li><li><a href="themes.html">Themes</a></li><li><a href="languages.html">Language packs</a></li></ul><h2>Plugins</h2><ul><li><a href="plugins.html">Overview and safety</a></li><li><a href="plugin-manifest.html">Manifest</a></li><li><a href="plugin-api.html">Hooks and ctx</a></li><li><a href="plugin-compatibility.html">Compatibility checks</a></li><li><a href="galleries.html">Galleries</a></li></ul><h2>Help</h2><ul><li><a href="faq.html">FAQ</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="build.html">Build from source</a></li><li><a href="legal.html">Legal</a></li></ul></nav></details></aside>
+<main id="main" class="doc">
+<h1>Install</h1>
+<p class="intro">lwnchr runs on Windows, Linux and macOS. Every build is on the GitHub releases page.</p>
+
+<p><a class="btn primary" href="https://github.com/ChoiceZero/lwnchr/releases">Open the releases page</a></p>
+<div class="table"><table><thead><tr><th scope="col">System</th><th scope="col">File</th><th scope="col">Notes</th></tr></thead><tbody><tr><td>Windows</td><td><code>lwnchr_&lt;version&gt;_x64-setup.exe</code></td><td>Installer. No admin rights needed.</td></tr><tr><td>Windows</td><td><code>lwnchr_&lt;version&gt;_x64_portable.exe</code></td><td>Runs without installing.</td></tr><tr><td>Linux</td><td><code>lwnchr_&lt;version&gt;_amd64.AppImage</code></td><td>Runs on most distributions.</td></tr><tr><td>Linux</td><td><code>lwnchr_&lt;version&gt;_amd64.deb</code></td><td>Debian, Ubuntu and derivatives.</td></tr><tr><td>macOS</td><td><code>lwnchr_&lt;version&gt;_universal.dmg</code></td><td>Apple silicon and Intel, macOS 11 or newer.</td></tr></tbody></table></div>
+<p>lwnchr is built with <a href="https://tauri.app">Tauri</a>. It uses the web view your system already has instead of shipping its own browser, so the download is only a few megabytes.</p>
+
+<h2 id="windows">Windows</h2>
+<ol>
+  <li>Download the <code>x64-setup.exe</code> installer, or the <code>x64_portable.exe</code> if you'd rather not install anything.</li>
+  <li>Run it. The installer doesn't ask for admin rights.</li>
+</ol>
+<p>lwnchr needs the <strong>Microsoft Edge WebView2</strong> runtime. Windows 10 and 11 already include it. The portable build needs it too.</p>
+
+<h2 id="linux">Linux</h2>
+<h3>AppImage</h3>
+<pre><code>chmod +x lwnchr_&lt;version&gt;_amd64.AppImage
+./lwnchr_&lt;version&gt;_amd64.AppImage</code></pre>
+<h3>.deb</h3>
+<pre><code>sudo apt install ./lwnchr_&lt;version&gt;_amd64.deb</code></pre>
+<p>lwnchr needs <strong>WebKitGTK 4.1</strong>, which most desktops already have. If lwnchr doesn't start, install your distribution's <code>webkit2gtk-4.1</code> package (<code>libwebkit2gtk-4.1-0</code> on Debian and Ubuntu).</p>
+
+<h2 id="macos">macOS</h2>
+<ol>
+  <li>Download the <code>universal.dmg</code>. It runs natively on Apple silicon and Intel Macs.</li>
+  <li>Open it and drag lwnchr into <strong>Applications</strong>.</li>
+</ol>
+
+<h2 id="unsigned">"Unknown publisher" warnings</h2>
+<p>lwnchr builds are not code-signed yet, so Windows and macOS warn you the first time you open them. The warning means the system doesn't know who made the file. It doesn't mean something harmful was found.</p>
+<ul>
+  <li><strong>Windows:</strong> if SmartScreen shows "Windows protected your PC", choose <strong>More info</strong>, then <strong>Run anyway</strong>.</li>
+  <li><strong>macOS:</strong> open the app once. When macOS refuses, go to <strong>System Settings → Privacy &amp; Security</strong> and choose <strong>Open Anyway</strong>.</li>
+</ul>
+<div class="callout" role="note"><p>Only download lwnchr from <a href="https://github.com/ChoiceZero/lwnchr/releases">its GitHub releases page</a>. Copies from other sites may have been changed.</p></div>
+
+<h2 id="prereleases">Prereleases</h2>
+<p>Releases whose version has a suffix, such as <code>v1.1.0-beta.1</code>, are <strong>prereleases</strong>. They let you try new features early, and they may be unstable. Back up your data with <a href="tutorial-backup.html">export</a> before you try one.</p>
+
+<h2 id="update">Updating</h2>
+<p>lwnchr doesn't update itself. Download the new version from the releases page and install it over the old one, or replace the AppImage or portable file. Your library and settings are kept in a separate data folder, so they stay put. See <a href="faq.html#where">where data is stored</a>.</p>
+
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="index.html"><span>Previous</span>Overview</a><a class="next" href="getting-started.html"><span>Next</span>Getting started</a></nav>
+</main>
+</div>
+<footer class="foot"><div class="in">
+  <div class="about">
+    <a class="brand" href="../index.html"><img src="../assets/icon.svg" alt="" width="26" height="26"><span>lwnchr</span></a>
+    <p>A quiet launcher for your games and apps. Free software under the GPL-3.0-or-later.</p>
+    <p>Third-party plugins are made by others and used at your own risk, and lwnchr does not endorse piracy. <a href="../docs/legal.html#third-party">Read the notice</a>.</p>
+  </div>
+  <div><h2>Get lwnchr</h2><ul>
+    <li><a href="https://github.com/ChoiceZero/lwnchr/releases">Download</a></li>
+    <li><a href="../docs/install.html">Install guide</a></li>
+    <li><a href="../docs/build.html">Build from source</a></li>
+    <li><a href="../docs/tutorial-backup.html">Back up your data</a></li>
+  </ul></div>
+  <div><h2>Learn</h2><ul>
+    <li><a href="../docs/index.html">Documentation</a></li>
+    <li><a href="../docs/plugins.html">Plugins</a></li>
+    <li><a href="../docs/themes.html">Themes</a></li>
+    <li><a href="../docs/faq.html">FAQ</a></li>
+  </ul></div>
+  <div><h2>Project</h2><ul>
+    <li><a href="https://github.com/ChoiceZero/lwnchr">Source code</a></li>
+    <li><a href="https://github.com/ChoiceZero/lwnchr-plugins">Plugin gallery</a></li>
+    <li><a href="https://buymeacoffee.com/choicezero">Buy me a coffee</a></li>
+    <li><a href="../docs/privacy.html">Privacy</a></li>
+    <li><a href="../docs/legal.html">Legal</a></li>
+  </ul></div>
+</div></footer>
+<script src="../assets/site.js"></script>
+</body>
+</html>

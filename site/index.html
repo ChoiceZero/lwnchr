@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lwnchr: a quiet launcher for your games and apps</title>
+<meta name="description" content="lwnchr puts Steam, Epic, GOG and emulated games, apps and scripts in one fast, private list. A few megabytes, no account, sandboxed plugins.">
+<meta name="theme-color" content="#0e0f11">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="in">
+  <a class="brand" href="index.html"><img src="assets/icon.svg" alt="" width="26" height="26"><span>lwnchr</span></a>
+  <nav aria-label="Site">
+    <a href="docs/index.html">Docs</a>
+    <a href="docs/plugins.html" class="hide-sm">Plugins</a>
+    <a href="docs/faq.html" class="hide-sm">FAQ</a>
+    <a href="https://github.com/ChoiceZero/lwnchr" class="hide-sm">GitHub</a>
+    <a class="btn primary" href="https://github.com/ChoiceZero/lwnchr/releases">Download</a>
+  </nav>
+</div></header>
+<main id="main">
+<section class="hero wrap">
+  <h1 class="wordmark"><span class="sr-only">lwnchr</span><span class="ink" aria-hidden="true">l<span class="drop">au</span><span class="add">w</span>nch<span class="drop e">e</span>r</span></h1>
+  <p class="tagline">A launcher with the extra letters taken out.</p>
+  <p class="lede">lwnchr puts your Steam, Epic, GOG and emulated games, your apps and your scripts in one quiet list. It's a download of a few megabytes, it starts fast, and it never asks for an account.</p>
+  <div class="cta">
+    <a class="btn primary" href="https://github.com/ChoiceZero/lwnchr/releases">Download lwnchr</a>
+    <a class="btn" href="docs/index.html">Read the docs</a>
+  </div>
+  <p class="cta-note">Free for Windows, Linux and macOS. GPL-3.0-or-later.</p>
+  <figure class="shot"><img src="assets/screenshot.png" width="1200" height="760" alt="The lwnchr window: a sidebar of platforms and collections, a list of games with artwork, and a details panel showing playtime stats for the selected game."></figure>
+</section>
+
+<div class="stores"><div class="wrap">
+  <p>Scans <strong>Steam</strong>, <strong>Epic Games</strong>, <strong>GOG</strong>, <strong>Heroic</strong>, <strong>Lutris</strong>, <strong>itch.io</strong>, <strong>Battle.net</strong> and <strong>Xbox</strong>. Launches emulators, Wine and Proton, programs, scripts, files and links.</p>
+</div></div>
+
+<section class="section wrap" aria-labelledby="why">
+  <div class="section-head">
+    <h2 id="why">Everything a launcher needs, and very little else.</h2>
+    <p>One window for every game and app you own, built to stay out of your way.</p>
+  </div>
+  <div class="grid">
+    <div><h3>Every store in one list</h3><p>Import installed games from eight platforms in one scan, add any program or link by hand, and launch ROMs with emulator profiles. Tag games into collections and filter by platform.</p><span class="tag">Games, apps, emulators, scripts</span></div>
+    <div><h3>A few megabytes</h3><p>lwnchr is built on Tauri, so it uses the web view your system already has. There's no bundled browser in the download.</p><span class="tag">Windows, Linux and macOS</span></div>
+    <div><h3>Quick to open</h3><p>A native web view and plain JavaScript keep startup fast and memory use low. Press <kbd>/</kbd> to search, <kbd>Enter</kbd> to play.</p><span class="tag">Keyboard first</span></div>
+    <div><h3>Styled your way</h3><p>JSON themes set colors, fonts, corners and the whole layout. Pick any accent color, and use lwnchr in six languages or a pack you write.</p><span class="tag">Dark, Light and Studio included</span></div>
+    <div><h3>Built from plugins</h3><p>Library scanners, artwork and price providers, and achievement sources are sandboxed plugins. Turn them off, install more from galleries, or write your own.</p><span class="tag">Library, metadata, achievements</span></div>
+    <div><h3>Private by default</h3><p>No account and no telemetry. Your library is one file on your computer, and each online service is contacted only while its plugin is on.</p><span class="tag"><a href="docs/privacy.html">What lwnchr contacts</a></span></div>
+  </div>
+</section>
+
+<section class="section wrap" aria-labelledby="how">
+  <div class="section-head">
+    <h2 id="how">How plugins work</h2>
+    <p>Every store, metadata source and achievement sync in lwnchr is a plugin: a small manifest and one JavaScript file.</p>
+  </div>
+  <div class="plugins">
+    <ol class="steps">
+      <li><h3>It says what it needs</h3><p>The manifest lists the plugin's access: read files, read the Windows registry, or fetch from named hosts. Its card shows you that list.</p></li>
+      <li><h3>lwnchr checks it</h3><p>Before it runs, lwnchr checks the manifest, the code and how it fits with your other plugins. A plugin that can't work is marked and kept off, with the reason.</p></li>
+      <li><h3>It runs in a sandbox</h3><p>Each hook runs in a sealed frame with no access to lwnchr's window, storage or the network. Every request goes through lwnchr, which allows only what the manifest declared.</p></li>
+      <li><h3>You stay in control</h3><p>Turn any plugin on or off, configure it, read or edit its code, and install more from galleries.</p></li>
+    </ol>
+    <div>
+      <div class="code-card"><p class="file">plugin.json</p><pre><code>{
+  <span class="tok-p">"id"</span>: <span class="tok-s">"games-folder"</span>,
+  <span class="tok-p">"type"</span>: <span class="tok-s">"library"</span>,
+  <span class="tok-p">"entry"</span>: <span class="tok-s">"main.js"</span>,
+  <span class="tok-p">"permissions"</span>: [<span class="tok-s">"fs"</span>]
+}</code></pre></div>
+      <div class="code-card"><p class="file">main.js</p><pre><code>lwnchr.register({
+  <span class="tok-k">async</span> scan(ctx) {
+    <span class="tok-k">const</span> dir = ctx.join(ctx.home, <span class="tok-s">'Games'</span>);
+    <span class="tok-k">return</span> (<span class="tok-k">await</span> ctx.fs.list(dir))
+      .map(name =&gt; ({ name, path: ctx.join(dir, name) }));
+  },
+});</code></pre></div>
+      <p class="cta-note"><a href="docs/tutorial-plugin.html">Write your first plugin</a> or read the <a href="docs/plugins.html">plugin docs</a>.</p>
+    </div>
+  </div>
+  <div class="callout" role="note"><p><strong>Third-party plugins</strong> are made by others and used at your own risk, and lwnchr does not endorse piracy. <a href="docs/legal.html#third-party">Read the full notice</a>.</p></div>
+</section>
+
+<section class="wrap">
+  <div class="closing">
+    <h2>Free, open source, and yours to keep.</h2>
+    <p>lwnchr is free software under the GPL-3.0-or-later. If it earns a place on your computer, you can support its development.</p>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/ChoiceZero/lwnchr/releases">Download lwnchr</a>
+      <a class="btn" href="https://buymeacoffee.com/choicezero">Buy me a coffee</a>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="foot"><div class="in">
+  <div class="about">
+    <a class="brand" href="index.html"><img src="assets/icon.svg" alt="" width="26" height="26"><span>lwnchr</span></a>
+    <p>A quiet launcher for your games and apps. Free software under the GPL-3.0-or-later.</p>
+    <p>Third-party plugins are made by others and used at your own risk, and lwnchr does not endorse piracy. <a href="docs/legal.html#third-party">Read the notice</a>.</p>
+  </div>
+  <div><h2>Get lwnchr</h2><ul>
+    <li><a href="https://github.com/ChoiceZero/lwnchr/releases">Download</a></li>
+    <li><a href="docs/install.html">Install guide</a></li>
+    <li><a href="docs/build.html">Build from source</a></li>
+    <li><a href="docs/tutorial-backup.html">Back up your data</a></li>
+  </ul></div>
+  <div><h2>Learn</h2><ul>
+    <li><a href="docs/index.html">Documentation</a></li>
+    <li><a href="docs/plugins.html">Plugins</a></li>
+    <li><a href="docs/themes.html">Themes</a></li>
+    <li><a href="docs/faq.html">FAQ</a></li>
+  </ul></div>
+  <div><h2>Project</h2><ul>
+    <li><a href="https://github.com/ChoiceZero/lwnchr">Source code</a></li>
+    <li><a href="https://github.com/ChoiceZero/lwnchr-plugins">Plugin gallery</a></li>
+    <li><a href="https://buymeacoffee.com/choicezero">Buy me a coffee</a></li>
+    <li><a href="docs/privacy.html">Privacy</a></li>
+    <li><a href="docs/legal.html">Legal</a></li>
+  </ul></div>
+</div></footer>
+</body>
+</html>

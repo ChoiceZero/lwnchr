@@ -1,0 +1,13 @@
+# CodeRabbit reviews code only. Generated, data and static-site files are left out (its limit is 100 files per review).
+reviews:
+  path_filters:
+    - "!site/**"
+    - "!docs/**"
+    - "!src-tauri/icons/**"
+    - "!src/assets/**"
+    - "!src/langs/**"
+    - "!src/themes/**"
+    - "!src/plugins/**/plugin.json"
+    - "!src/plugins/index.json"
+    - "!**/package-lock.json"
+    - "!src-tauri/Cargo.lock"
