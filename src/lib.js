@@ -979,7 +979,7 @@ const cleanStats = r => ({
 // hosts: the plugin's. The app's own window loads the images, so they may only come from where the plugin may connect.
 function cleanDb(hook, r, hosts = []) {
   const image = v => {
-    try { const u = new URL(https(v)); return !u.username && !u.password && hosts.includes(u.hostname) ? https(v) : ''; } catch { return ''; }
+    try { const u = new URL(https(v)); return !u.username && !u.password && hosts.some(h => String(h).toLowerCase() === u.hostname) ? https(v) : ''; } catch { return ''; }
   };
   if (!r || typeof r !== 'object') return null;
   const id = blockText(r.id, 200), name = blockText(r.name, 200);
