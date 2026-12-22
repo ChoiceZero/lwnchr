@@ -312,3 +312,24 @@ test('a failed database request is asked again soon, not on every redraw', async
   await ask();
   assert.equal(calls, 2);
 });
+
+test('an update that turns a plugin into an apps plugin stays off', async () => {
+  const a = app({ next: { ...NEW, type: 'apps' } });
+  a.run('loadPlugins = async () => {}; checkSummary = async () => ""');
+  await a.run(`install(${JSON.stringify(G)}, 'plugin', 'demo')`);
+  assert.equal(a.files.get('demo/main.js'), 'NEW CODE');
+  assert.equal(a.c.S.settings.plugins.demo.enabled, false);
+});
+
+test('a second removal waits for the first one to finish', async () => {
+  const a = app({ state: { gallery: G, enabled: true, data: { days: 1 } } });
+  a.run('loadPlugins = async () => {}');
+  let saved;
+  a.c.persist = () => new Promise(r => { saved = r; });
+  const first = a.run("removeItem('plugin', 'demo')");
+  await a.run("removeItem('plugin', 'demo')");
+  assert.equal(a.files.size, 2); // nothing is deleted while the first one's save is pending
+  saved();
+  await first;
+  assert.equal(a.files.size, 0);
+});

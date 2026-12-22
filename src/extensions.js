@@ -858,6 +858,7 @@ async function installItem(url, kind, id, shown, policy) {
       // An update that asks for access the old version didn't have (files, registry, network) stays off until the user
       // turns it on.
       const added = old ? (manifest.permissions || []).filter(x => !(old.permissions || []).includes(x)) : [];
+      if (old && manifest.type === 'apps' && old.type !== 'apps') added.push('apps'); // it picks programs to start
       const wasOn = st.enabled;
       const isUser = rec?.source === 'user', oldJson = isUser ? await api.user.read('plugins', `${id}/plugin.json`) : null;
       const oldCode = isUser && old?.entry ? await api.user.read('plugins', `${id}/${old.entry}`) : null;
@@ -898,7 +899,7 @@ async function installItem(url, kind, id, shown, policy) {
       try { await loadPlugins(); if (!failed && !added.length) st.enabled = true; } finally { codeGen[id]++; replacing.delete(id); }
       if (failed) throw failed;
       invalidateScans();
-      const perms = added.map(x => ({ fs: xt('permFs'), registry: xt('permRegistry'), network: xt('permNetwork', (manifest.hosts || []).join(', ') || '—'), library: xt('permLibrary') })[x] || x);
+      const perms = added.map(x => ({ fs: xt('permFs'), registry: xt('permRegistry'), network: xt('permNetwork', (manifest.hosts || []).join(', ') || '—'), library: xt('permLibrary'), apps: xt('permApps') })[x] || x);
       return done((added.length ? xt('newPermsOff', e.name, perms.join(', ')) : xt('installedMsg', e.name)) + await checkSummary(id));
     } else {
       const data = JSON.parse(await api.getText(`${g.base}${e.path}`));
@@ -1113,7 +1114,8 @@ async function saveEditor() {
 
 async function removeItem(kind, id) {
   const rec = (kind === 'plugin' ? Ext.plugins : FILES[kind].list()).find(x => x.id === id);
-  if (!rec || rec.source !== 'user') return;
+  // Already being removed or replaced: a second removal would not wait for the first one's save.
+  if (!rec || rec.source !== 'user' || (kind === 'plugin' && replacing.has(id))) return;
   // Reset to built-in: the built-in may call public what this copy kept secret, and it doesn't come from this copy's
   // gallery. Both changes are saved before the copy is deleted, so a restart can't load the built-in with them undone.
   // What the plugin recorded goes first too: once its card is gone, nothing could delete it.
