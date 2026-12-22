@@ -6,12 +6,14 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div id="wallpaper" class="wallpaper" aria-hidden="true" hidden><i></i></div>
   <header class="bar" data-tauri-drag-region>
     <button class="icon-btn" data-act="new" data-i18n-title="add"></button>
     <button class="icon-btn" data-act="deleting" data-i18n-title="del"></button>
     <span class="sep"></span>
     <button class="icon-btn" data-act="settings" data-i18n-title="settings"></button>
     <div id="status" class="status" aria-live="polite" data-tauri-drag-region></div>
+    <button class="icon-btn" data-act="big" data-i18n-title="bigScreen"></button>
     <button class="icon-btn" data-act="help" data-i18n-title="help"></button>
     <button class="icon-btn" data-act="about" data-i18n-title="aboutApp"></button>
     <span class="sep"></span>
@@ -26,6 +28,7 @@
       <div id="tabs" class="mtabs" role="tablist"></div>
       <div id="lib-panel" class="lib-panel" role="tabpanel" aria-labelledby="tab-library">
       <div class="list-head">
+        <div id="fav-tabs" class="chips" role="group"></div>
         <label class="search"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
           <input id="q" type="search" autocomplete="off" spellcheck="false"><kbd>/</kbd></label>
         <select id="group" class="input"></select>
@@ -39,12 +42,17 @@
     <aside id="panel" class="panel"></aside>
     <section id="settings-page" class="set-page"><nav id="set-nav" class="set-nav"></nav><div id="set-body" class="set-body"></div></section>
   </main>
+  <div id="overlay" class="overlay" hidden></div>
+  <div id="big" class="big" hidden><div id="big-paper" class="wallpaper" aria-hidden="true"><i></i></div><div id="big-art" class="big-art" aria-hidden="true"></div><div id="big-ui" class="big-ui"></div></div>
   <div id="tip" class="tip" role="tooltip"></div>
   <script src="lib.js"></script>
   <script src="api.js"></script>
   <script src="logos.js"></script>
   <script src="pages.js"></script>
   <script src="extensions.js"></script>
+  <script src="bigscreen.js"></script>
+  <script src="stats.js"></script>
+  <script src="database.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

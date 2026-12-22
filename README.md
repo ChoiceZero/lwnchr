@@ -13,7 +13,20 @@
 [![License: GPL v3+](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-ffdd00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/choicezero)
 
-<img src="docs/screenshot.png" width="820" alt="lwnchr showing a game library with a stats panel">
+<img src="site/assets/screenshot.webp" width="820" alt="The lwnchr window: platforms and collections in the sidebar, a list of games with artwork, and a panel with playtime stats for the selected game.">
+
+<table>
+<tr>
+<td width="33%"><img src="site/assets/big-screen.webp" alt="Big screen in lwnchr: the selected game fills the background, with rows of large tiles for recently played games, favorites and a collection."></td>
+<td width="33%"><img src="site/assets/aurora.webp" alt="The lwnchr library as a grid of artwork, with the Aurora theme coloring the panels over a green and violet wallpaper."></td>
+<td width="33%"><img src="site/assets/statistics.webp" alt="The Statistics tab: longest and average session, and charts of playtime by month, day of the week and hour of the day."></td>
+</tr>
+<tr>
+<td align="center">Big screen</td>
+<td align="center">Grid view, Aurora theme</td>
+<td align="center">Advanced statistics plugin</td>
+</tr>
+</table>
 
 </div>
 
@@ -34,14 +47,17 @@
 - **Search, filter and sort:** search with <kbd>/</kbd>, filter by platform in the sidebar, and sort by name, recently played or most played.
 - **Add anything by hand:** pick a program with **Add program**, or drop files on the window.
 - **Hide what you don't want to see:** hidden games move to their own **Hidden** section, and recommendations you hide go under a **Hidden** chip. Adult games stay out of recommendations unless you turn on **Adult content**.
-- **List or grid, grouped your way:** switch views, tag games into collections (Favorites, Co-op…), and group by platform or collection.
+- **List or grid, grouped your way:** switch views, tag games into collections, and group by platform or collection.
+- **Favorites:** star games and open the **Favorites** tab for all games, one platform or one collection. Favorites you set in Steam, Heroic and Lutris are starred for you.
+- **Database:** Steam's trending, most-played, top-selling, new and discounted games, and a page for any Steam app: players, prices by region, DLC, depots, branches, achievements and updates. The main facts also show with each game's description.
+- **Big screen:** your library in large type for a TV or handheld, with a controller, the arrow keys or the mouse. Themes can style it.
 - **Store pages one click away:** open any game on Steam, Epic, GOG or the Microsoft Store.
 - **Launch countdown:** a 3-second countdown runs before each launch. Press <kbd>Esc</kbd> to cancel it.
-- **Themes:** JSON files set colors, fonts, corners and the whole layout: sidebar, details panel and toolbar placement, and list density. Three themes are included: Dark, Light and Studio.
+- **Themes:** JSON files set colors, fonts, corners, wallpapers, big screen and the whole layout: sidebar, details panel and toolbar placement, and list density. Thirteen themes are included: Dark, Light, Studio, seven dark palettes (Midnight, Moss, Ember, Plum, Lagoon, Cherry and Pitch), two light ones (Paper and Lilac), and Aurora, which has a wallpaper.
 - **Plugins:** library scanners, metadata providers (artwork, store charts, prices) and achievement sources are sandboxed JavaScript plugins. See, configure, edit, turn on and off, or write your own in **Settings**, and install more from plugin galleries.
 - **Languages:** English, Spanish, French, German, Portuguese and Italian, plus language packs you install or write. Each game can also run in its own language.
 - **Make it yours:** set any accent color.
-- **Settings in one place:** a full-window Settings page with General, Appearance, Compatibility (Linux), Emulators, Plugins, Languages, Gallery and Data sections.
+- **Settings in one place:** a full-window Settings page with General, Themes, Compatibility (Linux), Emulators, Plugins, Languages, Gallery and Data sections.
 - **Export and import:** save your library, settings and add-ons to one file, then merge or restore it on any computer.
 - **Private by design:** no account, no telemetry, and your library stays on your computer.
 
@@ -61,11 +77,13 @@ lwnchr is built with [Tauri](https://tauri.app), so it uses your system's web vi
 
 Builds are not code-signed yet. Windows SmartScreen may warn you the first time: choose **More info → Run anyway**. On macOS, open the app once, then go to **System Settings → Privacy & Security** and choose **Open Anyway**.
 
-Releases whose version has a suffix, such as `v1.1.0-beta.1`, are **prereleases**. They are for testing and may be unstable.
+Releases whose version has a suffix, such as `v1.1.0-beta.1`, are **prereleases**. They are for testing and may be unstable. The **nightly** prerelease is rebuilt each night from the newest code.
+
+lwnchr checks GitHub for a newer version and shows a banner at the bottom of the sidebar. Choose stable releases, nightly builds or no checks in **Settings → General**. It links to the download page and never installs anything by itself.
 
 ## Using lwnchr
 
-On first start, setup walks you through four steps: language and accent color, the game services to scan, the metadata providers to use, and your first shortcut. Run it again from **Settings**.
+On first start, setup walks you through five steps: language, theme and accent color, the game services to scan, the metadata providers to use, a short tour, and your first shortcut. Run it again from **Settings**.
 
 Press <kbd>N</kbd> or **+** to add a shortcut. Give it a name and a path. If you leave **Image** empty, lwnchr fetches the artwork when you save.
 
@@ -84,6 +102,8 @@ Press <kbd>N</kbd> or **+** to add a shortcut. Give it a name and a path. If you
 | <kbd>Enter</kbd> | Launch it |
 | <kbd>N</kbd> | New shortcut |
 | <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>F</kbd> | Search |
+| <kbd>F</kbd> | Add the selected game to favorites, or remove it |
+| <kbd>B</kbd> | Big screen |
 | <kbd>F11</kbd> | Fullscreen |
 | <kbd>Esc</kbd> | Cancel a launch, close the panel, or leave delete mode |
 
@@ -162,10 +182,14 @@ Open **Settings** from the sliders button in the toolbar. It fills the window; <
 > **Third-party plugins.** Plugins, themes and language packs that don't ship with lwnchr are made by third parties. The lwnchr developers don't review, control or endorse them, and aren't responsible for any damage, data loss, malware, security problem or legal issue that comes from installing or using them. lwnchr does not endorse piracy: don't use lwnchr or its plugins to get, run or share games or software you have no right to use. Install and use third-party plugins at your own risk.
 
 - **Plugins:** turn plugins on or off, change their settings with **Configure**, or open their code with **Edit**. Editing a built-in plugin saves your own copy, and **Reset to built-in** removes it. **New plugin** starts from a template.
-- **Appearance:** set the accent color and pick a theme, or **Duplicate** one and edit its JSON. A theme can move the sidebar to the right or hide it, put the details panel on the left or along the bottom, move the toolbar to the bottom, and make lists compact. If a theme breaks the window, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> to go back to Dark.
+- **Themes:** set the accent color and a wallpaper (the theme's, your own image or none), and pick a theme, or **Duplicate** one and edit its JSON. A theme can move the sidebar to the right or hide it, put the details panel on the left or along the bottom, move the toolbar to the bottom, and make lists compact. If a theme breaks the window, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> to go back to Dark.
 - **Languages:** see above.
 - **Metadata providers:** Steam Store, Epic Games Store, GOG catalog, CheapShark and Wikipedia are plugins too, and SteamGridDB, IGDB and RAWG add artwork and details for any game once you enter a free API key. Pick the store region for prices in **Settings**. They fetch artwork, descriptions, the Explore charts and search, the Steam games in **Not installed**, player counts and prices. Turn one off and lwnchr stops asking that service for anything new (artwork it saved before still loads from its image host). When none is on, **Explore** and **Not installed** show a warning, and **Not installed** also warns when no game service is on.
-- **Gallery:** browse and install plugins, themes and languages from galleries. The [default gallery](https://github.com/ChoiceZero/lwnchr-plugins) is listed out of the box. Paste a GitHub repository link, or an https link to a web folder with a `gallery.json`, to add another one.
+- **Steam data:** the plugin behind the **Database** tab and the Steam facts next to a game's description. It isn't affiliated with SteamDB, and reads the same kind of data from Steam, the SteamCMD API and SteamSpy. **Configure** turns the last two off.
+- **Installed apps:** the plugin behind the **Apps** tab and its sidebar section. It lists the apps in the Linux application menu, the Windows Start menu or the macOS Applications folders, with categories, and shows icons from your icon theme on any Linux desktop or the programs' own icons on Windows. Its settings name another icon theme or an icon pack folder.
+- **Advanced statistics:** a plugin you can add from the gallery; it doesn't ship with lwnchr, because recording what you play should be your choice. It adds a **Statistics** tab (playtime by day, game, genre and platform, habits, streaks, new games in your store libraries) and a **Wrapped** of your year every 1 December. Before it installs, lwnchr shows its data usage policy and asks you to accept it. Everything stays on your computer, and **Delete its data** on its card erases it.
+- **Gallery:** browse and install plugins, themes and languages from galleries. The [default gallery](https://github.com/ChoiceZero/lwnchr-plugins) is listed out of the box. Paste a GitHub repository link, or an https link to a web folder with a `gallery.json`, to add another one. Plugins, themes and languages each have their own tab.
+- **Install links:** the [gallery site](https://choicezero.github.io/lwnchr-plugins/) lists the default gallery's plugins and themes, and its **Add to lwnchr** buttons open lwnchr with an `lwnchr://install` link. lwnchr shows what the link installs, from where and with which access, and installs nothing until you confirm. Links to any other gallery work too, with a warning that it is third-party. The Windows installer, the .deb, the AppImage (once it has run) and the macOS app register `lwnchr://` links; the portable Windows .exe doesn't.
 - **Data:** **Export** saves your library (shortcuts, collections, playtime, achievements, price history), settings, plugin settings and the plugins, themes and languages you installed to one `.json` file. API keys and other secret plugin settings stay out unless you tick **Include API keys and passwords**. **Import** shows what a file holds, then **Merge** (adds what isn't here yet) or **Replace** (swaps in the file's library and settings, after saving the current one as `library-before-import.json`).
 - **Compatibility checks:** each plugin card lists errors and warnings, from its manifest and code (missing permissions, sandbox-blocked browser APIs, hooks that never run) and from its runs (refused requests, failures, slow or unusable results). **Check** runs them again; installs and editor saves run them too. Plugins are also checked against each other: a plugin's `requires` must be installed, on and new enough, plugins it `conflicts` with must be off, and the card warns when two library plugins scan the same platform or two metadata providers share a hook and priority. A plugin whose requirements aren't met, or that conflicts with a plugin that is on, doesn't run until that's fixed, and turning on a conflicting plugin offers to turn the other one off. Plugins lwnchr can't run (an unknown type, a broken `plugin.json`, a newer `minAppVersion` or another system) show as **Unsupported** with the reason; older `plugin.json` shapes it can still read are converted, with a warning to update the plugin.
 
@@ -186,10 +210,11 @@ The in-app **Help** page (the **?** button) covers troubleshooting.
 
 ## Privacy and data sources
 
-lwnchr has no account, analytics or telemetry. To fetch artwork and stats, its metadata provider plugins send a shortcut's name or Steam app id to these services. lwnchr asks each one only while its plugin is on; artwork saved earlier keeps loading from where it was found:
+lwnchr has no account, analytics or telemetry. The update check asks GitHub which releases exist, unless you turn it off. To fetch artwork and stats, its metadata provider plugins send a shortcut's name or Steam app id to these services. lwnchr asks each one only while its plugin is on; artwork saved earlier keeps loading from where it was found:
 
 - [Steam Store and Steam Web API](https://store.steampowered.com/) (Valve): artwork, descriptions, prices, player counts.
 - [CheapShark](https://www.cheapshark.com/): prices by store and the lowest recorded price.
+- [SteamCMD API](https://www.steamcmd.net/) and [SteamSpy](https://steamspy.com/): depots, branches and owner estimates for the **Database** tab and a Steam game's details. lwnchr sends the Steam app id when a game's details show, which includes the first game in your library when lwnchr starts. Turn either one off in the **Steam data** plugin's settings. Nothing is requested from SteamDB, which doesn't allow it; lwnchr only links to it.
 - [GOG catalog](https://www.gog.com/): trending, bestselling and search results for **Explore**.
 - [Epic Games Store](https://store.epicgames.com/): the week's free games for **Explore**.
 - [Wikipedia](https://www.wikipedia.org/): descriptions (CC BY-SA 4.0) and images. Each image keeps its own license.
@@ -217,7 +242,7 @@ npm run build   # package into src-tauri/target/release/bundle/
 
 ## Releasing
 
-Releases are built by [GitHub Actions](.github/workflows/release.yml) on Windows and Linux. To publish one, push a version tag:
+Releases are built by [GitHub Actions](.github/workflows/release.yml) on Windows, Linux and macOS. To publish one, push a version tag:
 
 ```sh
 git tag v1.1.0 && git push origin v1.1.0               # release
@@ -233,6 +258,8 @@ The workflow then does four things in order:
 
 To test the packages without publishing, run the **Release** workflow by hand from the Actions tab. It uploads every package as a build artifact and skips the release.
 
+Every night, if `main` changed, the same workflow replaces the `nightly` prerelease with a build of `main`, versioned like `1.0.1-nightly.202612210317`. Run it by hand on `main` with **Publish as the nightly release** ticked to do it at once.
+
 ## Disclaimer
 
 Plugins, themes and language packs that don't ship with lwnchr are made by third parties. The lwnchr developers don't review, control or endorse them, and aren't responsible for any damage, data loss, malware, security problem or legal issue that comes from installing or using them. lwnchr does not endorse piracy: don't use lwnchr or its plugins to get, run or share games or software you have no right to use. Install and use third-party plugins at your own risk.
@@ -245,7 +272,7 @@ lwnchr is built with AI assistance. Much of its code and documentation was writt
 
 ## Contributing
 
-Bug reports, translations and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Bug reports, translations and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Support
 

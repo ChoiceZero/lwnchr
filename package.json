@@ -22,7 +22,8 @@
     "build": "tauri build",
     "test": "node --test",
     "sync-gallery": "node scripts/sync-gallery.mjs",
-    "smoke": "node scripts/plugin-smoke.mjs"
+    "smoke": "node scripts/plugin-smoke.mjs",
+    "smoke:live": "node scripts/plugin-smoke.mjs --live"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.13.1"

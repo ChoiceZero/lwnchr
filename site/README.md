@@ -22,7 +22,8 @@ Then open <http://localhost:8000/>.
 | `docs/*.html` | The documentation. Each page carries the same sidebar. |
 | `assets/site.css` | All styles. The colors come from the app's `src/style.css`. |
 | `assets/site.js` | Folds the docs sidebar on narrow screens |
-| `assets/icon.svg`, `assets/screenshot.png` | Copies of `src/assets/icon.svg` and `docs/screenshot.png` |
+| `assets/icon.svg` | A copy of `src/assets/icon.svg` |
+| `assets/*.webp` | Screenshots. The repository's README shows them too. |
 
 To add a docs page, copy an existing one, then add a link to it in the sidebar of every page under `docs/`, and fix the "Previous" and "Next" links of its neighbors.
 

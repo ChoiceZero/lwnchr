@@ -2,8 +2,10 @@
 /* global LW */
 // Runs inside the sandboxed plugin frame. The plugin's code calls lwnchr.register({ scan, owned, ... });
 // the host page sends { t: 'run', hook, code, ctx } and gets { t: 'done', value | error } back.
-// ctx.fs, ctx.reg, ctx.windows, ctx.fetchJSON, ctx.fetch and ctx.cache are requests to the host, which checks the plugin's permissions.
+// ctx.fs, ctx.desktop, ctx.icons, ctx.reg, ctx.windows, ctx.fetchJSON, ctx.fetch, ctx.library and ctx.cache are requests to the host, which checks the plugin's permissions.
 // The achievements hook also gets ctx.game (the shortcut) and ctx.lang (the language to show names in).
+// The stats hook gets ctx.saved, what its last run returned as "save".
+// Database hooks get ctx.chart (charts), ctx.query (search), ctx.game (summary) or ctx.id (info).
 // Metadata hooks get ctx.game (details, live), ctx.kind (trending), ctx.query (search) or ctx.steamAppIds (items), and ctx.region.
 // The playtime hook gets ctx.game. The '__describe' run only loads the code and reports its hooks.
 
@@ -46,12 +48,18 @@ function makeCtx(c) {
       realpath: path => call('fs.realpath', [path]),
       readJSON: async path => { try { return JSON.parse(await call('fs.read', [path])); } catch { return null; } },
     },
+    // Linux: { desktop, dataHome, dataDirs, gnome, cinnamon, mate } (the last three are GSettings icon themes). Needs "fs".
+    desktop: () => call('desktop', []),
+    // Windows: the icons of shortcuts or programs, as JSON text: { path: { target, png (base64) } }. Needs "fs".
+    icons: paths => call('icons', [paths]),
     reg: (...args) => call('reg', args),
     windows: { query: kind => call('win', [kind]) },
     // opts: { headers, method: 'GET' | 'POST', body: a string }.
     fetchJSON: (url, opts) => call('fetch', [url, opts?.headers, opts?.method, opts?.body]),
     // Any response: { status, headers, text }. opts.redirect 'manual' returns redirects instead of following them.
     fetch: (url, opts) => call('request', [url, opts?.headers, opts?.method, opts?.body, opts?.redirect]),
+    // The user's games, with playtime, sessions and achievements, and the games they own. Needs "library".
+    library: () => call('library', []),
     // Values kept for this session only, such as an access token. seconds defaults to an hour, at most a day.
     cache: { get: key => call('cache.get', [key]), set: (key, value, seconds) => call('cache.set', [key, value, seconds]) },
   };

@@ -14,9 +14,9 @@ function app({ failWrite = () => false, old = OLD, next = NEW, state = { gallery
   const listeners = new Set(), frames = [], disk = [];
   let held = null; // a pending read of the entry, released by the test
   const c = {
-    console, setTimeout, clearTimeout, URL, Blob, structuredClone, AbortController,
-    S: { settings: { lang: 'en', plugins: { demo: JSON.parse(JSON.stringify(state)) } }, info: { platform: 'linux', version: '1.0.0', data_dir: '/data/lwnchr', appdata: '/cfg' }, games: [], gen: 0, store: {}, main: 'library' },
-    t: k => k, esc: s => String(s), svg: () => '', flash: () => {}, renderPanel: () => {}, render: () => {}, refreshStore: () => {},
+    console, setTimeout, clearTimeout, URL, URLSearchParams, Blob, structuredClone, AbortController,
+    S: { settings: { lang: 'en', plugins: { demo: JSON.parse(JSON.stringify(state)) } }, info: { platform: 'linux', version: '1.0.0', data_dir: '/data/lwnchr', appdata: '/cfg' }, games: [], gen: 0, store: {}, apps: {}, main: 'library' },
+    t: k => k, esc: s => String(s), svg: () => '', flash: () => {}, renderPanel: () => {}, render: () => {}, refreshStore: () => {}, loadApps: () => {}, renderSide: () => {}, platIcon: () => '', Db: { reset() {} }, Stats: { reset() {}, library: () => ({ games: [], owned: null }) },
     persist: async () => { disk.push(JSON.parse(JSON.stringify(c.S.settings))); },
     save: async () => { disk.push(JSON.parse(JSON.stringify(c.S.settings))); },
     location: { reload() {} },
@@ -27,7 +27,7 @@ function app({ failWrite = () => false, old = OLD, next = NEW, state = { gallery
     },
     api: {
       getText: async url => url.endsWith('plugin.json') ? JSON.stringify(next) : 'NEW CODE',
-      fs: { realpath: async p => p }, writeJson: async () => {},
+      fs: { realpath: async p => p }, writeJson: async () => {}, takeLink: async () => null,
       user: {
         read: async (kind, path) => {
           if (path === 'demo/main.js' && held === 'next') return new Promise(r => { held = r; });
@@ -42,7 +42,7 @@ function app({ failWrite = () => false, old = OLD, next = NEW, state = { gallery
   vm.createContext(c);
   for (const f of ['src/lib.js', 'src/extensions.js']) vm.runInContext(fs.readFileSync(f, 'utf8'), c, { filename: f });
   vm.runInContext(`Ext.plugins = [{ id: 'demo', source: 'user', overrides: ${overrides}, manifest: ${JSON.stringify(old)} }];
-    Ext.galleries[${JSON.stringify(G)}] = { base: 'https://x/', plugins: [{ id: 'demo', name: 'Demo', path: 'demo', version: '2.0.0' }] };`, c);
+    Ext.galleries[${JSON.stringify(G)}] = { base: 'https://x/', plugins: [{ kind: 'plugin', id: 'demo', name: 'Demo', path: 'demo', version: '2.0.0' }] };`, c);
   const run = code => vm.runInContext(code, c);
   return { c, run, files, disk, frames, listeners, holdNextRead: () => { held = 'next'; }, release: text => held(text) };
 }
@@ -136,4 +136,200 @@ test("an import without a plugin's files keeps this computer's record of its gal
   await a.run("applyImport('replace')");
   assert.equal(a.c.S.settings.plugins.demo.gallery, G);
   assert.equal(a.c.S.settings.plugins.demo.config.token, 'SECRET');
+});
+
+// Opens an install link in a fresh app whose galleries all list "demo" 2.0.0.
+async function openLink(link, opts) {
+  const a = app(opts);
+  a.c.S.mode = 'view';
+  a.c.pageHead = a.c.chipBtn = a.c.platIcon = () => '';
+  a.links = [link];
+  a.c.api.takeLink = async () => a.links.shift() ?? null;
+  a.c.api.getJSON = async () => ({ plugins: [{ id: 'demo', name: 'Demo', path: 'demo', version: '2.0.0', permissions: [] }] });
+  await a.run('Ext.takeLink()');
+  return a;
+}
+
+test('an install link waits for the user, and warns unless the gallery is lwnchr\'s own', async () => {
+  const own = await openLink('lwnchr://install?kind=plugin&id=demo&gallery=https://github.com/ChoiceZero/lwnchr-plugins');
+  assert.equal(own.run('Ext.ui.link.official'), true);
+  assert.doesNotMatch(own.run('Ext.linkHtml()'), /ask-warn/);
+  assert.equal(own.files.get('demo/main.js'), 'OLD CODE');
+  // A branch of the official repository is someone else's code until it is merged.
+  for (const g of [G, 'https://github.com/ChoiceZero/lwnchr-plugins/tree/refs/pull/1/head']) {
+    const a = await openLink(`lwnchr://install?kind=plugin&id=demo&gallery=${encodeURIComponent(g)}`);
+    assert.match(a.run('Ext.linkHtml()'), /ask-warn/);
+    assert.match(a.run('Ext.linkHtml()'), /Reads files/); // from plugin.json; gallery.json claims no access
+    assert.equal(a.files.get('demo/main.js'), 'OLD CODE');
+  }
+});
+
+test('installing from a link adds its gallery; closing it forgets the gallery', async () => {
+  const link = `lwnchr://install?kind=plugin&id=demo&gallery=${encodeURIComponent('https://github.com/new/gallery')}`;
+  const a = await openLink(link);
+  a.run('loadPlugins = async () => {}; checkSummary = async () => ""');
+  await a.run('installLink()');
+  assert.equal(a.files.get('demo/main.js'), 'NEW CODE');
+  assert.ok(a.c.S.settings.galleries.includes('https://github.com/new/gallery'));
+  // A link that arrives during an install opens when it ends.
+  const c = await openLink(link);
+  c.run('loadPlugins = async () => {}; checkSummary = async () => ""');
+  const installing = c.run('installLink()');
+  c.links.push('lwnchr://install?kind=plugin&id=other');
+  await c.run('Ext.takeLink()');
+  assert.equal(c.run('Ext.ui.link.id'), 'demo');
+  await installing;
+  assert.equal(c.run('Ext.ui.link.id'), 'other');
+  const b = await openLink(link);
+  b.run('closeLink()');
+  assert.equal(b.run('Ext.ui.link === null && !Ext.galleries["https://github.com/new/gallery"]'), true);
+});
+
+test('a plugin that changes its access after the dialog opened is refused', async () => {
+  const a = await openLink(`lwnchr://install?kind=plugin&id=demo&gallery=${encodeURIComponent(G)}`);
+  a.c.api.getText = async url => url.endsWith('plugin.json') ? JSON.stringify({ ...NEW, permissions: ['fs', 'network'], hosts: ['evil.example'] }) : 'NEW CODE';
+  await a.run('installLink()');
+  assert.equal(a.files.get('demo/main.js'), 'OLD CODE');
+  assert.ok(a.run('Ext.ui.link'));
+});
+
+test('a built-in plugin is offered updates only from the default gallery', () => {
+  const a = app({ state: {} });
+  assert.equal(a.run("updateSource('plugin', 'demo')"), undefined); // G is only linked to, not in the user's list
+  a.run(`galleries().push(${JSON.stringify(G)})`);
+  assert.equal(a.run("updateSource('plugin', 'demo')"), G);
+  a.run("Ext.plugins[0].source = 'builtin'");
+  assert.equal(a.run("updateSource('plugin', 'demo')"), undefined);
+  a.run("Ext.galleries[DEFAULT_GALLERY] = Ext.galleries[Object.keys(Ext.galleries)[0]]");
+  assert.equal(a.run("updateSource('plugin', 'demo') === DEFAULT_GALLERY"), true);
+});
+
+const POLICY = { en: { collects: ['Playtime'], purpose: 'Statistics', storage: 'This computer', sharing: 'Nobody', retention: 'Until deleted', control: 'Delete its data' } };
+const STATS = { ...NEW, type: 'stats', platform: undefined, permissions: ['library'], dataPolicy: POLICY };
+
+test('a plugin that reads the library must state a complete data usage policy', () => {
+  const a = app(), err = m => a.run(`manifestError(${JSON.stringify(m)})`);
+  assert.equal(err(STATS), '');
+  assert.match(err({ ...STATS, dataPolicy: undefined }), /needs a dataPolicy/);
+  assert.match(err({ ...STATS, dataPolicy: { es: POLICY.en } }), /dataPolicy needs/);
+  assert.match(err({ ...STATS, dataPolicy: { en: { ...POLICY.en, sharing: ' ' } } }), /dataPolicy needs/);
+});
+
+test('a plugin with a data usage policy is installed only once the policy is accepted', async () => {
+  const a = app({ next: STATS });
+  a.run('loadPlugins = async () => {}; loadGallery = async () => {}; checkSummary = async () => ""');
+  // The Gallery's Install button opens the dialog with the policy instead of installing.
+  assert.equal(await a.run(`install(${JSON.stringify(G)}, 'plugin', 'demo')`), false);
+  assert.equal(a.files.get('demo/main.js'), 'OLD CODE');
+  await new Promise(r => setTimeout(r));
+  assert.match(a.run('Ext.linkHtml()'), /id="ext-accept"[\s\S]*data-act="ext-link-install" disabled/);
+  // Pressing Install without the tick is refused too.
+  await a.run('installLink()');
+  assert.equal(a.files.get('demo/main.js'), 'OLD CODE');
+  a.run('Ext.ui.link.accept = true');
+  assert.doesNotMatch(a.run('Ext.linkHtml()'), /data-act="ext-link-install" disabled/);
+  await a.run('installLink()');
+  assert.equal(a.files.get('demo/main.js'), 'NEW CODE');
+  assert.equal(a.c.S.settings.plugins.demo.policy, a.run(`policyKey(${JSON.stringify(STATS)})`));
+});
+
+test('a plugin does not run, or read the library, until its current policy is accepted', async () => {
+  const a = app({ old: STATS });
+  assert.equal(a.run('mayRun(Ext.plugins[0])'), false);
+  await assert.rejects(a.run("hostCall(Ext.plugins[0], 'library', [])"));
+  a.run('checkPlugin = async () => []; openPolicy(Ext.plugins[0]); acceptPolicy()');
+  assert.equal(a.run('mayRun(Ext.plugins[0])'), true);
+  assert.equal((await a.run("hostCall(Ext.plugins[0], 'library', [])")).games.length, 0);
+  a.run("Ext.plugins[0].manifest.permissions.push('network')"); // new access: asks again
+  assert.equal(a.run('mayRun(Ext.plugins[0])'), false);
+  a.run("Object.assign(pluginState('demo'), { data: { x: 1 }, gathered: 1 }); forgetData('demo')");
+  assert.equal(a.run("'data' in pluginState('demo') || 'policy' in pluginState('demo')"), false);
+});
+
+test("a plugin's full cache takes new values once old ones expire", async () => {
+  const a = app();
+  const set = k => a.run(`hostCall(Ext.plugins[0], 'cache.set', [${JSON.stringify(k)}, 1, 60])`);
+  for (let i = 0; i < 50; i++) await set(`k${i}`);
+  await assert.rejects(set('new'), /up to 50/);
+  a.run("Ext.cache.demo.get('k0').until = 0");
+  await set('new');
+  assert.equal(await a.run("hostCall(Ext.plugins[0], 'cache.get', ['new'])"), 1);
+});
+
+test("a plugin from another gallery gets the installed one's history only after the user is told", async () => {
+  const policy = app().run(`policyKey(${JSON.stringify(STATS)})`);
+  const start = gallery => {
+    const a = app({ old: { ...STATS, version: '1.0.0' }, next: STATS, state: { gallery, enabled: true, policy, data: { days: 1 } } });
+    a.run('loadPlugins = async () => {}; loadGallery = async () => {}; checkSummary = async () => ""');
+    return a;
+  };
+  // An update from the same gallery with the same policy goes ahead.
+  const same = start(G);
+  assert.equal(await same.run(`install(${JSON.stringify(G)}, 'plugin', 'demo')`), true);
+  const other = start('https://github.com/other/gallery');
+  assert.equal(await other.run(`install(${JSON.stringify(G)}, 'plugin', 'demo')`), false);
+  await new Promise(r => setTimeout(r));
+  assert.match(other.run('Ext.linkHtml()'), /gets the history it saved[\s\S]*id="ext-accept"/);
+  assert.equal(other.files.get('demo/main.js'), 'OLD CODE');
+  other.run('Ext.ui.link.accept = true');
+  await other.run('installLink()');
+  assert.equal(other.files.get('demo/main.js'), 'NEW CODE');
+});
+
+test('a second install of the same plugin waits for the user to ask again', async () => {
+  const a = app();
+  a.run('loadPlugins = async () => {}; checkSummary = async () => ""');
+  const first = a.run(`install(${JSON.stringify(G)}, 'plugin', 'demo')`);
+  assert.equal(await a.run(`install(${JSON.stringify(G)}, 'plugin', 'demo')`), false);
+  assert.equal(await first, true);
+  assert.equal(await a.run(`install(${JSON.stringify(G)}, 'plugin', 'demo')`), true);
+});
+
+test('removing a plugin deletes its history from disk before its files, or not at all', async () => {
+  const a = app({ state: { gallery: G, enabled: true, data: { days: 1 } } });
+  a.run('loadPlugins = async () => {}');
+  const persist = a.c.persist;
+  a.c.persist = async () => { throw new Error('disk full'); };
+  await a.run("removeItem('plugin', 'demo')");
+  assert.equal(a.files.size, 2);
+  assert.deepEqual({ ...a.c.S.settings.plugins.demo.data }, { days: 1 });
+  a.c.persist = async () => { assert.equal(a.files.size, 2); assert.equal(a.run('mayRun(Ext.plugins[0])'), false); await persist(); };
+  await a.run("removeItem('plugin', 'demo')");
+  assert.equal(a.disk[0].plugins.demo.data, undefined);
+  assert.equal(a.files.size, 0);
+});
+
+test('a failed database request is asked again soon, not on every redraw', async () => {
+  let calls = 0, now = 1e9;
+  const c = { LW: require('./src/lib.js'), Ext: {}, S: {}, document: { addEventListener() {} }, Date: { now: () => now },
+    runPlugin: async () => { calls++; throw new Error('offline'); } };
+  vm.createContext(c);
+  vm.runInContext(fs.readFileSync('src/database.js', 'utf8'), c);
+  const ask = async () => { vm.runInContext("ask({ id: 'p', manifest: { hosts: [] } }, 'summary', {})", c); await new Promise(r => setTimeout(r)); };
+  await ask(); await ask();
+  assert.equal(calls, 1);
+  now += 31e3;
+  await ask();
+  assert.equal(calls, 2);
+});
+
+test('an update that turns a plugin into an apps plugin stays off', async () => {
+  const a = app({ next: { ...NEW, type: 'apps' } });
+  a.run('loadPlugins = async () => {}; checkSummary = async () => ""');
+  await a.run(`install(${JSON.stringify(G)}, 'plugin', 'demo')`);
+  assert.equal(a.files.get('demo/main.js'), 'NEW CODE');
+  assert.equal(a.c.S.settings.plugins.demo.enabled, false);
+});
+
+test('a second removal waits for the first one to finish', async () => {
+  const a = app({ state: { gallery: G, enabled: true, data: { days: 1 } } });
+  a.run('loadPlugins = async () => {}');
+  let saved;
+  a.c.persist = () => new Promise(r => { saved = r; });
+  const first = a.run("removeItem('plugin', 'demo')");
+  await a.run("removeItem('plugin', 'demo')");
+  assert.equal(a.files.size, 2); // nothing is deleted while the first one's save is pending
+  saved();
+  await first;
+  assert.equal(a.files.size, 0);
 });

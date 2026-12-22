@@ -19,4 +19,5 @@ const copy = (from, to) => { cpSync(join(src, from), join(gallery, to), { recurs
 for (const id of readdirSync(join(src, 'plugins'))) if (id !== 'index.json') copy(`plugins/${id}`, `plugins/${id}`);
 for (const f of readdirSync(join(src, 'themes'))) if (f !== 'index.json') copy(`themes/${f}`, `themes/${f}`);
 for (const f of readdirSync(join(src, 'langs'))) if (f !== 'index.json') copy(`langs/${f}`, `languages/${f}`);
+copy('logos.js', 'site/logos.js'); // the platform logos for the gallery site
 execFileSync(process.execPath, [join(gallery, 'scripts', 'build-gallery.js')], { stdio: 'inherit' });

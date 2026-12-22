@@ -181,6 +181,9 @@ test('isNewer compares versions', () => {
   assert.ok(L.isNewer('1.0.0', '1.0.0-beta.1'));
   assert.ok(!L.isNewer('1.0.0-beta.2', '1.0.0'));
   assert.ok(L.isNewer('2', '1.9'));
+  assert.ok(L.isNewer('1.0.0-beta.10', '1.0.0-beta.2'));
+  assert.ok(L.isNewer('1.0.1-nightly.202612220300', '1.0.1-nightly.202612210300'));
+  assert.ok(!L.isNewer('1.0.1-nightly.202612210300', '1.0.1-nightly.202612210300'));
 });
 
 test('themeStyle validates values and builds the layout grid', () => {
@@ -499,4 +502,233 @@ test('backups leave secrets out, read back safely and merge or replace', () => {
   assert.deepEqual([merged.added, merged.games.length, merged.settings.lang, merged.settings.galleries], [0, 2, 'en', ['g2', 'g1']]);
   const replaced = L.applyBackup(cur, r.backup, 'replace', keys);
   assert.deepEqual([replaced.games.length, replaced.settings.lang, replaced.settings.plugins.igdb.config], [1, 'fr', { clientId: 'id', secret: 'mine' }]);
+});
+
+test('parseDesktopEntry', () => {
+  const f = '# c\n[Desktop Entry]\nType=Application\nName=Files\nName[es]=Archivos\nName[pt_BR]=Arquivos\nExec=nautilus --new-window %U\nIcon=org.gnome.Nautilus\nCategories=GNOME;Utility;Core;\n[Desktop Action new]\nName=New\nExec=other\n';
+  assert.deepEqual(L.parseDesktopEntry(f), { name: 'Files', exec: 'nautilus --new-window %U', icon: 'org.gnome.Nautilus', categories: ['GNOME', 'Utility', 'Core'] });
+  assert.equal(L.parseDesktopEntry(f, 'es').name, 'Archivos');
+  assert.equal(L.parseDesktopEntry(f, 'pt-BR').name, 'Arquivos');
+  assert.equal(L.parseDesktopEntry(f, 'es-419').name, 'Archivos');
+  assert.equal(L.parseDesktopEntry(f.replace('Name=Files', 'Name=My\\sFiles'), 'fr').name, 'My Files');
+  for (const k of ['NoDisplay=true', 'Hidden=true', 'Terminal=true']) assert.equal(L.parseDesktopEntry(f.replace('Type=Application', `Type=Application\n${k}`)), null);
+  assert.equal(L.parseDesktopEntry(f.replace('Type=Application', 'Type=Link')), null);
+  assert.equal(L.parseDesktopEntry('[Desktop Action x]\nType=Application\nName=A\nExec=a'), null);
+  assert.equal(L.parseDesktopEntry(null), null);
+});
+
+test('desktopExec', () => {
+  assert.deepEqual(L.desktopExec('nautilus --new-window %U'), ['nautilus', '--new-window']);
+  assert.deepEqual(L.desktopExec('"/opt/My App/app" --name="x y" %f'), ['/opt/My App/app', '--name=x y']);
+  assert.deepEqual(L.desktopExec(String.raw`sh -c 'A=\"b\" firefox %u' %u`), ['sh', '-c', String.raw`A=\"b\" firefox %u`]);
+  assert.deepEqual(L.desktopExec(String.raw`my\ app %F`), ['my app']);
+  assert.deepEqual(L.desktopExec('sh -c "echo \\"hi\\" \\$HOME" 100%%'), ['sh', '-c', 'echo "hi" $HOME', '100%']);
+  assert.deepEqual(L.desktopExec('app --icon=%i ""'), ['app', '--icon=', '']);
+  assert.deepEqual(L.desktopExec(''), []);
+});
+
+test('appCategory and macCategory', () => {
+  assert.equal(L.appCategory(['GTK', 'Video', 'Player']), 'AudioVideo');
+  assert.equal(L.appCategory(['Qt', 'Development', 'IDE']), 'Development');
+  assert.equal(L.appCategory(['X-Custom']), 'Other');
+  assert.equal(L.appCategory(undefined), 'Other');
+  assert.equal(L.macCategory('<key>LSApplicationCategoryType</key>\n\t<string>public.app-category.developer-tools</string>'), 'Development');
+  assert.equal(L.macCategory('<key>LSApplicationCategoryType</key><string>public.app-category.puzzle-games</string>'), 'Game');
+  assert.equal(L.macCategory(null), 'Other');
+});
+
+test('groupGames by category', () => {
+  const g = L.groupGames([{ name: 'a', category: 'Office' }, { name: 'b' }, { name: 'c', category: 'Graphics' }, { name: 'd', category: 'Office' }], 'category');
+  assert.deepEqual(g.map(x => [x.key, x.games.map(y => y.name)]), [['Graphics', ['c']], ['Office', ['a', 'd']], ['', ['b']]]);
+});
+
+test('iniValue', () => {
+  const kde = '[General]\nTheme=x\n[Icons]\nTheme[$e]=Papirus-Dark\n';
+  assert.equal(L.iniValue(kde, 'Icons', 'Theme'), 'Papirus-Dark');
+  assert.equal(L.iniValue(kde, 'General', 'Theme'), 'x');
+  assert.equal(L.iniValue('[Settings]\ngtk-icon-theme-name = "Tela"\n', 'Settings', 'gtk-icon-theme-name'), 'Tela');
+  assert.equal(L.iniValue(kde, 'Icons', 'Other'), '');
+  assert.equal(L.iniValue(null, 'Icons', 'Theme'), '');
+});
+
+test('parseIconTheme', () => {
+  const t = L.parseIconTheme(`[Icon Theme]
+Name=Pack
+Inherits=breeze, hicolor
+Directories=16x16/apps,48x48/apps,128x128/apps,scalable/apps,symbolic/apps,48x48/places,256x256/legacy
+ScaledDirectories=48x48@2x/apps
+
+[16x16/apps]
+Size=16
+Context=Applications
+Type=Fixed
+[48x48/apps]
+Size=48
+Context=Applications
+[48x48@2x/apps]
+Size=48
+Scale=2
+Context=Applications
+[128x128/apps]
+Size=128
+Context=Applications
+[scalable/apps]
+Size=48
+Type=Scalable
+Context=Applications
+[symbolic/apps]
+Size=16
+Type=Scalable
+Context=Applications
+[48x48/places]
+Size=48
+Context=Places
+[256x256/legacy]
+Size=256
+`);
+  assert.deepEqual(t.inherits, ['breeze', 'hicolor']);
+  assert.deepEqual(t.dirs.map(d => d.path), ['scalable/apps', '48x48/apps', '48x48@2x/apps', '128x128/apps', '256x256/legacy', '16x16/apps']);
+  assert.deepEqual(L.parseIconTheme(''), { inherits: [], dirs: [] });
+});
+
+test('parseInstallLink reads lwnchr://install links and refuses the rest', () => {
+  assert.deepEqual(L.parseInstallLink('lwnchr://install?kind=theme&id=moss'), { kind: 'theme', id: 'moss', gallery: '' });
+  assert.deepEqual(L.parseInstallLink('LWNCHR://install/?id=pt-BR&kind=lang&gallery=https%3A%2F%2Fgithub.com%2Fa%2Fb#x'), { kind: 'lang', id: 'pt-BR', gallery: 'https://github.com/a/b' });
+  for (const bad of [null, '', 'https://x/install?kind=theme&id=a', 'lwnchr://run?kind=theme&id=a', 'lwnchr://install?kind=file&id=a', 'lwnchr://install?kind=plugin&id=../a', 'lwnchr://install?kind=plugin']) assert.equal(L.parseInstallLink(bad), null);
+});
+
+test('favorites: the user\'s choice wins, otherwise the platform\'s mark counts', () => {
+  const games = [{ name: 'a', path: 'steam://run/10' }, { name: 'b', path: '/b' }, { name: 'c', path: '/c', platFavorite: true }];
+  const found = [{ path: 'steam://rungameid/10', favorite: true }, { path: '/b', favorite: false }];
+  assert.equal(L.syncFavorites(games, found), true);
+  assert.deepEqual(games.map(L.isFavorite), [true, false, true]); // c was in no scan and keeps its mark
+  assert.equal(L.syncFavorites(games, found), false);
+  // Unstarring here outlives a rescan; starring again goes back to following the platform.
+  L.toggleFavorite(games[0]); L.syncFavorites(games, found);
+  assert.deepEqual([games[0].favorite, L.isFavorite(games[0])], [false, false]);
+  L.toggleFavorite(games[0]);
+  assert.equal('favorite' in games[0], false);
+  L.syncFavorites(games, [{ path: 'steam://rungameid/10' }]);
+  assert.equal(L.isFavorite(games[0]), false);
+});
+
+test('nearest moves along the row and to the closest tile of the next row', () => {
+  const r = (x, y, w = 100, h = 50) => ({ left: x, top: y, right: x + w, bottom: y + h });
+  const tiles = [r(0, 0), r(110, 0), r(220, 0), r(0, 60), r(110, 60), r(0, 200)];
+  assert.equal(L.nearest(tiles[1], tiles, 'right'), 2);
+  assert.equal(L.nearest(tiles[1], tiles, 'left'), 0);
+  assert.equal(L.nearest(tiles[2], tiles, 'right'), -1);
+  assert.equal(L.nearest(tiles[1], tiles, 'down'), 4);
+  assert.equal(L.nearest(tiles[2], tiles, 'down'), 4);
+  assert.equal(L.nearest(tiles[4], tiles, 'down'), 5);
+  assert.equal(L.nearest(tiles[5], tiles, 'up'), 3);
+  assert.equal(L.nearest(tiles[0], tiles, 'up'), -1);
+});
+
+test('padPress fires buttons once and repeats held directions', () => {
+  const pad = (down, axes = [0, 0]) => ({ buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: down.includes(i) })), axes });
+  let r = L.padPress({}, pad([0, 15]), 0);
+  assert.deepEqual(r.press, ['ok', 'right']);
+  r = L.padPress(r.held, pad([0, 15]), 100);
+  assert.deepEqual(r.press, []);
+  r = L.padPress(r.held, pad([0, 15]), 500);
+  assert.deepEqual(r.press, ['right']);
+  r = L.padPress(r.held, pad([]), 510);
+  assert.deepEqual(L.padPress(r.held, pad([0]), 520).press, ['ok']);
+  assert.deepEqual(L.padPress({}, pad([], [.2, -.9]), 0).press, ['up']);
+});
+
+test('themeStyle reads wallpapers and bigScreen, and refuses pictures from the network', () => {
+  const g = 'radial-gradient(at 20% 0%, rgba(1, 2, 3, .5), transparent 60%), linear-gradient(#000, #111)';
+  const s = L.themeStyle({ wallpaper: { image: g, dim: 500, blur: '8' }, bigScreen: { colors: { bg: '#000', accent: 'url(https://x)' }, tiles: 'square', background: 'nope', tileSize: 9000, wallpaper: { image: 'data:image/png;base64,AA==' } } });
+  assert.deepEqual(s.wallpaper, { image: g, vars: { '--wp-dim': '90%', '--wp-blur': '8px', '--glass': '78%' } });
+  assert.deepEqual(s.big.vars, { '--bg': '#000', '--big-tile': '600' });
+  assert.deepEqual(s.big.attrs, { background: 'game', tiles: 'square' });
+  assert.equal(s.big.wallpaper.image, 'url("data:image/png;base64,AA==")');
+  for (const image of ['https://x/y.png', 'url(https://x/y.png)', 'linear-gradient(#000, #111), url(https://x)', 'linear-gradient(#000, #111);}', 'data:text/html;base64,AA==', 'data:image/png;base64,AA==") , url("https://x', 7])
+    assert.equal(L.themeStyle({ wallpaper: { image } }).wallpaper, null);
+  assert.equal(L.themeStyle(null).wallpaper, null);
+});
+
+test('library plugins report favorites from Steam and Heroic files', async () => {
+  const files = {
+    '/h/.local/share/Steam/config/loginusers.vdf': '"users"{"76561197960265729"{"MostRecent" "1"}}',
+    '/h/.local/share/Steam/steamapps/appmanifest_10.acf': '"AppState"{"appid" "10" "name" "Ten"}',
+    '/h/.local/share/Steam/steamapps/appmanifest_20.acf': '"AppState"{"appid" "20" "name" "Twenty"}',
+    '/h/.config/heroic/store/config.json': '{"games":{"favourites":[{"appName":"g1","title":"G"}]}}',
+    '/h/.config/heroic/gog_store/installed.json': '{"installed":[{"appName":"g1","install_path":"/x/G One"},{"appName":"g2","install_path":"/x/G Two"}]}',
+  };
+  const names = () => Object.keys(files);
+  const read = async p => files[p] ?? null;
+  const ctx = { platform: 'linux', home: '/h', config: {}, join: (...p) => p.join('/'), lines: () => [],
+    fs: { read, readJSON: async p => JSON.parse(files[p] ?? 'null'), exists: async p => names().some(f => f.startsWith(p + '/')), realpath: async p => p,
+      list: async d => names().filter(f => f.startsWith(d + '/')).map(f => f.slice(d.length + 1).split('/')[0]) } };
+  const scan = id => { let p; new Function('lwnchr', 'LW', require('node:fs').readFileSync(`src/plugins/${id}/main.js`, 'utf8'))({ register: x => { p = x; } }, L); return p.scan(ctx); };
+  const favs = async id => (await scan(id)).map(g => [g.name, !!g.favorite]);
+  const user = '/h/.local/share/Steam/userdata/1';
+  files[`${user}/7/remote/sharedconfig.vdf`] = '"UserRoamingConfigStore"{"Software"{"Valve"{"Steam"{"apps"{"20"{"tags"{"0" "favorite"}}}}}}}';
+  assert.deepEqual(await favs('steam'), [['Ten', false], ['Twenty', true]]);
+  files[`${user}/config/cloudstorage/cloud-storage-namespace-1.json`] = JSON.stringify([['user-collections.favorite', { value: '{"id":"favorite","added":[10],"removed":[]}' }]]);
+  assert.deepEqual(await favs('steam'), [['Ten', true], ['Twenty', false]]);
+  assert.deepEqual(await favs('gog'), [['G One', true], ['G Two', false]]);
+  files['/h/.config/heroic/store/config.json'] = '{"games":{"favourites":{}}}';
+  assert.deepEqual(await favs('gog'), [['G One', false], ['G Two', false]]);
+});
+
+test('pickUpdate follows the channel and only offers newer versions', () => {
+  const url = tag => `https://github.com/ChoiceZero/lwnchr/releases/tag/${tag}`;
+  const rel = (tag_name, name, prerelease, more) => ({ tag_name, name, prerelease, draft: false, html_url: url(tag_name), ...more });
+  const list = [
+    rel('nightly', 'lwnchr 1.2.1-nightly.202612210300', true), rel('v1.3.0', 'draft', false, { draft: true }),
+    rel('v1.1.0', 'lwnchr v1.1.0', false), rel('v1.2.0', 'lwnchr v1.2.0', false), rel('v9.0.0', 'x', false, { html_url: 'https://example.com/' }),
+  ];
+  assert.deepEqual(L.pickUpdate(list, 'stable', '1.0.0'), { version: '1.2.0', url: url('v1.2.0') });
+  assert.deepEqual(L.pickUpdate(list, 'nightly', '1.2.0'), { version: '1.2.1-nightly.202612210300', url: url('nightly') });
+  assert.equal(L.pickUpdate(list, 'nightly', '1.2.1-nightly.202612210300'), null);
+  assert.equal(L.pickUpdate(list, 'stable', '1.2.0'), null);
+  assert.equal(L.pickUpdate({ message: 'rate limited' }, 'stable', '1.0.0'), null);
+});
+
+test('cleanDb keeps text, https links and the tables lwnchr draws', () => {
+  const list = L.cleanDb('charts', { charts: [{ id: 'a', title: 'A' }, { id: 'no title' }], chart: 'a', columns: ['Now', {}], items: [{ id: 7, name: 'Game', image: 'http://x/y.png', cells: [5, null, 'z'] }, { name: 'no id' }, null] });
+  assert.deepEqual(list.charts, [{ id: 'a', title: 'A' }]);
+  assert.deepEqual(list.columns, ['Now', '']);
+  assert.deepEqual(list.items, [{ id: '7', name: 'Game', image: '', adult: false, cells: ['5', '', 'z'] }]);
+  const info = L.cleanDb('info', { id: 1, name: 'Game', links: [{ label: 'Store', url: 'https://a.example/' }, { label: 'Bad', url: 'javascript:alert(1)' }], pages: [{ id: 'p', title: 'P', blocks: [
+    { type: 'table', columns: ['K', 'V'], rows: [['a', 1], ['', ''], 'junk'] }, { type: 'table', rows: [] }, { type: 'links', items: [{ label: 'x', url: 'file:///etc/passwd' }, { label: 'y', url: 'https://b.example/' }] }, { type: 'links', items: [] }] }] });
+  assert.deepEqual(info.links, [{ label: 'Store', url: 'https://a.example/' }]);
+  assert.deepEqual(info.pages[0].blocks.map(b => b.rows || b.items), [[['a', '1']], [{ label: 'y', text: '', url: 'https://b.example/' }]]);
+  assert.equal(L.cleanDb('summary', { id: '1', blocks: [] }), null);
+  for (const hook of ['charts', 'search', 'summary', 'info']) assert.equal(L.cleanDb(hook, null), null);
+  assert.equal(L.cleanDb('info', { id: 1 }), null);
+  // The app's own window loads the images, so only from the plugin's hosts.
+  const pic = url => L.cleanDb('info', { id: 1, name: 'Game', image: url }, ['cdn.example']).image;
+  assert.deepEqual(['https://cdn.example/a.jpg', 'https://evil.example/a.jpg', 'https://cdn.example@evil.example/a.jpg', 'https://cdn.example.evil.example/', 'https://CDN.EXAMPLE:443/a.jpg'].map(pic), ['https://cdn.example/a.jpg', '', '', '', 'https://CDN.EXAMPLE:443/a.jpg']);
+  assert.equal(L.cleanDb('info', { id: 1, name: 'Game', image: 'https://cdn.example/a.jpg' }, ['CDN.Example']).image, 'https://cdn.example/a.jpg');
+  const bars = L.cleanDb('summary', { blocks: [{ type: 'bars', items: [5, '7', 'Infinity', -1, NaN, { toString: 0 }].map(value => ({ label: 'x', value })) }] });
+  assert.deepEqual(bars.blocks[0].items.map(i => i.value), [5, 7, 0, 0, 0, 0]);
+});
+
+test('cleanStats keeps only the shapes lwnchr draws, as text and numbers', () => {
+  const r = L.cleanStats({ pages: [
+    { id: 'a', title: 'A', blocks: [{ type: 'bars', title: 1, items: [{ label: 'x', value: '3' }, { label: 'y', value: -2, html: '<b>' }, null] }, { type: 'iframe', items: [{}] }, { type: 'text' }, { type: 'tiles', items: [{ label: 'T', value: 5 }] }] },
+    { id: 'no title' }, 'junk',
+  ], wrapped: [{ year: 2025, slides: [{ title: 'S', value: 'V' }] }, { year: 2026, title: 'W', slides: [{ title: 'S' }] }, { year: 'x', slides: [{}] }, { year: 2024, slides: [] }] });
+  assert.deepEqual(r.pages.map(p => p.blocks.map(b => b.type)), [['bars', 'tiles']]);
+  assert.deepEqual(r.pages[0].blocks[0].items.map(i => i.value), [3, 0]);
+  assert.equal(r.pages[0].blocks[1].items[0].value, '5');
+  assert.deepEqual(r.wrapped.map(w => [w.year, w.title]), [[2026, 'W'], [2025, '2025']]);
+  assert.deepEqual(L.cleanStats(null), { pages: [], wrapped: [] });
+});
+
+test('steam-data leaves out a page whose data is malformed and keeps the rest', async () => {
+  let p;
+  new Function('lwnchr', 'LW', require('node:fs').readFileSync('src/plugins/steam-data/main.js', 'utf8'))({ register: x => { p = x; } }, L);
+  const fetchJSON = async url => url.includes('GetItems') ? { response: { store_items: [{ success: 1, appid: 10, name: 'Ten' }] } }
+    : url.includes('steamcmd') ? { data: { 10: { depots: { 11: null }, config: { installdir: 'Ten' } } } } : {};
+  const r = L.cleanDb('info', await p.info({ lang: 'en', region: 'us', id: '10', config: { steamcmd: true }, fetchJSON }));
+  const blocks = id => r.pages.find(x => x.id === id).blocks.length;
+  assert.equal(r.name, 'Ten');
+  assert.equal(blocks('depots'), 0);
+  assert.equal(blocks('config'), 1);
 });
