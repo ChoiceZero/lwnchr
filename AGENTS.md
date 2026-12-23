@@ -19,6 +19,7 @@ A quiet launcher for games and apps on Windows, Linux and macOS. Tauri 2: a Rust
 - The files in `src/` are classic scripts that share one global scope, loaded in the order `index.html` lists them. `app.js` comes last and starts the app. A new file needs a `<script>` tag there, `'use strict'`, and a `/* global */` comment naming what it takes from the others.
 - `S` in `app.js` is all state. `S.games` and `S.settings` are saved to `library.json` in the app data folder. Change `S`, call `save()`, then the matching `render*()` function.
 - `render*()` functions build HTML strings. Clicks are delegated: elements carry `data-act`, and one handler switches on it.
+- `scripts/licenses.mjs` writes `src/licenses.txt` (not in git) before each build, for **About → Licenses**. It fails the build when a new library has no license text it can find.
 - `lib.js` exports the `LW` object and stays free of the DOM, `S` and `api`, so Node can test it.
 - `extensions.test.js` runs `extensions.js` in a `vm` context with stand-ins for the globals. When `extensions.js` starts using another file's global, add a stand-in there.
 - `nav.js` draws the sidebar or the bar of tabs, never both. `LW.themeStyle` lays out the window from the theme and the user's choice (`settings.nav`), and `LW.navTabs` lists the tabs. Themes style the page by its class names, so rename one that `site/docs/themes.html` lists only with that page.
@@ -29,6 +30,8 @@ A quiet launcher for games and apps on Windows, Linux and macOS. Tauri 2: a Rust
 - Hooks run in a sandboxed iframe with no IPC and no network. Every file, registry and network request is posted to `extensions.js`, which checks it against the manifest's `permissions` and `hosts`. That check is the security boundary, because `capabilities/default.json` allows any https host. Keep new plugin powers behind it.
 - `steam-data` shows what SteamDB lists but reads it from Steam, the SteamCMD API and SteamSpy. SteamDB forbids automated requests, so only link to it.
 - Before an `offers` plugin reads a new service, check its terms and `robots.txt`. The terms of PlayStation, Microsoft and Nintendo, and of most hardware brands, forbid automated requests, so only link to them. CheapShark requires its own redirect links and requests made when the user acts, not on a timer.
+- Don't bring back a PlayStation Network plugin: Sony's terms (10.7) forbid scripts with an account, and it signed in as Sony's own app. `gog-catalog` stays off until the user turns it on (`OFF_AT_FIRST`), because GOG's agreement (11.1 e) bans programs that collect information about its services.
+- Use only free images from Wikipedia, and made-up games in published screenshots.
 - `brand-giveaways` only links to the brands' official pages and says so in its note. Don't add their prize draws by hand: they go out of date between releases.
 - `LW.TYPE_HOOKS` lists the plugin types and their hooks. What a hook returns is untrusted: pass it through a `clean*` function in `lib.js` before it reaches `S` or the page.
 - A plugin with the `library` permission must state a `dataPolicy`, and runs only after the user accepts it. A changed policy asks again.

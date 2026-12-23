@@ -4,7 +4,9 @@
   "version": "../package.json",
   "identifier": "io.github.choicezero.lwnchr",
   "build": {
-    "frontendDist": "../src"
+    "frontendDist": "../src",
+    "beforeDevCommand": { "script": "node scripts/licenses.mjs", "wait": true },
+    "beforeBuildCommand": "node scripts/licenses.mjs"
   },
   "app": {
     "withGlobalTauri": true,

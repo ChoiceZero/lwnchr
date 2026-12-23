@@ -108,12 +108,6 @@ test('decodeEntities', () => {
   assert.equal(L.decodeEntities('Tom &amp; Jerry&#39;s &quot;game&quot; <b>x</b> &#x263A;'), 'Tom & Jerry\'s "game" x ☺');
 });
 
-test('infoboxImage', () => {
-  assert.equal(L.infoboxImage('{{Infobox video game\n| title = Minecraft\n| image = Minecraft Logo (higher quality).png\n| developer = Mojang'), 'Minecraft Logo (higher quality).png');
-  assert.equal(L.infoboxImage('| logo = [[File:FortniteLogo.svg|250px]]'), 'FortniteLogo.svg');
-  assert.equal(L.infoboxImage('| image = \n| caption = x'), null);
-});
-
 test('fmtDuration', () => {
   assert.equal(L.fmtDuration(0), '0m');
   assert.equal(L.fmtDuration(45 * 6e4), '45m');

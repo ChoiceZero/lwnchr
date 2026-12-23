@@ -36,9 +36,6 @@ const decodeEntities = s => String(s ?? '')
 // A numeric entity outside Unicode stays as written instead of throwing.
 const codePoint = (n, raw) => Number.isInteger(n) && n >= 0 && n <= 0x10ffff ? String.fromCodePoint(n) : raw;
 
-// First image/logo file named in a Wikipedia article's infobox wikitext.
-const infoboxImage = w => (String(w ?? '').match(/\|\s*(?:image|logo)\s*=\s*(?:\[\[)?(?:File:|Image:)?([^|\]\n]+?\.(?:png|jpe?g|svg|webp|gif))/i) || [])[1]?.trim() || null;
-
 // Where to see a game in its platform's store. Steam gets the exact page when the app id is known.
 function storeUrl(g) {
   const q = encodeURIComponent(g?.name || '');
@@ -1142,5 +1139,5 @@ function typeahead(labels, at, text) {
   return -1;
 }
 
-const LW = { cleanTabs, navTabs, cleanPages, PAGE_IDS, cleanOffers, offerState, fmtSpan, tagChoices, placeMenu, typeahead, isFavorite, toggleFavorite, syncFavorites, nearest, padPress, wallpaper, WALLPAPER, applyEdits, updateKeepsKeys, revertEdits, anySignal, pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, cleanEmulator, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, parseInstallLink, isNewer, pickUpdate, cleanStats, cleanDb, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, parseDesktopEntry, desktopExec, appCategory, macCategory, APP_CATS, iniValue, parseIconTheme, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
+const LW = { cleanTabs, navTabs, cleanPages, PAGE_IDS, cleanOffers, offerState, fmtSpan, tagChoices, placeMenu, typeahead, isFavorite, toggleFavorite, syncFavorites, nearest, padPress, wallpaper, WALLPAPER, applyEdits, updateKeepsKeys, revertEdits, anySignal, pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, cleanEmulator, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, parseInstallLink, isNewer, pickUpdate, cleanStats, cleanDb, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, parseDesktopEntry, desktopExec, appCategory, macCategory, APP_CATS, iniValue, parseIconTheme, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, fmtDuration, appendPrice, dailyTotals };
 if (typeof module === 'object') module.exports = LW;

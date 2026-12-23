@@ -1,9 +1,9 @@
 {
   "id": "gog-catalog",
   "name": "GOG catalog",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "author": "ChoiceZero",
-  "description": "Trending and bestselling games from the GOG catalog for Explore, and GOG store search.",
+  "description": "Trending and bestselling games from the GOG catalog for Explore, and GOG store search. Off until you turn it on: GOG's user agreement bans programs that collect information about its services without permission.",
   "license": "GPL-3.0-or-later",
   "repository": "https://github.com/ChoiceZero/lwnchr-plugins",
   "type": "metadata",

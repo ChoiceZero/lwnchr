@@ -56,7 +56,7 @@ There is no framework and no JavaScript build step: `src/` is served as is. The 
 | `src-tauri/tauri.conf.json` | Window, security policy and installer settings |
 | `src-tauri/capabilities/default.json` | What the page may call |
 | `lib.test.js`, `extensions.test.js` | Tests for `lib.js`, and for installing and updating plugins |
-| `scripts/` | The checks CI runs, the plugin smoke tests and the gallery sync |
+| `scripts/` | The checks CI runs, the plugin smoke tests, the gallery sync and the list of library licenses |
 | `site/` | The [website and documentation](https://choicezero.github.io/lwnchr/). See [site/README.md](site/README.md). |
 
 ## Guidelines

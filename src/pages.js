@@ -24,6 +24,7 @@ const PAGE = {
     bugTitle: 'Title', bugWhat: 'What happened, and what did you expect?', bugSteps: 'Steps to reproduce', bugSystem: 'System',
     bugCopy: 'Copy report', bugCopied: 'Copied to the clipboard', bugOpen: 'Open on GitHub',
     bugPrivacy: 'Nothing is sent automatically. You review the issue on GitHub, and you need a GitHub account to submit it.',
+    legalText: 'lwnchr is free software under the GPL-3.0-or-later, with no warranty. The GPL and the licenses of the open-source libraries in lwnchr come with the app.', legalMore: 'Trademarks, data sources and privacy', licenses: 'Licenses',
     license: 'Licensed under GPL-3.0-or-later.', runSetup: 'Run setup again',
     welcome: 'Welcome to lwnchr', welcomeText: 'Pick a language, a theme and an accent color. You can change them later in Settings.',
     skip: 'Skip', addFirst: 'Add first shortcut', next: 'Next', back: 'Back', finish: 'Done',
@@ -65,7 +66,7 @@ const PAGE = {
       <h3>Platform libraries</h3>
       <p>Click <b>Scan libraries</b> in the sidebar to find installed games from Steam, the Epic Games Launcher, GOG Galaxy, the Xbox app (Windows only) and Heroic. Select the ones you want in the grid and press <b>Import</b>. The sidebar then filters your list by platform.</p>
       <h3>Themes and plugins</h3>
-      <p>Open <b>Settings</b> from the sliders button, then <b>Plugins</b>. Each platform scan is a plugin you can turn off, configure or edit. So is each metadata provider: Steam Store, Wikipedia, the GOG catalog, the Epic Games Store and CheapShark fetch artwork, descriptions, prices and the store charts. With all of them off, lwnchr stays offline, and Not installed and Explore say what is missing. Themes change colors and the layout. Install more from the <b>Gallery</b> tab. If a theme breaks the window, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> to go back to Dark. <b>Settings → Data</b> exports your library, settings and add-ons to one file and imports them again, on this computer or another.</p>
+      <p>Open <b>Settings</b> from the sliders button, then <b>Plugins</b>. Each platform scan is a plugin you can turn off, configure or edit. So is each metadata provider: Steam Store, Wikipedia, the GOG catalog (off until you turn it on), the Epic Games Store and CheapShark fetch artwork, descriptions, prices and the store charts. With all of them off, lwnchr stays offline, and Not installed and Explore say what is missing. Themes change colors and the layout. Install more from the <b>Gallery</b> tab. If a theme breaks the window, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> to go back to Dark. <b>Settings → Data</b> exports your library, settings and add-ons to one file and imports them again, on this computer or another.</p>
       <h3>Achievements and trophies</h3>
       <p>The <b>Achievements</b> tab of a game syncs them from the first plugin that knows the game: Steam (from this computer, or with a Web API key), RetroAchievements, RPCS3 trophies or the Xbox network. Turn the ones that need an account on and fill in <b>Settings</b> on their cards in <b>Settings → Plugins</b>. You can also tick achievements yourself or add your own. Those are labelled <b>Manually set</b>, because no platform has verified them.</p>
       <h3>Languages</h3>
@@ -88,7 +89,7 @@ const PAGE = {
       <h3>Third-party plugins</h3>
       <p>Plugins, themes and language packs that don't ship with lwnchr are made by third parties. The lwnchr developers don't review, control or endorse them, and aren't responsible for any damage, data loss, malware, security problem or legal issue that comes from installing or using them. lwnchr does not endorse piracy: don't use lwnchr or its plugins to get, run or share games or software you have no right to use. Install and use third-party plugins at your own risk.</p>
       <h3>Trademarks</h3>
-      <p>Steam is a trademark of Valve Corporation. Epic Games and Fortnite are trademarks of Epic Games, Inc. GOG.com is a trademark of CD PROJEKT S.A. Xbox is a trademark of the Microsoft group of companies. PlayStation is a trademark of Sony Interactive Entertainment Inc. Game names, artwork and descriptions belong to their respective owners. lwnchr is not affiliated with or endorsed by any of them.</p>
+      <p>©{year} Valve Corporation. Steam and the Steam logo are trademarks and/or registered trademarks of Valve Corporation in the U.S. and/or other countries. Epic Games and Fortnite are trademarks of Epic Games, Inc. GOG.com is a trademark of CD PROJEKT S.A. Xbox is a trademark of the Microsoft group of companies. PlayStation is a trademark of Sony Interactive Entertainment Inc. Nintendo, Battle.net, itch.io and all other trademarks, game names, artwork and descriptions belong to their respective owners. lwnchr is not affiliated with or endorsed by any of them.</p>
       <p>Platform logos come from Simple Icons (CC0 1.0) and are shown only to identify each store.</p>
       <h3>Data sources</h3>
       <dl class="kv">
@@ -98,14 +99,16 @@ const PAGE = {
         <dt>itch.io</dt><dd>Sales and games at 100% off in Offers, from its public RSS feeds.</dd>
         <dt>SteamCMD API, SteamSpy</dt><dd>Depots, branches and owner estimates for Steam games, from the Steam data plugin. lwnchr isn't affiliated with SteamDB and requests nothing from it.</dd>
         <dt>GOG</dt><dd>Trending, bestselling and search results from the GOG catalog.</dd>
-        <dt>Epic Games</dt><dd>Its current and next free games.</dd>
-        <dt>Wikipedia</dt><dd>Descriptions under CC BY-SA 4.0. Images keep their own licenses; see each article.</dd>
-        <dt>RetroAchievements, OpenXBL</dt><dd>Achievements, only when you turn on their plugins and enter your account details.</dd>
+        <dt>Epic Games</dt><dd>Its current and next free games, and achievements for your Epic games.</dd>
+        <dt>Wikipedia</dt><dd>Descriptions under CC BY-SA 4.0. Only freely licensed images are used, and each keeps its own license; see the article.</dd>
+        <dt>SteamGridDB, IGDB, RAWG</dt><dd>Artwork and details, only once you enter your key.</dd>
+        <dt>Steam Web API, RetroAchievements, OpenXBL</dt><dd>Achievements, only once you enter your account details.</dd>
       </dl>
       <h3>Privacy</h3>
-      <p>lwnchr has no account, analytics or telemetry. Your library stays on this computer. To fetch data, lwnchr sends a shortcut's name, a Steam app id or your store search to the services above. Their privacy policies apply. The update check asks GitHub which releases exist; turn it off in Settings. Statistics are only recorded, on this computer, if you add a statistics plugin and accept its data usage policy.</p>
+      <p>lwnchr has no account, analytics or telemetry. Your library stays on this computer. To fetch data, lwnchr sends a shortcut's name, a Steam app id or your store search to the services above. Opening the Achievements tab of an Epic game also sends Epic your Epic account id: the one Heroic signed in with, or the one you enter. Their privacy policies apply. The update check asks GitHub which releases exist; turn it off in Settings. Statistics are only recorded, on this computer, if you add a statistics plugin and accept its data usage policy.</p>
       <h3>Open-source components</h3>
-      <p>Built with Tauri (MIT or Apache-2.0) and Rust crates under their own open-source licenses. Pages are drawn by your system's web view: WebKitGTK on Linux, Microsoft Edge WebView2 on Windows, WKWebView on macOS.</p>`,
+      <p>Built with Tauri (MIT or Apache-2.0) and hundreds of Rust libraries under MIT, Apache-2.0, BSD, MPL-2.0 and other licenses that work with the GPL. <a href="#" data-page="licenses">Read them all</a>, and the full GNU GPL, inside lwnchr.</p>
+      <p>Pages are drawn by your system's web view: WebKitGTK on Linux, Microsoft Edge WebView2 on Windows, WKWebView on macOS. The Linux AppImage brings its own copy of WebKitGTK, GTK, GStreamer and other libraries from Ubuntu 22.04, under the LGPL and other licenses. Their notices are in its <code>usr/share/doc</code> folder, and their source code is at <a href="https://packages.ubuntu.com/jammy/">packages.ubuntu.com</a>.</p>`,
   },
   es: {
     about: 'Acerca de', help: 'Ayuda', legal: 'Legal', setup: 'Configuración inicial',
@@ -118,6 +121,7 @@ const PAGE = {
     bugTitle: 'Título', bugWhat: '¿Qué pasó y qué esperabas?', bugSteps: 'Pasos para reproducirlo', bugSystem: 'Sistema',
     bugCopy: 'Copiar informe', bugCopied: 'Copiado al portapapeles', bugOpen: 'Abrir en GitHub',
     bugPrivacy: 'No se envía nada automáticamente. Revisas la incidencia en GitHub y necesitas una cuenta de GitHub para enviarla.',
+    legalText: 'lwnchr es software libre con licencia GPL-3.0-or-later, sin garantía. La GPL y las licencias de las bibliotecas de código abierto que contiene vienen con la app.', legalMore: 'Marcas, fuentes de datos y privacidad', licenses: 'Licencias',
     license: 'Con licencia GPL-3.0-or-later.', runSetup: 'Repetir configuración inicial',
     welcome: 'Bienvenido a lwnchr', welcomeText: 'Elige un idioma, un tema y un color de acento. Puedes cambiarlos más tarde en Ajustes.',
     skip: 'Omitir', addFirst: 'Añadir primer acceso', next: 'Siguiente', back: 'Atrás', finish: 'Listo',
@@ -159,7 +163,7 @@ const PAGE = {
       <h3>Bibliotecas de plataformas</h3>
       <p>Pulsa <b>Buscar bibliotecas</b> en la barra lateral para encontrar juegos instalados con Steam, Epic Games Launcher, GOG Galaxy, la app de Xbox (solo Windows) y Heroic. Selecciona los que quieras en la cuadrícula y pulsa <b>Importar</b>. La barra lateral filtra tu lista por plataforma.</p>
       <h3>Temas y plugins</h3>
-      <p>Abre <b>Ajustes</b> con el botón de controles deslizantes y luego <b>Plugins</b>. Cada búsqueda de plataforma es un plugin que puedes desactivar, configurar o editar. También lo es cada proveedor de metadatos: Steam Store, Wikipedia, el catálogo de GOG, la Epic Games Store y CheapShark obtienen imágenes, descripciones, precios y las listas de las tiendas. Con todos desactivados, lwnchr no se conecta, y No instalados y Explorar indican qué falta. Los temas cambian los colores y la disposición. Instala más desde la pestaña <b>Galería</b>. Si un tema rompe la ventana, pulsa <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>D</kbd> para volver al tema Dark. <b>Ajustes → Datos</b> exporta tu biblioteca, tus ajustes y tus complementos a un archivo y los vuelve a importar, en este equipo o en otro.</p>
+      <p>Abre <b>Ajustes</b> con el botón de controles deslizantes y luego <b>Plugins</b>. Cada búsqueda de plataforma es un plugin que puedes desactivar, configurar o editar. También lo es cada proveedor de metadatos: Steam Store, Wikipedia, el catálogo de GOG (apagado hasta que lo actives), la Epic Games Store y CheapShark obtienen imágenes, descripciones, precios y las listas de las tiendas. Con todos desactivados, lwnchr no se conecta, y No instalados y Explorar indican qué falta. Los temas cambian los colores y la disposición. Instala más desde la pestaña <b>Galería</b>. Si un tema rompe la ventana, pulsa <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>D</kbd> para volver al tema Dark. <b>Ajustes → Datos</b> exporta tu biblioteca, tus ajustes y tus complementos a un archivo y los vuelve a importar, en este equipo o en otro.</p>
       <h3>Logros y trofeos</h3>
       <p>La pestaña <b>Logros</b> de un juego los sincroniza desde el primer plugin que lo reconoce: Steam (desde este equipo o con una clave de la Web API), RetroAchievements, trofeos de RPCS3 o la red de Xbox. Activa los que necesitan cuenta y rellena <b>Ajustes</b> en sus tarjetas de <b>Ajustes → Plugins</b>. También puedes marcar logros tú o añadir los tuyos. Esos llevan la etiqueta <b>Puesto a mano</b>, porque ninguna plataforma los ha verificado.</p>
       <h3>Idiomas</h3>
@@ -182,7 +186,7 @@ const PAGE = {
       <h3>Plugins de terceros</h3>
       <p>Los plugins, temas y paquetes de idioma que no vienen con lwnchr los hacen terceros. El equipo de lwnchr no los revisa, controla ni respalda, y no se hace responsable de ningún daño, pérdida de datos, malware, problema de seguridad o problema legal que venga de instalarlos o usarlos. lwnchr no respalda la piratería: no uses lwnchr ni sus plugins para conseguir, ejecutar o compartir juegos o software que no tengas derecho a usar. Instala y usa plugins de terceros bajo tu propia responsabilidad.</p>
       <h3>Marcas</h3>
-      <p>Steam es una marca de Valve Corporation. Epic Games y Fortnite son marcas de Epic Games, Inc. GOG.com es una marca de CD PROJEKT S.A. Xbox es una marca del grupo de empresas Microsoft. PlayStation es una marca de Sony Interactive Entertainment Inc. Los nombres, imágenes y descripciones de los juegos pertenecen a sus respectivos dueños. lwnchr no está afiliado ni respaldado por ninguno de ellos.</p>
+      <p>©{year} Valve Corporation. Steam y el logotipo de Steam son marcas comerciales y/o marcas registradas de Valve Corporation en EE. UU. y/u otros países. Epic Games y Fortnite son marcas de Epic Games, Inc. GOG.com es una marca de CD PROJEKT S.A. Xbox es una marca del grupo de empresas Microsoft. PlayStation es una marca de Sony Interactive Entertainment Inc. Nintendo, Battle.net, itch.io y todas las demás marcas, nombres, imágenes y descripciones de juegos pertenecen a sus respectivos dueños. lwnchr no está afiliado ni respaldado por ninguno de ellos.</p>
       <p>Los logotipos de plataformas vienen de Simple Icons (CC0 1.0) y solo se muestran para identificar cada tienda.</p>
       <h3>Fuentes de datos</h3>
       <dl class="kv">
@@ -192,14 +196,16 @@ const PAGE = {
         <dt>itch.io</dt><dd>Rebajas y juegos al 100 % de descuento de Ofertas, de sus canales RSS públicos.</dd>
         <dt>SteamCMD API, SteamSpy</dt><dd>Depots, ramas y estimaciones de propietarios de juegos de Steam, del plugin Steam data. lwnchr no está afiliado a SteamDB ni le pide nada.</dd>
         <dt>GOG</dt><dd>Tendencias, más vendidos y resultados de búsqueda del catálogo de GOG.</dd>
-        <dt>Epic Games</dt><dd>Los juegos gratis de la semana.</dd>
-        <dt>Wikipedia</dt><dd>Descripciones bajo CC BY-SA 4.0. Las imágenes mantienen su propia licencia; consulta cada artículo.</dd>
-        <dt>RetroAchievements, OpenXBL</dt><dd>Logros, solo si activas sus plugins e introduces los datos de tu cuenta.</dd>
+        <dt>Epic Games</dt><dd>Sus juegos gratis, actuales y próximos, y los logros de tus juegos de Epic.</dd>
+        <dt>Wikipedia</dt><dd>Descripciones bajo CC BY-SA 4.0. Solo se usan imágenes con licencia libre, y cada una mantiene la suya; consulta el artículo.</dd>
+        <dt>SteamGridDB, IGDB, RAWG</dt><dd>Imágenes y detalles, solo cuando introduces tu clave.</dd>
+        <dt>Steam Web API, RetroAchievements, OpenXBL</dt><dd>Logros, solo cuando introduces los datos de tu cuenta.</dd>
       </dl>
       <h3>Privacidad</h3>
-      <p>lwnchr no tiene cuentas, analíticas ni telemetría. Tu biblioteca se queda en este equipo. Para obtener datos, lwnchr envía el nombre del acceso, el id de Steam o tu búsqueda en la tienda a los servicios anteriores. Se aplican sus políticas de privacidad. La comprobación de actualizaciones pregunta a GitHub qué versiones hay; puedes desactivarla en Ajustes. Solo se registran estadísticas, en este equipo, si añades un plugin de estadísticas y aceptas su política de uso de datos.</p>
+      <p>lwnchr no tiene cuentas, analíticas ni telemetría. Tu biblioteca se queda en este equipo. Para obtener datos, lwnchr envía el nombre del acceso, el id de Steam o tu búsqueda en la tienda a los servicios anteriores. Al abrir la pestaña Logros de un juego de Epic también se envía a Epic tu id de cuenta de Epic: el de la sesión de Heroic o el que introduzcas. Se aplican sus políticas de privacidad. La comprobación de actualizaciones pregunta a GitHub qué versiones hay; puedes desactivarla en Ajustes. Solo se registran estadísticas, en este equipo, si añades un plugin de estadísticas y aceptas su política de uso de datos.</p>
       <h3>Componentes de código abierto</h3>
-      <p>Hecho con Tauri (MIT o Apache-2.0) y crates de Rust bajo sus propias licencias de código abierto. Las páginas las dibuja la vista web del sistema: WebKitGTK en Linux, Microsoft Edge WebView2 en Windows, WKWebView en macOS.</p>`,
+      <p>Hecho con Tauri (MIT o Apache-2.0) y cientos de bibliotecas de Rust con licencias MIT, Apache-2.0, BSD, MPL-2.0 y otras compatibles con la GPL. <a href="#" data-page="licenses">Léelas todas</a>, junto con la GNU GPL completa, dentro de lwnchr.</p>
+      <p>Las páginas las dibuja la vista web del sistema: WebKitGTK en Linux, Microsoft Edge WebView2 en Windows, WKWebView en macOS. La AppImage de Linux trae su propia copia de WebKitGTK, GTK, GStreamer y otras bibliotecas de Ubuntu 22.04, con licencia LGPL y otras. Sus avisos están en su carpeta <code>usr/share/doc</code>, y su código fuente en <a href="https://packages.ubuntu.com/jammy/">packages.ubuntu.com</a>.</p>`,
   },
 };
 const pt = k => (PAGE[S.settings.lang] || PAGE.en)[k] ?? PAGE.en[k];
@@ -228,7 +234,12 @@ function aboutPage() {
       <li>${svg('help')}<a href="#" data-page="bug">${esc(pt('bug'))}</a></li>
       <li>${svg('list')}<a href="#" data-page="changelog">${esc(pt('changelog'))}</a></li>
       <li>${svg('fetch')}${link(DEV.repo + '/releases', pt('releases'))}</li>
-      <li>${svg('legal')}<a href="#" data-page="legal">${esc(pt('legal'))}</a></li>
+    </ul>
+    <h3>${esc(pt('legal'))}</h3>
+    <p>${esc(pt('legalText'))}</p>
+    <ul class="links">
+      <li>${svg('legal')}<a href="#" data-page="legal">${esc(pt('legalMore'))}</a></li>
+      <li>${svg('list')}<a href="#" data-page="licenses">${esc(pt('licenses'))}</a></li>
     </ul>
     <div class="foot"><span>© ${DEV.year} ${esc(DEV.name)} · ${esc(pt('license'))}</span></div>
     <div class="foot tight"><span>Tauri <b>${esc(i.tauri)}</b></span><span>WebView <b>${esc(i.webview)}</b></span></div>`);
@@ -240,7 +251,7 @@ function helpPage() {
 
 function legalPage() {
   return floatHtml(pt('legal'), pt('legalBody')
-    .replace('{year}', DEV.year)
+    .replaceAll('{year}', DEV.year)
     .replace('{dev}', esc(`${DEV.name} (${DEV.handle})`))
     .replace('{gpl}', link('https://www.gnu.org/licenses/gpl-3.0.html', 'GNU GPL v3')));
 }
@@ -313,6 +324,19 @@ function bugReport() {
     body: `### What happened\n${v('b-what') || '_No description_'}\n\n### Steps to reproduce\n${v('b-steps') || '_Not given_'}\n\n` +
       `### System\n- lwnchr ${i.version}\n- ${i.platform} ${i.arch}\n- Tauri ${i.tauri}, WebView ${i.webview}`,
   };
+}
+
+// licenses.txt is written by scripts/licenses.mjs before each build.
+let licensesHtml = null;
+function licensesPage() {
+  if (licensesHtml === null) {
+    licensesHtml = '';
+    fetch('licenses.txt').then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(text => { licensesHtml = `<pre class="licenses">${esc(text)}</pre>`; })
+      .catch(() => { licensesHtml = '<p class="note">—</p>'; })
+      .then(() => { if (S.mode === 'licenses') renderPanel(); });
+  }
+  return floatHtml(pt('licenses'), licensesHtml || `<p class="note">${esc(t('loading'))}</p>`);
 }
 
 // CHANGELOG.md ships with the app; it is read once and rendered with the escaped Markdown subset.

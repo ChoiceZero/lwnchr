@@ -368,3 +368,9 @@ test("the day's prices come from the first provider that has one, and only for t
   const got = await run("Ext.prices(['1', '2', '3'])");
   assert.deepEqual(Object.entries(got).map(([id, p]) => [id, p.cents, p.currency]), [['1', 999, 'EUR'], ['2', 499, 'USD']]);
 });
+
+test('the GOG catalog is off until the user turns it on; other plugins start on', () => {
+  const { run } = app();
+  assert.deepEqual([...run("[pluginEnabled({ id: 'gog-catalog' }), pluginEnabled({ id: 'steam-store' })]")], [false, true]);
+  assert.equal(run("S.settings.plugins['gog-catalog'] = { enabled: true }; pluginEnabled({ id: 'gog-catalog' })"), true);
+});

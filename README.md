@@ -162,7 +162,7 @@ Pick a profile wherever you pick a compatibility tool. **Duplicate** makes a var
 
 ### Achievements and trophies
 
-The **Achievements** tab of a game (**Trophies** for PlayStation games) syncs the first time you open it, and again with **Sync**. lwnchr asks each achievements plugin, starting with the one for the game's platform:
+The **Achievements** tab of a game (**Trophies** for PS3 games in RPCS3) syncs the first time you open it, and again with **Sync**. lwnchr asks each achievements plugin, starting with the one for the game's platform:
 
 - **Steam** reads the achievement cache Steam keeps on this computer. No account needed.
 - **Steam Web API** adds rarity and works for games this computer never ran. Configure it with a [Web API key](https://steamcommunity.com/dev/apikey) and your Steam ID; your profile's game details must be public.
@@ -171,7 +171,6 @@ The **Achievements** tab of a game (**Trophies** for PlayStation games) syncs th
 - **Xbox network** uses [OpenXBL](https://xbl.io/) with your xbl.io API key.
 - **GOG** reads the GOG achievements Heroic loaded when you opened the game in Heroic.
 - **Epic Games achievements** reads the Epic Games Store's achievement list and rarity. Your unlocks show when your Epic profile shares achievements publicly; it uses the account Heroic signed in with, or the account id you enter.
-- **PlayStation Network** matches games by name with the trophies on your PSN account. Configure it with your NPSSO token: sign in at playstation.com, then open `https://ca.account.sony.com/api/v1/ssocookie` and copy the `npsso` value. The token is a sign-in key, so keep it private.
 
 The plugins that need an account do nothing until you fill in their **Settings**. You can also tick an achievement yourself or add one with **Add manually**. lwnchr warns you first and labels them **Manually set**, because no platform checked them. **Undo** puts back the synced value.
 
@@ -228,15 +227,15 @@ lwnchr has no account, analytics or telemetry. The update check asks GitHub whic
 - [CheapShark](https://www.cheapshark.com/): prices by store, the lowest recorded price, and the PC deals in **Offers**. lwnchr sends what you search for there. Links to its deals go through CheapShark, as it asks.
 - [GamerPower](https://www.gamerpower.com/) and [itch.io](https://itch.io/): giveaways and sales, when you open **Offers**. lwnchr sends nothing about you.
 - [SteamCMD API](https://www.steamcmd.net/) and [SteamSpy](https://steamspy.com/): depots, branches and owner estimates for the **Database** tab and a Steam game's details. lwnchr sends the Steam app id when a game's details show, which includes the first game in your library when lwnchr starts. Turn either one off in the **Steam data** plugin's settings. Nothing is requested from SteamDB, which doesn't allow it; lwnchr only links to it.
-- [GOG catalog](https://www.gog.com/): trending, bestselling and search results for **Explore**.
+- [GOG catalog](https://www.gog.com/): trending, bestselling and search results for **Explore**. Off until you turn it on: GOG's [user agreement](https://support.gog.com/hc/en-us/articles/212632089-GOG-User-Agreement) bans programs that collect information about its services without permission.
 - [Epic Games Store](https://store.epicgames.com/): the week's free games for **Explore**, and the next ones for **Offers**. lwnchr sends your store region.
-- [Wikipedia](https://www.wikipedia.org/): descriptions (CC BY-SA 4.0) and images. Each image keeps its own license.
+- [Wikipedia](https://www.wikipedia.org/): descriptions (CC BY-SA 4.0) and freely licensed images. Each image keeps its own license.
 - [SteamGridDB](https://www.steamgriddb.com/), [IGDB](https://www.igdb.com/) (through Twitch) and [RAWG](https://rawg.io/): artwork and details, only when you turn on their plugin and enter your key. lwnchr sends your key and the game's name.
 - [GitHub](https://github.com/) (`raw.githubusercontent.com`): plugin galleries, when you open the **Gallery** tab or install from it.
-- [Steam Web API](https://steamcommunity.com/dev), [RetroAchievements](https://retroachievements.org/), [OpenXBL](https://xbl.io/) and [PlayStation Network](https://www.playstation.com/): achievements and trophies, only when you turn on their plugin and enter your key or token. lwnchr sends your key, account name and the game you sync.
-- [Epic Games Store](https://store.epicgames.com/): achievements for Epic games you sync. lwnchr sends the game's store id and your Epic account id (the one Heroic signed in with, or the one you enter); turn off the Epic Games achievements plugin to stop it.
+- [Steam Web API](https://steamcommunity.com/dev), [RetroAchievements](https://retroachievements.org/) and [OpenXBL](https://xbl.io/): achievements, only when you turn on their plugin and enter your key or token. lwnchr sends your key, account name and the game you sync.
+- [Epic Games Store](https://store.epicgames.com/): achievements for your Epic games. Opening an Epic game's **Achievements** tab sends the game's store id and your Epic account id (the one Heroic signed in with, or the one you enter); turn off the Epic Games achievements plugin to stop it.
 
-**Not installed** finds what you own from local files only: Steam's library cache and `localconfig.vdf`, and Heroic's Epic and GOG library caches. Showing the Steam games then takes an online lookup of their names and artwork, so the Steam list is empty when that lookup fails. Steam has no offline list of owned games, so the Steam list can include free games you've played and miss games you never opened on this computer. **Explore** searches send your search text to Steam and GOG.
+**Not installed** finds what you own from local files only: Steam's library cache and `localconfig.vdf`, and Heroic's Epic and GOG library caches. Showing the Steam games then takes an online lookup of their names and artwork, so the Steam list is empty when that lookup fails. Steam has no offline list of owned games, so the Steam list can include free games you've played and miss games you never opened on this computer. **Explore** searches send your search text to Steam, and to GOG if you turned its catalog on.
 
 ## Build from source
 
@@ -297,6 +296,6 @@ lwnchr is free and always will be. If it's useful to you, you can support its de
 
 Copyright © 2026 Unax Martinez Llorente ([ChoiceZero](https://github.com/ChoiceZero)).
 
-lwnchr is free software. You can redistribute it and/or modify it under the terms of the [GNU General Public License](LICENSE), version 3 or (at your option) any later version. It comes with **no warranty**.
+lwnchr is free software. You can redistribute it and/or modify it under the terms of the [GNU General Public License](LICENSE), version 3 or (at your option) any later version. It comes with **no warranty**. The licenses of the open-source libraries in it are in the app, under **About → Licenses**.
 
 Steam is a trademark of Valve Corporation. Epic Games and Fortnite are trademarks of Epic Games, Inc. GOG.com is a trademark of CD PROJEKT S.A. Xbox is a trademark of the Microsoft group of companies. Game names and artwork belong to their respective owners. lwnchr is not affiliated with or endorsed by any of them. Platform logos come from [Simple Icons](https://simpleicons.org) (CC0 1.0).

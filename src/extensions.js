@@ -259,7 +259,9 @@ const loadThemes = async () => { Ext.themes = await loadFiles('theme'); };
 
 /* ---------- plugin state ---------- */
 const pluginState = id => { const all = S.settings.plugins ??= {}; return Object.prototype.hasOwnProperty.call(all, id) ? all[id] : (all[id] = {}); };
-const pluginEnabled = p => pluginState(p.id).enabled ?? true;
+// Off until the user turns them on. GOG's user agreement (11.1 e) bans programs that collect information about its services.
+const OFF_AT_FIRST = ['gog-catalog'];
+const pluginEnabled = p => pluginState(p.id).enabled ?? !OFF_AT_FIRST.includes(p.id);
 const pluginConfig = p => {
   const cfg = {};
   for (const f of p.manifest?.settings || []) cfg[f.key] = f.default ?? (f.type === 'bool' ? false : '');
@@ -1665,6 +1667,8 @@ document.addEventListener('keydown', e => {
 
 Ext.init = async () => {
   await Promise.all([loadPlugins().catch(() => {}), loadThemes().catch(() => {}), loadLangs().catch(e => console.error(e))]);
+  // lwnchr no longer has the PlayStation Network plugin, so the sign-in token it kept goes, unless a copy still uses it.
+  if (S.settings.plugins?.psn && Ext.plugins.length && !Ext.plugins.some(p => p.id === 'psn')) { delete S.settings.plugins.psn; save(); }
   if (BASE) applyLangs();
   applyTheme();
   api.onLink(Ext.takeLink);

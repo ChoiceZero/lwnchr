@@ -5,6 +5,7 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 ## Unreleased
 
 ### Added
+- **Legal** section in About, with the full GNU GPL and the license of every open-source library in lwnchr.
 - **Bar of tabs instead of the sidebar**, in Settings → Themes: one bar with Library, Apps, Not installed, Explore, Database and what your plugins add, for a simpler window. Platforms and app categories become filters on their pages.
 - Themes can change the whole window: place every part of it (`layout.areas`), put the toolbar on any edge, choose, order and add tabs (`layout.tabs`), redraw icons (`icons`) and set any CSS variable (`vars`). The look lwnchr comes with is only its official theme. The new **Console** theme shows it: tall covers, a bar of tabs, details on the left and the toolbar down the left edge.
 - Plugins can add tabs: the new `pages` type fills one with its own pages, and `tab` in `plugin.json` gives an `offers` or `database` plugin a tab of its own.
@@ -69,13 +70,18 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - Galleries can live on any HTTPS web folder, not only GitHub.
 - Plugins can send POST requests and resolve links (`fs.realpath`).
 - `npm run sync-gallery` copies the built-in plugins, themes and languages to a checkout of the default gallery.
-- Achievements from GOG (through Heroic), Epic Games and the PlayStation Network.
+- Achievements from GOG (through Heroic) and Epic Games.
 - Lutris games show their real titles and Lutris's playtime; itch.io games start the program the itch app picks and show its playtime.
 - The Xbox plugin also finds older UWP games with Xbox services.
 - Plugins can read any response and handle sign-in redirects (`ctx.fetch`), and keep values such as access tokens for the session (`ctx.cache`).
 - `npm run smoke` runs every library plugin against the real system; CI runs it on Linux, Windows and macOS.
 
+### Removed
+- The **PlayStation Network** plugin: Sony's terms don't allow it. lwnchr deletes the sign-in token it kept. PS3 trophies from RPCS3 still work.
+
 ### Fixed
+- The **GOG catalog** plugin is off until you turn it on, because GOG's user agreement bans programs that collect information about its services.
+- Wikipedia pictures are only the freely licensed ones.
 - Price history grows by itself: lwnchr records the price of every Steam game once a day while it is open. It used to record a price only when you opened that game's Price tab. The tab also links to SteamDB for older prices.
 - Icons sat a pixel to the right of the center of their buttons.
 - The AppImage draws with the graphics card on computers with the NVIDIA driver. It drew on the processor, which made big screen's animations stutter, most of all with the Aurora theme.
@@ -85,12 +91,12 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - Plugins with file access can no longer read lwnchr's data folder, where the library and every plugin's saved keys are, or the folder the Electron builds used. A failed import tries to put the library and files back as they were; if the disk is full, that can fail too. Plugins whose code an import replaces stay off until their files are written. A plugin you installed yourself keeps its own settings when an import brings settings for a different plugin of the same id (such as the built-in one). A plugin update that asks for new access (files, registry, network) installs turned off until you turn it on.
 - Saving a game in the editor no longer drops playtime recorded while the editor was open, and a failed save keeps the editor open with the error.
 - When the plugin that last synced a game's achievements fails, the saved list stays instead of being replaced by another plugin's. An older price snapshot no longer replaces a newer one, and a plugin blocked by a conflict cycle says which plugin it conflicts with.
-- Epic achievements no longer mark everything locked when a private profile returns no records; itch.io on Linux no longer picks a LICENSE or README file as the game; PlayStation trophy requests encode the service name.
+- Epic achievements no longer mark everything locked when a private profile returns no records; itch.io on Linux no longer picks a LICENSE or README file as the game.
 - Closing the window writes a pending save first. Web requests stop after 30 seconds, including the download.
 - The default compatibility tool only applies to Windows programs. Sessions that run past midnight count toward both days.
 - Exports leave out the saved settings of plugins that are no longer installed, and settings a plugin doesn't declare, unless keys are included. Reset to built-in, and an update that stops calling a key secret, drop that key. Reset to built-in saves this first, along with forgetting the copy's gallery, and only then deletes the copy. An import keeps this computer's record of where a plugin came from unless it brings the plugin's files. A plugin update keeps its keys only when it comes from the gallery the plugin was installed from and adds no hosts; otherwise it asks for them again (once for plugins installed before this change).
 - Plugins that are off or blocked are no longer test-loaded by checks and lose access as soon as they are turned off. Redirects to another site drop a plugin's headers.
-- Unreadable PSN, RPCS3 and Epic player data no longer shows every trophy or achievement as locked. Epic achievements now need an account id (from Heroic or Configure); without one the sync reports that instead of a locked list. PSN reads past 800 trophy titles. IGDB's critic rating is no longer labelled Metacritic.
+- Unreadable RPCS3 and Epic player data no longer shows every trophy or achievement as locked. Epic achievements now need an account id (from Heroic or Configure); without one the sync reports that instead of a locked list. IGDB's critic rating is no longer labelled Metacritic.
 - Main tabs work with the arrow keys, and row buttons show when they have keyboard focus.
 - Locked hidden Epic achievements no longer show their names and descriptions, and GOG achievements with no rarity no longer show 0%.
 - A plugin's oversized web response is stopped at 16 MiB while it downloads, instead of after.

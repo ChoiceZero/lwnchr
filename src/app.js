@@ -719,7 +719,7 @@ function renderSettings() {
 }
 
 // Modes shown in a floating panel. S.under is the mode it floats over, which closing it returns to.
-const FLOATS = { edit: () => editHtml(S.draft), libraries: () => librariesPage(), about: () => aboutPage(), help: () => helpPage(), legal: () => legalPage(), bug: () => bugPage(), changelog: () => changelogPage() };
+const FLOATS = { edit: () => editHtml(S.draft), libraries: () => librariesPage(), about: () => aboutPage(), help: () => helpPage(), legal: () => legalPage(), licenses: () => licensesPage(), bug: () => bugPage(), changelog: () => changelogPage() };
 const baseMode = () => S.mode in FLOATS ? S.under : S.mode;
 function openFloat(mode) {
   S.under = baseMode() === 'setup' ? 'view' : baseMode();
