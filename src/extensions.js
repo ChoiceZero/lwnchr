@@ -524,20 +524,30 @@ Ext.hasServices = () => activePlugins().some(p => p.manifest.type === 'library')
 Ext.providerNames = hook => providers(hook).map(p => p.manifest.name);
 
 // Every provider's list for a hook, joined in priority order. Fails only when all of them fail.
-async function storeList(hook, extra) {
+// onPart gets the list so far each time one answers, so that a slow service doesn't hold up the others.
+async function storeList(hook, extra, onPart) {
   const ps = providers(hook);
   if (!ps.length) throw new Error(t('noMeta'));
-  const rs = await Promise.allSettled(ps.map(p => runPlugin(p, hook, extra)));
+  const lists = [];
+  const joined = () => { const seen = new Set(); return lists.flat().filter(g => !seen.has(g.key) && seen.add(g.key)); };
+  const rs = await Promise.allSettled(ps.map(async (p, i) => {
+    lists[i] = validList(p, hook, await runPlugin(p, hook, extra), x => storeItem(x, p), 2000);
+    onPart?.(joined());
+  }));
   if (rs.every(r => r.status === 'rejected')) throw rs[0].reason;
-  const seen = new Set();
-  return rs.flatMap((r, i) => r.status === 'fulfilled' ? validList(ps[i], hook, r.value, x => storeItem(x, ps[i]), 2000) : [])
-    .filter(g => !seen.has(g.key) && seen.add(g.key));
+  return joined();
 }
 // Covers for Steam games by app id, from the "items" providers; none when they are off or fail.
 Ext.steamArt = async ids => ids.length && Ext.hasProvider('items')
   ? Object.fromEntries((await storeList('items', { steamAppIds: [...new Set(ids)] }).catch(() => [])).filter(g => g.steamAppId && g.image).map(g => [g.steamAppId, g.image])) : {};
-Ext.trending = kind => storeList('trending', { kind: kind === 'popular' ? 'popular' : 'trending' });
-Ext.search = query => storeList('search', { query: str(query, 200) });
+// Items of other stores that came without a cover get the one of the same game on Steam.
+async function withSteamArt(items) {
+  const bare = g => !g.image && g.steamAppId;
+  const art = await Ext.steamArt(items.filter(bare).map(g => g.steamAppId));
+  return items.map(g => bare(g) && art[g.steamAppId] ? { ...g, image: art[g.steamAppId], hero: art[g.steamAppId] } : g);
+}
+Ext.trending = async (kind, onPart) => withSteamArt(await storeList('trending', { kind: kind === 'popular' ? 'popular' : 'trending' }, onPart));
+Ext.search = async (query, onPart) => withSteamArt(await storeList('search', { query: str(query, 200) }, onPart));
 
 // Artwork and details for a shortcut, from providers in priority order. Each one only fills what the earlier ones left empty,
 // so an artwork provider and a store can share a game; it stops once there is both an image and a description.
@@ -605,7 +615,7 @@ Ext.owned = async () => {
       .map(g => ({ ...g, owned: true, installed: steamIds.get(g.steamAppId) }))
     : [];
   const seen = new Set();
-  return [...steam, ...items].filter(g => !seen.has(g.key) && seen.add(g.key));
+  return withSteamArt([...steam, ...items].filter(g => !seen.has(g.key) && seen.add(g.key)));
 };
 
 // Playtime the game's own platform recorded (Steam, Heroic…): { minutes, lastPlayed?, source } or null.

@@ -40,7 +40,7 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - **Apps** tab, also in the sidebar: the programs installed on this computer (the application menu on Linux, Start menu shortcuts on Windows, .app bundles on macOS). Filter and group them by category, group them by tag, search them, see them as a list or a grid, and start them. The tag button of an app opens a menu that finds a tag or adds a new one, and starts with the ones you used last. The list comes from the new **Installed apps** plugin, a new `apps` plugin type.
 - App icons follow your icon theme on Linux, on any desktop (GNOME, KDE, Xfce, Cinnamon, MATE, LXQt or GTK settings), or the theme you name in the plugin's settings. On Windows they are the programs' own icons. An icon pack folder, set in the plugin's settings, replaces icons by app or program name.
 - **Not installed** tab: an app-store view of games you own but haven't installed (Steam, plus Epic and GOG through Heroic). It has a trending banner, search, a store filter and a details panel.
-- **Explore** tab: trending and most-played games from Steam and Epic, owned or not. Search reaches the whole Steam store.
+- **Explore** tab: trending and most-played games from Steam and Epic, owned or not. Search reaches the whole Steam store and the Epic games CheapShark lists. Epic's best discounts show too, with prices in US dollars.
 - Proton profiles: save a Proton or Wine build with switches, a wrapper, game arguments, a shared prefix and variables, then pick it as the default or for one shortcut.
 - macOS builds (universal .dmg). Steam, Epic and Heroic libraries are found on macOS, and playtime is tracked for .app bundles.
 - Themes: JSON files that set colors, fonts, corners and the layout (sidebar, details panel and toolbar placement, list density). Dark, Light and Studio are included, and nine themes that recolor every panel to one palette: Midnight, Moss, Ember, Plum, Lagoon, Cherry, Pitch, Paper and Lilac. Press Ctrl+Shift+D to go back to Dark.
@@ -82,6 +82,7 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - The **PlayStation Network** plugin: Sony's terms don't allow it. lwnchr deletes the sign-in token it kept. PS3 trophies from RPCS3 still work.
 
 ### Fixed
+- **Not installed** no longer loads covers from GOG's servers for GOG games in Heroic. It shows the game's Steam cover, or its name.
 - Wikipedia pictures are only the freely licensed ones.
 - Price history grows by itself: lwnchr records the price of every Steam game once a day while it is open. It used to record a price only when you opened that game's Price tab. The tab also links to SteamDB for older prices.
 - Icons sat a pixel to the right of the center of their buttons.

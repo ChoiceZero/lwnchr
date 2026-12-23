@@ -94,7 +94,7 @@ const PAGE = {
       <h3>Data sources</h3>
       <dl class="kv">
         <dt>Steam</dt><dd>Artwork, descriptions, prices and player counts from the Steam Store and Steam Web API (Valve).</dd>
-        <dt>CheapShark</dt><dd>Store prices, lowest recorded price and the PC deals in Offers.</dd>
+        <dt>CheapShark</dt><dd>Store prices, lowest recorded price, the PC deals in Offers, and the Epic Games Store's games in Explore.</dd>
         <dt>GamerPower</dt><dd>Giveaways in Offers, from <a href="https://www.gamerpower.com">GamerPower.com</a>.</dd>
         <dt>itch.io</dt><dd>Sales and games at 100% off in Offers, from its public RSS feeds.</dd>
         <dt>SteamCMD API, SteamSpy</dt><dd>Depots, branches and owner estimates for Steam games, from the Steam data plugin. lwnchr isn't affiliated with SteamDB and requests nothing from it.</dd>
@@ -190,7 +190,7 @@ const PAGE = {
       <h3>Fuentes de datos</h3>
       <dl class="kv">
         <dt>Steam</dt><dd>Imágenes, descripciones, precios y jugadores de la Steam Store y la Steam Web API (Valve).</dd>
-        <dt>CheapShark</dt><dd>Precios por tienda, mínimo histórico y las rebajas de PC de Ofertas.</dd>
+        <dt>CheapShark</dt><dd>Precios por tienda, mínimo histórico, las rebajas de PC de Ofertas y los juegos de la Epic Games Store en Explorar.</dd>
         <dt>GamerPower</dt><dd>Sorteos y regalos de Ofertas, de <a href="https://www.gamerpower.com">GamerPower.com</a>.</dd>
         <dt>itch.io</dt><dd>Rebajas y juegos al 100 % de descuento de Ofertas, de sus canales RSS públicos.</dd>
         <dt>SteamCMD API, SteamSpy</dt><dd>Depots, ramas y estimaciones de propietarios de juegos de Steam, del plugin Steam data. lwnchr no está afiliado a SteamDB ni le pide nada.</dd>

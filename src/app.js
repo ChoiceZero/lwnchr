@@ -42,7 +42,7 @@ const STR = {
     owned: 'Owned', installed: 'Installed', notOwned: 'Not owned', freeNow: 'Free now', peak: 'peak', status: 'Status',
     storeError: 'Store data unavailable', storeNone: 'No games match.', storeSearching: 'Searching the stores…',
     ownedEmpty: 'No uninstalled games found. lwnchr reads the Steam library on this computer and Heroic\'s Epic and GOG libraries.',
-    storeSource: 'Charts and search come from your metadata providers: {0}. Prices for {1}; change the region in Settings.',
+    storeSource: 'Charts and search come from your metadata providers: {0}. Prices for {1}, except CheapShark\'s, in US dollars; change the region in Settings.',
     noMeta: 'No metadata provider is on, so lwnchr can\'t fetch artwork, store charts or prices.',
     noServices: 'No game service is on, so lwnchr can\'t find the games you own.',
     fixHint: 'Turn one on in Plugins, or run setup again.',
@@ -114,7 +114,7 @@ const STR = {
     owned: 'Comprado', installed: 'Instalado', notOwned: 'No comprado', freeNow: 'Gratis ahora', peak: 'pico', status: 'Estado',
     storeError: 'Datos de la tienda no disponibles', storeNone: 'Ningún juego coincide.', storeSearching: 'Buscando en las tiendas…',
     ownedEmpty: 'No hay juegos sin instalar. lwnchr lee la biblioteca de Steam de este equipo y las bibliotecas de Epic y GOG de Heroic.',
-    storeSource: 'Las listas y la búsqueda vienen de tus proveedores de metadatos: {0}. Precios para {1}; cambia la región en Ajustes.',
+    storeSource: 'Las listas y la búsqueda vienen de tus proveedores de metadatos: {0}. Precios para {1}, salvo los de CheapShark, en dólares estadounidenses; cambia la región en Ajustes.',
     noMeta: 'No hay ningún proveedor de metadatos activo, así que lwnchr no puede obtener imágenes, listas de tiendas ni precios.',
     noServices: 'No hay ningún servicio de juegos activo, así que lwnchr no puede encontrar los juegos que posees.',
     fixHint: 'Activa uno en Plugins o repite la configuración inicial.',
@@ -791,7 +791,12 @@ async function loadStore(which) {
   S.store[which] = 'loading';
   const gen = S.gen;
   let r;
-  try { r = which === 'owned' ? await Ext.owned() : await Ext.trending(which); }
+  const part = items => {
+    if (gen !== S.gen || !items.length) return;
+    S.store[which] = items;
+    if (S.main !== 'library') renderStore();
+  };
+  try { r = which === 'owned' ? await Ext.owned() : await Ext.trending(which, part); }
   catch (e) { r = { error: String(e?.message || e) }; }
   if (gen !== S.gen) return; // the plugin setup changed while loading; a newer request owns the cache
   S.store[which] = r;
@@ -809,10 +814,10 @@ function inLibrary(g) {
 function withOwnership(list) {
   const owned = listOf(S.store.owned);
   const byKey = new Map(owned.map(g => [g.key, g]));
-  const byId = new Map(owned.filter(g => g.steamAppId).map(g => [g.steamAppId, g]));
+  const byId = new Map(owned.filter(g => g.service === 'steam').map(g => [g.steamAppId, g]));
   const byName = new Map(owned.map(g => [`${g.service}:${LW.norm(g.name)}`, g]));
   return list.map(g => {
-    const o = byKey.get(g.key) || (g.steamAppId && byId.get(g.steamAppId)) || byName.get(`${g.service}:${LW.norm(g.name)}`);
+    const o = byKey.get(g.key) || (g.service === 'steam' && byId.get(g.steamAppId)) || byName.get(`${g.service}:${LW.norm(g.name)}`);
     const lib = inLibrary(g);
     return o || lib ? { ...g, owned: true, installed: !!o?.installed || lib } : g;
   });
@@ -825,7 +830,7 @@ function storeSource() {
     if (!Array.isArray(st.owned)) return { state: st.owned?.error ? 'error' : 'loading' };
     return { items: st.owned.filter(g => !g.installed && !inLibrary(g)), empty: 'ownedEmpty' };
   }
-  if (q.length > 1 && st.search?.q === q) return st.search.pending ? { state: 'searching' } : { items: withOwnership(st.search.items) };
+  if (q.length > 1 && st.search?.q === q) return { items: withOwnership(st.search.items), pending: st.search.pending };
   const list = st[st.sort];
   if (!Array.isArray(list)) return { state: list?.error ? 'error' : 'loading' };
   return { items: withOwnership(list) };
@@ -837,11 +842,13 @@ const priceHtml = g => !g.price ? '' : g.price.discount && g.price.base
   ? `<s>${esc(money(g.price.base, g.price.currency))}</s> <b>${esc(money(g.price.cents, g.price.currency))}</b> <span class="disc">−${g.price.discount}%</span>`
   : esc(money(g.price.cents, g.price.currency));
 
+// A game without a cover shows its name.
+const storeArt = (g, img) => g.image ? img : `<span class="offer-ph" aria-hidden="true">${esc(g.name)}</span>`;
 function storeCard(g) {
   // Everything in Not installed is owned, so the badge only marks ownership in Explore.
   const badge = g.installed ? 'installed' : g.owned && S.main === 'explore' ? 'owned' : g.badge;
   return `<div class="scard" data-act="store-open" data-key="${esc(g.key)}" role="link" tabindex="0" title="${esc(t('openStore', platLabel(g.service)))}">
-    <div class="cover"><img src="${esc(g.image)}" alt="" loading="lazy">
+    <div class="cover">${storeArt(g, `<img src="${esc(g.image)}" alt="" loading="lazy">`)}
       ${badge ? `<span class="badge ${badge}">${esc(t(badge))}</span>` : ''}
       <button class="icon-btn info" data-act="store-info" data-key="${esc(g.key)}" title="${esc(t('details'))}" aria-label="${esc(`${t('details')}: ${g.name}`)}">${svg('about')}</button></div>
     <div class="smeta"><div class="name">${esc(g.name)}</div>
@@ -920,12 +927,12 @@ function renderStoreGrid() {
   const src = storeSource();
   // No chart provider: the warning above says why the grid is empty.
   if (S.main === 'explore' && !Ext.hasProvider('trending') && !S.store.search) { grid.className = ''; grid.textContent = ''; return; }
-  if (src.state) { grid.className = 'store-empty'; grid.textContent = t(src.state === 'error' ? 'storeError' : src.state === 'searching' ? 'storeSearching' : 'loading'); return; }
+  if (src.state) { grid.className = 'store-empty'; grid.textContent = t(src.state === 'error' ? 'storeError' : 'loading'); return; }
   const q = S.store.q.trim();
   const svc = S.store.svc;
   const items = src.items.filter(g => (svc === 'hidden' ? storeHidden(g) : storeShown(g) && (svc === 'all' || g.service === svc)) && (S.settings.showAdult || !g.adult) && LW.matches(g, q));
   grid.className = items.length ? 'store-grid' : 'store-empty';
-  if (!items.length) { grid.textContent = t(!q && src.empty ? src.empty : 'storeNone'); return; }
+  if (!items.length) { grid.textContent = t(src.pending ? 'storeSearching' : !q && src.empty ? src.empty : 'storeNone'); return; }
   grid.innerHTML = items.map(storeCard).join('');
 }
 
@@ -939,7 +946,12 @@ function searchStoreSoon() {
     S.store.search = { q, pending: true, items: [] };
     renderStoreGrid();
     let items;
-    try { items = await Ext.search(q); } catch { items = []; }
+    const part = got => {
+      if (S.store.search?.q !== q || gen !== S.gen) return;
+      S.store.search.items = got;
+      renderStoreGrid();
+    };
+    try { items = await Ext.search(q, part); } catch { items = []; }
     if (S.store.search?.q !== q || gen !== S.gen) return; // a newer search, or the plugin setup changed
     S.store.search = { q, items };
     renderStore();
@@ -1125,7 +1137,7 @@ function storeInfoHtml(g) {
   const m = g.meta || {}, live = g.steamAppId && S.live['store:' + g.steamAppId];
   const loading = `<small>${esc(t('loading'))}</small>`;
   const rows = [['developer', m.developer], ['publisher', m.publisher], ['release', m.release], ['genres', m.genres], ['reviews', m.reviews]].filter(r => r[1]);
-  return `<div class="hero"><img src="${esc(g.hero || g.image)}" data-fallback="${esc(g.image)}" alt=""><span class="chip">${platIcon(g.service)}${esc(platLabel(g.service))}</span></div>
+  return `<div class="hero">${storeArt(g, `<img src="${esc(g.hero || g.image)}" data-fallback="${esc(g.image)}" alt="">`)}<span class="chip">${platIcon(g.service)}${esc(platLabel(g.service))}</span></div>
     <div class="card">
       <div class="card-head"><h2>${esc(g.name)}</h2>
         <button class="icon-btn" data-act="store-hide" data-key="${esc(g.key)}" aria-pressed="${storeHidden(g)}" title="${esc(t(storeHidden(g) ? 'unhide' : 'hide'))}" aria-label="${esc(t(storeHidden(g) ? 'unhide' : 'hide'))}">${svg('hide')}</button>${closeDetails()}</div>
@@ -1424,7 +1436,7 @@ async function saveDraft(btn) {
   const d = readForm(), draft = S.draft;
   if (!d.name) { $('#f-name').classList.add('bad'); $('#f-name').focus(); return; }
   btn.disabled = true;
-  if (d.isNew && !d.image) {
+  if (d.isNew && (!d.image || (d.meta && !d.description))) { // meta: it comes from Explore, where some games have no description
     await fetchMeta(d, $('#fetch-note'));
     if (S.draft !== draft || S.mode !== 'edit') return; // cancelled while the artwork loaded
   }

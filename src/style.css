@@ -491,7 +491,7 @@ label.check { display: flex; gap: 6px; align-items: center; font-size: 12px; col
 .scard:hover .info, .scard .info:focus-visible { opacity: 1; }
 .badge { position: absolute; left: 8px; top: 8px; padding: 2px 7px; border-radius: 5px; font-size: 10.5px; font-weight: 600; background: color-mix(in srgb, var(--bg) 72%, transparent); backdrop-filter: blur(8px); color: var(--text); }
 .scard.sel { border-color: var(--accent); }
-/* An offer without artwork shows its shop's name, and a mystery one a question mark. */
+/* A store game without a cover shows its name, an offer without artwork its shop's name, and a mystery one a question mark. */
 .offer-ph { display: grid; place-items: center; width: 100%; height: 100%; padding: 0 12px; text-align: center; font-size: 19px; font-weight: 600; color: var(--muted); }
 .hero .offer-ph { font-size: 28px; }
 .offer .sub > span:not(.price) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

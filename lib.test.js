@@ -718,6 +718,28 @@ test('library plugins report favorites from Steam and Heroic files', async () =>
   assert.deepEqual(await favs('gog'), [['G One', false], ['G Two', false]]);
 });
 
+// Runs a built-in plugin's code with a stand-in ctx.
+const plugin = id => { let p; new Function('lwnchr', 'LW', require('node:fs').readFileSync(`src/plugins/${id}/main.js`, 'utf8'))({ register: x => { p = x; } }, L); return p; };
+
+test('the GOG plugin gives the Steam id Heroic saved, never the cover on GOG servers', async () => {
+  const files = {
+    '/h/.config/heroic/store_cache/gog_library.json': { games: [{ app_name: '1', title: 'One', art_cover: 'https://images.gog.com/1.jpg' }, { app_name: '2', title: 'Two', art_cover: 'https://images.gog.com/2.jpg' }] },
+    '/h/.config/heroic/store_cache/gog_api_info.json': { gog_1: { game: { releases: [{ platform_id: 'gog', external_id: '1' }, { platform_id: 'steam', external_id: '400' }] } } },
+  };
+  const got = await plugin('gog').owned({ platform: 'linux', home: '/h', config: {}, join: (...p) => p.join('/'), lines: () => [], fs: { readJSON: async p => files[p] ?? null } });
+  assert.deepEqual(got.map(g => [g.name, g.steamAppId, g.image]), [['One', '400', undefined], ['Two', undefined, undefined]]);
+});
+
+test('CheapShark lists Epic games with its own links and US dollar prices', async () => {
+  const asked = [], deal = { gameID: '7', title: 'Portal', steamAppID: '400', thumb: 'https://x/s.jpg', dealID: 'a%3D', salePrice: '5.00', normalPrice: '10.00' };
+  const ctx = { query: 'a&b', fetchJSON: async u => { asked.push(u); return [deal, { ...deal, gameID: '8', steamAppID: null }]; } };
+  const [a, b] = (await plugin('cheapshark').search(ctx)).map(g => L.cleanStoreItem(g, 'cheapshark'));
+  assert.match(asked[0], /storeID=25&.*title=a%26b$/);
+  assert.deepEqual([a.key, a.url, a.image, a.steamAppId, b.image], ['epic:cs-7', 'https://www.cheapshark.com/redirect?dealID=a%3D', '', '400', 'https://x/s.jpg']);
+  assert.deepEqual([a.price.cents, a.price.discount, a.price.currency], [500, 50, 'USD']);
+  assert.deepEqual(await plugin('cheapshark').trending({ ...ctx, kind: 'popular' }), []);
+});
+
 test('pickUpdate follows the channel and only offers newer versions', () => {
   const url = tag => `https://github.com/ChoiceZero/lwnchr/releases/tag/${tag}`;
   const rel = (tag_name, name, prerelease, more) => ({ tag_name, name, prerelease, draft: false, html_url: url(tag_name), ...more });
