@@ -493,7 +493,8 @@ label.check { display: flex; gap: 6px; align-items: center; font-size: 12px; col
 .ext-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
 .ext-actions .btn, .btn.sm { height: 26px; padding: 0 9px; font-size: 12px; gap: 5px; }
 .ext-actions .btn svg.i { width: 13px; height: 13px; }
-.ext-config { display: flex; flex-direction: column; gap: 12px; max-width: 420px; margin-top: 8px; }
+.ext-config { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+.ext-config > * { max-width: 420px; }
 .gal { margin-top: 20px; }
 .gal-h { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-weight: 600; }
 .gal-h > :last-child:not(a) { margin-left: auto; }
@@ -550,9 +551,8 @@ main.settings-on > .set-page { display: grid; grid-template-columns: var(--side-
 .set-top h2 { flex: 1; margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
 .set-col > .set-intro { max-width: 70ch; margin: -8px 0 16px; }
 .set-col > .disclaimer { max-width: 70ch; margin-bottom: 28px; }
-.set, .set-col .ext { margin: 0 0 36px; }
-.set-h, .set-col .ext-h { min-height: 36px; padding-bottom: 6px; border-bottom: 1px solid var(--line2); }
-.set-h { display: flex; align-items: center; gap: 6px; }
+.set { margin: 0 0 36px; }
+.set-h { display: flex; align-items: center; gap: 6px; min-height: 36px; padding-bottom: 6px; border-bottom: 1px solid var(--line2); }
 .set-body .set-h h3 { flex: 1; margin: 0; font-size: 14px; font-weight: 600; color: var(--text); }
 .set-c { display: flex; flex-direction: column; gap: 12px; padding-top: 14px; }
 .set-c p, .set-c .check, .set-c .note.warn { margin: 0; }
@@ -568,17 +568,11 @@ main.settings-on > .set-page { display: grid; grid-template-columns: var(--side-
 .opt > :is(label, span) { font-size: 12.5px; color: var(--muted); }
 .opt > .field { width: 100%; }
 .opt-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 24px; }
-/* Plugins, languages and gallery entries follow the same pattern instead of sitting in boxes. */
-.set-col .ext { padding: 0; border: 0; border-radius: 0; background: none; gap: 8px; }
-.set-col .ext-h b { font-size: 14px; }
-.set-col .ext-actions .btn:not(.primary, .danger) { border-color: transparent; background: none; color: var(--muted); }
-.set-col .ext-actions .btn:not(.primary, .danger):is(:hover, [aria-expanded=true]) { background: var(--hover); color: var(--text); }
-.set-col .ext > .ext-actions { margin-left: -9px; }
-.set-col .ext > .ext-actions > .btn.primary:first-child { margin-left: 9px; }
-.set-col .theme-grid { gap: 28px 20px; margin: 4px 0 0; }
-.set-col .theme-grid .ext { margin: 0; }
-.set-col .ext.active .shot { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
-.gal-grid { margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 28px 24px; }
+/* Each emulator and Proton profile is a tile, like a plugin, theme or language (.ext). */
+.emu { margin-bottom: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--raise); }
+.emu .set-h { min-height: 0; padding: 0; border: 0; }
+.emu .set-c { padding-top: 10px; }
+.gal-grid { margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
 .gal-grid .ext { margin: 0; }
 .disclaimer { align-items: flex-start; }
 .import-box { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid var(--line2); border-radius: var(--radius-sm); background: var(--raise); }
