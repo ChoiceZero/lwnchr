@@ -29,7 +29,7 @@ A quiet launcher for games and apps on Windows, Linux and macOS. Tauri 2: a Rust
 - Hooks run in a sandboxed iframe with no IPC and no network. Every file, registry and network request is posted to `extensions.js`, which checks it against the manifest's `permissions` and `hosts`. That check is the security boundary, because `capabilities/default.json` allows any https host. Keep new plugin powers behind it.
 - `steam-data` shows what SteamDB lists but reads it from Steam, the SteamCMD API and SteamSpy. SteamDB forbids automated requests, so only link to it.
 - Before an `offers` plugin reads a new service, check its terms and `robots.txt`. The terms of PlayStation, Microsoft and Nintendo, and of most hardware brands, forbid automated requests, so only link to them. CheapShark requires its own redirect links and requests made when the user acts, not on a timer.
-- The prize draws in `brand-giveaways` are written by hand from the official pages.
+- `brand-giveaways` only links to the brands' official pages and says so in its note. Don't add their prize draws by hand: they go out of date between releases.
 - `LW.TYPE_HOOKS` lists the plugin types and their hooks. What a hook returns is untrusted: pass it through a `clean*` function in `lib.js` before it reaches `S` or the page.
 - A plugin with the `library` permission must state a `dataPolicy`, and runs only after the user accepts it. A changed policy asks again.
 - A new manifest field, permission or type touches `manifestError` in `extensions.js`, `LW.pluginIssues`, `site/docs/plugin-manifest.html`, `site/docs/plugin-api.html` and the validator in the gallery's `scripts/build-gallery.js`.

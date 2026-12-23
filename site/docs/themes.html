@@ -28,7 +28,7 @@
 <h1>Themes</h1>
 <p class="intro">A theme is one JSON file. It sets colors, the font, corner radius, a wallpaper, the layout of the window, its tabs and icons, and the look of big screen. Its CSS can change everything else.</p>
 
-<p>lwnchr includes thirteen themes: <strong>Dark</strong> (the default), <strong>Light</strong>, <strong>Studio</strong>, which puts the sidebar on the right, details at the bottom and the toolbar along the bottom edge, and nine palettes that recolor every panel: Midnight, Moss, Ember, Plum, Lagoon, Cherry and Pitch are dark, Paper and Lilac are light. Pick one in <strong>Settings → Themes</strong>, or see them on the <a href="https://choicezero.github.io/lwnchr-plugins/themes.html">gallery site</a>. For a walkthrough, see <a href="tutorial-theme.html">Make a theme</a>. <strong>Aurora</strong> adds a wallpaper and its own big screen look.</p>
+<p>lwnchr includes fourteen themes: <strong>Dark</strong> (the default), <strong>Light</strong>, <strong>Studio</strong>, which puts the sidebar on the right, details at the bottom and the toolbar along the bottom edge, and nine palettes that recolor every panel: Midnight, Moss, Ember, Plum, Lagoon, Cherry and Pitch are dark, Paper and Lilac are light. Pick one in <strong>Settings → Themes</strong>, or see them on the <a href="https://choicezero.github.io/lwnchr-plugins/themes.html">gallery site</a>. For a walkthrough, see <a href="tutorial-theme.html">Make a theme</a>. <strong>Aurora</strong> adds a wallpaper and its own big screen look, and <strong>Console</strong> rearranges the whole window.</p>
 
 <h2>Example</h2>
 <pre><code>{
@@ -61,10 +61,10 @@
 <p>Your accent color in <strong>Settings → General</strong> applies on top of the theme.</p>
 
 <h2 id="layout">Change the whole layout</h2>
-<p>lwnchr's own look is only its official theme. A theme can move, resize, restyle, redraw or hide every part of the window, except that the page, the details and a way back always stay. This one has a toolbar on the left, details beside a wall of tall covers and its own tabs:</p>
+<p>lwnchr's own look is only its official theme. A theme can move, resize, restyle, redraw or hide every part of the window, except that the page, the details and a way back always stay. This one, a variation of the built-in <strong>Console</strong>, has a toolbar on the left, details beside a wall of tall covers and its own tabs:</p>
 <pre><code>{
-  &quot;id&quot;: &quot;console&quot;,
-  &quot;name&quot;: &quot;Console&quot;,
+  &quot;id&quot;: &quot;my-console&quot;,
+  &quot;name&quot;: &quot;My console&quot;,
   &quot;colors&quot;: { &quot;bg&quot;: &quot;#120d18&quot;, &quot;panel&quot;: &quot;#1c1424&quot;, &quot;accent&quot;: &quot;#ff8a5c&quot;, &quot;on-accent&quot;: &quot;#2a1006&quot; },
   &quot;vars&quot;: { &quot;cover-ratio&quot;: &quot;3 / 4&quot;, &quot;tile-min&quot;: &quot;170px&quot;, &quot;bar-h&quot;: &quot;52px&quot; },
   &quot;layout&quot;: {
@@ -79,7 +79,7 @@
       &quot;plugin:game-deals&quot;
     ]
   },
-  &quot;icons&quot;: { &quot;play&quot;: &quot;M5 4h5v16H5zM14 4h5v16h-5z&quot; },
+  &quot;icons&quot;: { &quot;play&quot;: &quot;M5 3l15 9-15 9z&quot; },
   &quot;css&quot;: &quot;.nav { justify-content: center; } .nav .mtab { border-radius: 18px; }&quot;
 }</code></pre>
 

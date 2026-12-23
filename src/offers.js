@@ -75,8 +75,9 @@ Offers.render = () => {
       <button class="btn sm" data-act="offers-refresh" ${a.busy ? 'disabled' : ''}>${svg('refresh')}${esc(xt('statsRefresh'))}</button>
       <button class="btn sm" data-act="ext-settings" data-id="${esc(p.id)}">${svg('settings')}${esc(xt('configure'))}</button>
     </div>
+    ${r?.note ? `<p class="note">${esc(r.note)}</p>` : ''}
     ${a.busy ? `<p class="store-empty">${esc(t('loading'))}</p>` : a.error ? `<p class="note ext-warn">${esc(xt('statsError', p.manifest.name, a.error))}</p>` : r ? offersBody(p, r) : `<p class="store-empty">${esc(xt('dbNone'))}</p>`}
-    ${r ? `<p class="note">${r.credit.length ? `${esc(xt('offersData'))} ${r.credit.map(c => `<a href="${esc(c.url)}">${esc(c.label)}</a>`).join(', ')}. ` : ''}${esc(r.note)}</p>` : ''}
+    ${r?.credit.length ? `<p class="note">${esc(xt('offersData'))} ${r.credit.map(c => `<a href="${esc(c.url)}">${esc(c.label)}</a>`).join(', ')}.</p>` : ''}
     <p class="note">${esc(xt('offersNote'))}</p>`;
   el.scrollTop = top;
   if (typing) { const i = $('#oq'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
