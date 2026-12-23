@@ -792,3 +792,64 @@ test('tagChoices lists the last tags used, then what matches, and offers a new t
   assert.equal(L.tagChoices(all, [], [], 'music').create, '');
   assert.deepEqual(L.tagChoices([], [], undefined, ''), { mine: [], recent: [], found: [], create: '' });
 });
+
+test('fmtSpan: the two largest units', () => {
+  assert.equal(L.fmtSpan(3 * 864e5 + 4 * 36e5), '3d 4h');
+  assert.equal(L.fmtSpan(864e5), '1d');
+  assert.equal(L.fmtSpan(4 * 36e5 + 12 * 6e4), '4h 12m');
+});
+
+test('offerState: before, during and after', () => {
+  const o = { start: 100, end: 200 };
+  assert.deepEqual([50, 100, 199, 200].map(t => L.offerState(o, t)), ['soon', 'now', 'now', 'over']);
+  assert.equal(L.offerState({}, 50), 'now'); // no dates: it is on
+  assert.equal(L.offerState({ page: true, end: 1 }, 50), 'page');
+});
+
+test('cleanOffers: keeps known fields, https links and one entry per id', () => {
+  const r = L.cleanOffers('offers', {
+    note: 'n', credit: [{ label: 'A', url: 'https://a.example' }, { label: 'B', url: 'javascript:alert(1)' }],
+    items: [
+      { id: 1, title: 'Game', url: 'https://a.example/1', image: 'http://a.example/x.png', start: 5, end: 'soon', mystery: 'yes', price: { cents: 0, base: 999, discount: 100, currency: 'EUR' }, extra: 1 },
+      { id: 1, title: 'Again', url: 'https://a.example/1' }, { id: 2, title: 'No link', url: 'file:///etc/passwd' }, null, { id: 3, url: 'https://a.example/3' },
+    ],
+  });
+  assert.equal(r.credit.length, 1);
+  assert.equal(r.items.length, 1);
+  assert.deepEqual([r.items[0].image, r.items[0].start, r.items[0].end, r.items[0].mystery, r.items[0].price.base, 'extra' in r.items[0]], ['', 5, undefined, false, 999, false]);
+  const c = L.cleanOffers('compare', { deals: [{ store: 'S', url: 'https://s.example', price: { cents: 5 } }, { store: 'T', url: 'https://t.example' }], lowest: { price: { cents: 1 }, t: 9 } });
+  assert.equal(c.deals.length, 1);
+  assert.deepEqual([c.lowest.price.cents, c.lowest.t], [1, 9]);
+  assert.equal(L.cleanOffers('compare', {}).lowest, null);
+  assert.equal(L.cleanOffers('offers', null), null);
+});
+
+test('pluginIssues: a range option needs a minimum below its maximum', () => {
+  const m = { type: 'apps', permissions: [], settings: [{ key: 'tileSize', type: 'range', min: 90, max: 280 }] }, bad = x => L.pluginIssues(x, 'lwnchr.register({})').filter(i => i.key === 'badSetting').length;
+  assert.equal(bad(m), 0);
+  assert.equal(bad({ ...m, settings: [{ key: 'tileSize', type: 'range' }] }), 1);
+});
+
+test('game-giveaways: Epic\'s next mystery game, GamerPower\'s titles, and one entry per game', async () => {
+  let p;
+  new Function('lwnchr', 'LW', require('node:fs').readFileSync('src/plugins/game-giveaways/main.js', 'utf8'))({ register: x => { p = x; } }, L);
+  const promo = (s, e) => [{ promotionalOffers: [{ startDate: s, endDate: e, discountSetting: { discountPercentage: 0 } }] }];
+  const ctx = {
+    lang: 'en', region: 'es', config: { epic: true, gamerpower: true, itch: false },
+    fetchJSON: async () => ({ data: { Catalog: { searchStore: { elements: [
+      { id: 'a', title: 'Known', productSlug: 'known', promotions: { promotionalOffers: promo('2026-12-22T16:00:00Z', '2026-12-23T16:00:00Z'), upcomingPromotionalOffers: [] } },
+      { id: 'b', title: 'Mystery Game 8', productSlug: '[]', promotions: { promotionalOffers: [], upcomingPromotionalOffers: promo('2026-12-23T16:00:00Z', '2026-12-24T16:00:00Z') } },
+      { id: 'c', title: 'Only on sale', promotions: { promotionalOffers: [{ promotionalOffers: [{ startDate: '2026-12-22T16:00:00Z', endDate: '2026-12-23T16:00:00Z', discountSetting: { discountPercentage: 50 } }] }] } },
+    ] } } } }),
+    fetch: async () => ({ status: 200, text: JSON.stringify([
+      { id: 1, title: 'Known (Epic Games) Giveaway', type: 'Game', platforms: 'PC, Epic Games Store', worth: '$1', published_date: '2026-12-22 11:05:02', end_date: '2026-12-23 23:59:00', gamerpower_url: 'https://g.example/1' },
+      { id: 2, title: 'Other (Stove) Steam Key Giveaway', type: 'Game', platforms: 'PC', worth: '$2.99', published_date: '2026-12-22 11:05:02', end_date: 'N/A', gamerpower_url: 'https://g.example/2' },
+      { id: 3, title: 'Loot Giveaway', type: 'DLC', platforms: 'PC', worth: 'N/A', published_date: 'x', end_date: 'N/A', gamerpower_url: 'https://g.example/3' },
+    ]) }),
+  };
+  const { items } = L.cleanOffers('offers', await p.offers(ctx));
+  assert.deepEqual(items.map(o => [o.title, o.shop, o.mystery, o.approx]), [['Known', 'Epic Games Store', false, false], ['Mystery Game 8', 'Epic Games Store', true, false], ['Other', 'Stove', false, true]]);
+  assert.equal(items[1].url, 'https://store.epicgames.com/free-games'); // its own address would be a guess
+  assert.equal(L.offerState(items[1], Date.parse('2026-12-23T15:00:00Z')), 'soon');
+  assert.deepEqual([items[2].price.base, items[2].end], [299, undefined]);
+});

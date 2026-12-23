@@ -3,7 +3,7 @@
 // sandbox would (without the network), and checks each plugin with LW.pluginIssues. CI runs it on Linux, Windows and macOS.
 // Usage: node scripts/plugin-smoke.mjs
 //        node scripts/plugin-smoke.mjs --live [plugin id...]
-// --live instead asks the real services of the metadata and database plugins that need no key, to notice when one changes.
+// --live instead asks the real services of the metadata, database and offers plugins that need no key, to notice when one changes.
 import fs from 'node:fs';
 import os from 'node:os';
 import { join, dirname } from 'node:path';
@@ -56,6 +56,8 @@ const LIVE = {
     search: [{ query: 'Hades' }, r => r?.some(g => LW.cleanStoreItem(g, 'x'))], items: [{ steamAppIds: ['1145360'] }, r => r?.length], live: [{ game: LIVE_GAME }, r => r?.players != null || r?.price || r?.lowest || r?.deals?.length] },
   database: { charts: [{ chart: '' }, (r, m) => LW.cleanDb('charts', r, m.hosts)?.items.some(i => i.image)], search: [{ query: 'Hades' }, r => LW.cleanDb('search', r)?.items.length],
     summary: [{ game: LIVE_GAME }, r => LW.cleanDb('summary', r)], info: [{ id: '1145360' }, r => LW.cleanDb('info', r)?.pages.every(p => p.blocks.length || p.id === 'dlc')] },
+  offers: { offers: [{}, r => LW.cleanOffers('offers', r)?.items.some(o => !o.page && o.price)], search: [{ query: 'Hades' }, r => LW.cleanOffers('search', r)?.items.length],
+    compare: [{ offer: { id: 'x', title: 'Hades' } }, r => LW.cleanOffers('compare', r)?.deals.length] },
 };
 async function live(id, m, plugin, hooks) {
   const ctx = { ...ctxFor(Object.fromEntries((m.settings || []).map(f => [f.key, f.default ?? '']))),

@@ -458,10 +458,10 @@ label.check { display: flex; gap: 6px; align-items: center; font-size: 12px; col
 .tag-menu .menu-item { gap: 8px; }
 .tag-menu .menu-item > svg.i:first-child { color: var(--muted); stroke-width: 1.6; }
 /* Apps as a grid: an icon has no artwork behind it, so its buttons need no shade. */
-.apps-list .items.grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
-.tile-c.app { display: flex; flex-direction: column; cursor: default; }
+.apps-list .items.grid { grid-template-columns: repeat(auto-fill, minmax(var(--app-tile, 140px), 1fr)); }
+.tile-c.app { display: flex; flex-direction: column; max-width: calc(var(--app-tile, 140px) * 1.5); cursor: default; }
 .tile-c.app .cover { display: grid; place-items: center; aspect-ratio: 16 / 10; background: none; }
-.tile-c.app .cover .app-ic { width: 52px; height: 52px; }
+.tile-c.app .cover .app-ic { width: calc(var(--app-tile, 140px) * .37); height: calc(var(--app-tile, 140px) * .37); }
 .tile-c.app .play { position: absolute; right: 8px; bottom: 4px; width: 32px; height: 32px; background: var(--accent); color: var(--on-accent); opacity: 0; transition: opacity .15s; }
 .tile-c.app .play:hover { filter: brightness(1.08); }
 .tile-c.app .cover .icon-btn { right: 6px; background: none; color: var(--muted); }
@@ -480,6 +480,11 @@ label.check { display: flex; gap: 6px; align-items: center; font-size: 12px; col
 .scard .info { opacity: .8; }
 .scard:hover .info, .scard .info:focus-visible { opacity: 1; }
 .badge { position: absolute; left: 8px; top: 8px; padding: 2px 7px; border-radius: 5px; font-size: 10.5px; font-weight: 600; background: color-mix(in srgb, var(--bg) 72%, transparent); backdrop-filter: blur(8px); color: var(--text); }
+.scard.sel { border-color: var(--accent); }
+/* An offer without artwork shows its shop's name, and a mystery one a question mark. */
+.offer-ph { display: grid; place-items: center; width: 100%; height: 100%; padding: 0 12px; text-align: center; font-size: 19px; font-weight: 600; color: var(--muted); }
+.hero .offer-ph { font-size: 28px; }
+.offer .sub > span:not(.price) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .badge.installed { color: var(--success); }
 .badge.freeNow { color: var(--accent); }
 .smeta { padding: 8px 10px 10px; }
@@ -532,6 +537,7 @@ label.check { display: flex; gap: 6px; align-items: center; font-size: 12px; col
 .ext-actions .btn svg.i { width: 13px; height: 13px; }
 .ext-config { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
 .ext-config > * { max-width: 420px; }
+.ext-config output { flex: none; min-width: 26px; text-align: right; font-variant-numeric: tabular-nums; }
 .gal { margin-top: 20px; }
 .gal-h { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-weight: 600; }
 .gal-h > :last-child:not(a) { margin-left: auto; }

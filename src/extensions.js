@@ -28,12 +28,17 @@ const XS = {
     policyBy: 'Written by {0}. lwnchr enforces the access listed above.', policyCollects: 'What it collects', policyPurpose: 'What for', policyStorage: 'Where it is kept', policySharing: 'Who it is shared with', policyRetention: 'How long it is kept', policyControl: 'How to stop it and delete the data',
     policyOffline: 'It has no network access, so lwnchr\'s sandbox stops it from sending anything.', policyOnline: 'It can send data to: {0}.', policyChanged: 'the plugin changed its data usage policy; open the link again',
     dataDelete: 'Delete its data', dataDeleteAsk: 'Delete everything this plugin has recorded, for good?', dataDeleteOff: 'Delete and turn off', dataDeleteRemove: 'Delete and remove', dataDeleted: 'Deleted the data of {0}',
+    offersTag: 'Offers', tabOffers: 'Offers', offersAll: 'All', offersNow: 'Available now', offersSoon: 'Coming soon', offersPage: 'Official pages', offersShop: 'Shop', offersShops: 'All shops', offersData: 'Data from',
+    offersNote: 'Deals and giveaways are run by the shops and companies named, not by lwnchr, which isn\'t affiliated with them. Prices, dates and details can be wrong or out of date. Age, country and other limits apply: read the official page before you buy or enter. lwnchr never enters for you or sends them your details.',
+    offerMystery: 'Mystery', offerOver: 'Ended', offerStarts: 'Starts in {0}', offerFrom: 'Starts around {0}', offerEnds: 'Ends in {0}', offerUntil: 'Ends around {0}', offerNoEnd: 'No end date given', offerLasts: 'lasts {0}',
+    offerShop: 'Shop', offerKind: 'Kind', offerPlatforms: 'Platforms', offerStart: 'Starts', offerListed: 'Listed', offerEnd: 'Ends', offerDuration: 'Duration', offerWho: 'Eligibility', offerStatus: 'When', offerNotGiven: 'Not given', offerOpen: 'Open the page', offerCompare: 'Prices by shop', offerElsewhere: 'Check other stores',
+    noOptions: 'This plugin has no options of its own.', optionsOf: 'Settings of {0}',
     tabDb: 'Database', dbSearch: 'Search {0}', dbNone: 'Nothing found.', dbName: 'Name', dbBack: 'Back', dbMore: 'All details',
     tabStats: 'Statistics', statsLoading: 'Working out your statistics…', statsError: '{0} failed: {1}', statsEmpty: 'Nothing recorded yet. Play something and come back.', statsRefresh: 'Refresh', statsLocal: 'Made by {0} on this computer from your library.',
     wrapped: 'Wrapped {0}', wrappedReady: 'Wrapped is ready', wrapNext: 'Next', wrapBack: 'Back', wrapDone: 'Done', wrapSlide: 'Part {0} of {1}',
     langNote: 'Language packs translate lwnchr. Strings a pack leaves out show in English, and its text may only use simple formatting. Each game can also have its own language, in its editor.',
     builtin: 'Built-in', userItem: 'Installed', overrides: 'Replaces built-in', off: 'Off',
-    configure: 'Configure', edit: 'Edit', remove: 'Remove', reset: 'Reset to built-in', update: 'Update to {0}', install: 'Install', installed: 'Installed',
+    configure: 'Settings', edit: 'Edit', remove: 'Remove', reset: 'Reset to built-in', update: 'Update to {0}', install: 'Install', installed: 'Installed',
     newPlugin: 'New plugin', newTheme: 'New theme', duplicate: 'Duplicate', use: 'Use', inUse: 'In use', repository: 'Repository', by: 'by {0}',
     permFs: 'Reads files', permRegistry: 'Reads the Windows registry', permNetwork: 'Network: {0}', permLibrary: 'Reads your library, playtime and sessions', permApps: 'Chooses the programs the Apps tab starts', permEmulators: 'Suggests the programs that start your games', noPerms: 'No special access',
     sandboxNote: 'Plugins run in a sandbox and can only use the access listed on their card. Install plugins only from galleries you trust.',
@@ -88,12 +93,17 @@ const XS = {
     policyBy: 'La escribe {0}. lwnchr hace cumplir los accesos de arriba.', policyCollects: 'Qué recopila', policyPurpose: 'Para qué', policyStorage: 'Dónde se guarda', policySharing: 'Con quién se comparte', policyRetention: 'Cuánto tiempo se guarda', policyControl: 'Cómo pararlo y borrar los datos',
     policyOffline: 'No tiene acceso a la red, así que el sandbox de lwnchr le impide enviar nada.', policyOnline: 'Puede enviar datos a: {0}.', policyChanged: 'el plugin cambió su política de uso de datos; vuelve a abrir el enlace',
     dataDelete: 'Borrar sus datos', dataDeleteAsk: '¿Borrar para siempre todo lo que ha registrado este plugin?', dataDeleteOff: 'Borrar y desactivar', dataDeleteRemove: 'Borrar y quitar', dataDeleted: 'Datos borrados: {0}',
+    offersTag: 'Ofertas', tabOffers: 'Ofertas', offersAll: 'Todo', offersNow: 'Disponible ahora', offersSoon: 'Próximamente', offersPage: 'Páginas oficiales', offersShop: 'Tienda', offersShops: 'Todas las tiendas', offersData: 'Datos de',
+    offersNote: 'Las ofertas y los sorteos son de las tiendas y empresas indicadas, no de lwnchr, que no tiene relación con ellas. Los precios, fechas y detalles pueden ser erróneos o estar desfasados. Hay límites de edad, país y otros: lee la página oficial antes de comprar o participar. lwnchr nunca participa por ti ni les envía tus datos.',
+    offerMystery: 'Misterio', offerOver: 'Terminado', offerStarts: 'Empieza en {0}', offerFrom: 'Empieza hacia el {0}', offerEnds: 'Termina en {0}', offerUntil: 'Termina hacia el {0}', offerNoEnd: 'Sin fecha de fin', offerLasts: 'dura {0}',
+    offerShop: 'Tienda', offerKind: 'Tipo', offerPlatforms: 'Plataformas', offerStart: 'Empieza', offerListed: 'Publicado', offerEnd: 'Termina', offerDuration: 'Duración', offerWho: 'Requisitos', offerStatus: 'Cuándo', offerNotGiven: 'No se indica', offerOpen: 'Abrir la página', offerCompare: 'Precios por tienda', offerElsewhere: 'Mira en otras tiendas',
+    noOptions: 'Este plugin no tiene opciones propias.', optionsOf: 'Ajustes de {0}',
     tabDb: 'Base de datos', dbSearch: 'Buscar en {0}', dbNone: 'No se encontró nada.', dbName: 'Nombre', dbBack: 'Volver', dbMore: 'Todos los detalles',
     tabStats: 'Estadísticas', statsLoading: 'Calculando tus estadísticas…', statsError: '{0} falló: {1}', statsEmpty: 'Aún no hay nada registrado. Juega a algo y vuelve.', statsRefresh: 'Actualizar', statsLocal: 'Lo hace {0} en este ordenador a partir de tu biblioteca.',
     wrapped: 'Resumen {0}', wrappedReady: 'Resumen listo', wrapNext: 'Siguiente', wrapBack: 'Atrás', wrapDone: 'Hecho', wrapSlide: 'Parte {0} de {1}',
     langNote: 'Los paquetes de idioma traducen lwnchr. Los textos que falten se muestran en inglés, y solo pueden usar formato sencillo. Cada juego también puede tener su propio idioma, en su editor.',
     builtin: 'Incluido', userItem: 'Instalado', overrides: 'Sustituye al incluido', off: 'Desactivado',
-    configure: 'Configurar', edit: 'Editar', remove: 'Quitar', reset: 'Volver al incluido', update: 'Actualizar a {0}', install: 'Instalar', installed: 'Instalado',
+    configure: 'Ajustes', edit: 'Editar', remove: 'Quitar', reset: 'Volver al incluido', update: 'Actualizar a {0}', install: 'Instalar', installed: 'Instalado',
     newPlugin: 'Nuevo plugin', newTheme: 'Nuevo tema', duplicate: 'Duplicar', use: 'Usar', inUse: 'En uso', repository: 'Repositorio', by: 'de {0}',
     permFs: 'Lee archivos', permRegistry: 'Lee el registro de Windows', permNetwork: 'Red: {0}', permLibrary: 'Lee tu biblioteca, tiempo de juego y sesiones', permApps: 'Elige los programas que abre la pestaña Aplicaciones', permEmulators: 'Sugiere los programas que inician tus juegos', noPerms: 'Sin accesos especiales',
     sandboxNote: 'Los plugins se ejecutan aislados y solo pueden usar los accesos que muestra su tarjeta. Instala plugins solo de galerías de confianza.',
@@ -147,7 +157,7 @@ const xt = (k, ...a) => (XS[S.settings.lang]?.[k] ?? XS.en[k]).replace(/\{(\d)\}
 /* ---------- validation ---------- */
 const ID_RE = /^[a-z0-9][a-z0-9-]{0,40}$/;
 const LANG_ID = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/;
-const TYPES = ['library', 'achievements', 'metadata', 'apps', 'emulators', 'stats', 'database'];
+const TYPES = ['library', 'achievements', 'metadata', 'apps', 'emulators', 'stats', 'database', 'offers'];
 // A data usage policy: one object of these texts per language, English at least. "collects" is a list.
 const POLICY_KEYS = ['collects', 'purpose', 'storage', 'sharing', 'retention', 'control'];
 const META_HOOKS = ['details', 'trending', 'search', 'items', 'live'];
@@ -168,8 +178,9 @@ function manifestError(m) {
   for (const k of ['requires', 'conflicts']) if (m[k] != null && (!Array.isArray(m[k]) || m[k].some(v => typeof v !== 'string'))) return `${k} must be a list of plugin ids`;
   if (m.platforms != null && (!Array.isArray(m.platforms) || m.platforms.some(v => typeof v !== 'string'))) return 'platforms must be a list of system names';
   for (const k of ['version', 'minAppVersion', 'platform', 'description']) if (m[k] != null && typeof m[k] !== 'string') return `${k} must be text`;
-  const field = f => f && typeof f === 'object' && typeof f.key === 'string' && f.key && (f.type !== 'select' || (Array.isArray(f.options) && f.options.every(o => typeof o === 'string' || Number.isFinite(o))));
-  if (m.settings != null && (!Array.isArray(m.settings) || !m.settings.every(field))) return 'settings must be a list of fields with a key (and options for a select)';
+  const field = f => f && typeof f === 'object' && typeof f.key === 'string' && f.key && (f.type !== 'select' || (Array.isArray(f.options) && f.options.every(o => typeof o === 'string' || Number.isFinite(o))))
+    && (f.type !== 'range' || (Number.isFinite(f.min) && Number.isFinite(f.max) && f.min < f.max));
+  if (m.settings != null && (!Array.isArray(m.settings) || !m.settings.every(field))) return 'settings must be a list of fields with a key (and options for a select, or min and max for a range)';
   const policy = d => d && typeof d === 'object' && POLICY_KEYS.every(k => k === 'collects' ? Array.isArray(d[k]) && d[k].length && d[k].every(v => str(v).trim()) : str(d[k]).trim());
   if (m.dataPolicy != null && (!policy(m.dataPolicy.en) || !Object.values(m.dataPolicy).every(policy))) return `dataPolicy needs, for "en" and any other language: ${POLICY_KEYS.join(', ')}`;
   if (m.permissions.includes('library') && !m.dataPolicy) return 'a plugin with the "library" permission needs a dataPolicy';
@@ -470,6 +481,12 @@ Ext.emulators = () => Promise.all(emulatorPlugins().map(async p => ({ id: p.id, 
 const IMG_DATA = /^data:image\/(png|svg\+xml|x-icon|vnd\.microsoft\.icon|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/;
 const appIcon = v => typeof v === 'string' && (v.length < 700000 && IMG_DATA.test(v) ? v : localImage(v));
 Ext.hasApps = () => activePlugins().some(p => p.manifest.type === 'apps');
+// The apps plugin with a "tileSize" option, which sets the size of the tiles in the grid of apps.
+Ext.appTiler = () => activePlugins().find(p => p.manifest.type === 'apps' && p.manifest.settings?.some(f => f.key === 'tileSize'));
+Ext.sizeAppTiles = () => {
+  const p = Ext.appTiler(), px = p ? +pluginConfig(p).tileSize : 0;
+  $('#store').style.setProperty('--app-tile', `${px >= 60 && px <= 600 ? px : 140}px`);
+};
 // Every apps plugin's list, joined; an id seen twice keeps the first. Fails only when all of them fail.
 Ext.apps = async () => {
   const ps = activePlugins().filter(p => p.manifest.type === 'apps');
@@ -486,6 +503,8 @@ Ext.apps = async () => {
 Ext.statsPlugins = () => activePlugins().filter(p => p.manifest.type === 'stats');
 // Plugins for the Database tab and the facts next to a description (database.js runs them).
 Ext.dbPlugins = () => activePlugins().filter(p => p.manifest.type === 'database');
+// Plugins for the Offers page (offers.js runs them), lowest priority number first.
+Ext.offerPlugins = () => activePlugins().filter(p => p.manifest.type === 'offers').sort((a, b) => (a.manifest.priority ?? 50) - (b.manifest.priority ?? 50));
 
 /* ---------- metadata providers ---------- */
 // Store items share one shape: { key, service, name, image, hero, url, steamAppId?, description, meta, price?, owned?, installed?, players?, badge? }
@@ -626,6 +645,7 @@ async function checkPlugin(p) {
 }
 
 // Checks every plugin not checked yet this session, one at a time, then shows the results.
+const settingsCard = () => [...document.querySelectorAll('#set-body [data-ext-id]')].find(x => x.dataset.extId === Ext.ui.open);
 async function checkAll() {
   if (checkingAll) return;
   const todo = Ext.plugins.filter(p => p.manifest && (!Ext.checks[p.id] || (!Ext.checks[p.id].loaded && !Ext.checks[p.id].busy && pluginEnabled(p) && !pluginBlocked(p))));
@@ -633,7 +653,10 @@ async function checkAll() {
   checkingAll = true;
   for (const p of todo) await checkPlugin(p);
   checkingAll = false;
+  // The results make the cards taller; the one with its settings open stays where it was.
+  const top = () => settingsCard()?.getBoundingClientRect().top ?? 0, before = top();
   refreshPlugins();
+  if (before) $('#set-body').scrollTop += top() - before;
 }
 
 // " Its check found 1 errors and 2 warnings." for a flash message, or ''.
@@ -1193,13 +1216,16 @@ function configForm(p) {
     const key = str(f.key, 60), id = `ext-cfg-${i}`, v = cfg[key];
     const field = f.type === 'bool' ? `<input type="checkbox" class="switch" id="${id}" data-ext-cfg="${esc(key)}" ${v ? 'checked' : ''}>`
       : f.type === 'select' ? `<select class="input" id="${id}" data-ext-cfg="${esc(key)}">${(f.options || []).map(o => `<option ${String(o) === String(v) ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`
+      : f.type === 'range' ? `<div class="field"><input type="range" id="${id}" data-ext-cfg="${esc(key)}" min="${+f.min}" max="${+f.max}" step="${+f.step || 1}" value="${+v}"><output for="${id}">${+v}</output>${esc(str(f.unit, 10))}</div>`
       : f.multiline ? `<textarea class="input mono" rows="3" id="${id}" data-ext-cfg="${esc(key)}" placeholder="${esc(str(f.placeholder))}">${esc(v)}</textarea>`
       : `<input class="input" type="${f.secret ? 'password' : 'text'}" id="${id}" data-ext-cfg="${esc(key)}" value="${esc(v)}" placeholder="${esc(str(f.placeholder))}" autocomplete="off">`;
     return setOpt(str(f.label) || key, field, id);
-  }).join('')}</div><p class="note">${esc(xt('reloadNote'))}</p>`;
+  }).join('')}</div>${['library', 'achievements'].includes(p.manifest.type) ? `<p class="note">${esc(xt('reloadNote'))}</p>` : ''}`;
 }
 
-const TYPE_ICON = { achievements: 'trophy', emulators: 'gamepad', stats: 'stats', database: 'database' };
+// A plugin's own section of settings, open in its card.
+const cardSettings = p => `<section class="ext-own" aria-label="${esc(xt('optionsOf', p.manifest?.name || p.id))}">${p.manifest?.settings?.length ? configForm(p) : `<p class="note">${esc(xt('noOptions'))}</p>`}</section>`;
+const TYPE_ICON = { offers: 'gift', achievements: 'trophy', emulators: 'gamepad', stats: 'stats', database: 'database' };
 function pluginCard(p) {
   const m = p.manifest || { name: p.name || p.id };
   const on = pluginEnabled(p), blocked = pluginBlocked(p), open = Ext.ui.open === p.id;
@@ -1218,16 +1244,16 @@ function pluginCard(p) {
       <button class="btn sm" data-act="ext-wipe-no">${esc(xt('cancel'))}</button></div></div>` : ''}
     ${p.manifest ? issuesHtml(p) : ''}
     <div class="ext-actions">
+      <button class="btn" data-act="ext-config" data-id="${esc(p.id)}" aria-expanded="${open}">${svg('settings')}${esc(xt('configure'))}</button>
       ${p.manifest?.dataPolicy ? `<button class="btn ${needsPolicy(p) ? 'primary' : ''}" data-act="ext-policy" data-id="${esc(p.id)}">${svg('legal')}${esc(xt(needsPolicy(p) ? 'policyReview' : 'policy'))}</button>` : ''}
       ${pluginState(p.id).data ? `<button class="btn" data-act="ext-wipe" data-id="${esc(p.id)}">${svg('deleting')}${esc(xt('dataDelete'))}</button>` : ''}
-      ${m.settings?.length ? `<button class="btn" data-act="ext-config" data-id="${esc(p.id)}" aria-expanded="${open}">${svg('settings')}${esc(xt('configure'))}</button>` : ''}
       ${p.manifest ? `<button class="btn" data-act="ext-check" data-id="${esc(p.id)}">${svg('refresh')}${esc(xt('check'))}</button>` : ''}
       ${p.manifest ? `<button class="btn" data-act="ext-edit" data-kind="plugin" data-id="${esc(p.id)}">${svg('edit')}${esc(xt('edit'))}</button>
         <button class="btn" data-act="ext-dup" data-kind="plugin" data-id="${esc(p.id)}">${svg('copy')}${esc(xt('duplicate'))}</button>` : ''}
       ${newer && p.manifest && LW.isNewer(newer.version, m.version) ? `<button class="btn primary" data-act="ext-update" data-kind="plugin" data-id="${esc(p.id)}">${esc(xt('update', newer.version))}</button>` : ''}
       ${p.source === 'user' ? `<button class="btn" data-act="ext-remove" data-kind="plugin" data-id="${esc(p.id)}">${svg('deleting')}${esc(p.overrides ? xt('reset') : xt('remove'))}</button>` : ''}
     </div>
-    ${open && p.manifest ? configForm(p) : ''}
+    ${open ? cardSettings(p) : ''}
   </div>`;
 }
 
@@ -1532,6 +1558,12 @@ document.addEventListener('click', async e => {
     case 'ext-import-cancel': Ext.ui.import = null; return renderPanel();
     case 'ext-import-apply': return applyImport(b.dataset.mode);
     case 'ext-config': Ext.ui.open = Ext.ui.open === id ? null : id; return renderPanel();
+    // From the page a plugin fills: its card in Settings, with its settings open.
+    case 'ext-settings':
+      Object.assign(S, { mode: 'settings', setSec: 'plugins', draft: null });
+      Object.assign(Ext.ui, { edit: null, open: id });
+      render();
+      return settingsCard()?.scrollIntoView({ block: 'center' });
     case 'ext-edit': return openEditor(kind, id, false);
     case 'ext-dup': return openEditor(kind, id, true);
     case 'ext-new': return openEditor(kind, null, true);
@@ -1576,8 +1608,11 @@ document.addEventListener('input', e => {
   if (el.id === 'ext-gal-url') { Ext.ui.repos = { text: el.value, bad: false }; el.classList.remove('bad'); }
   if (el.dataset.extCfg) {
     const id = el.closest('[data-ext-id]').dataset.extId, st = pluginState(id);
-    (st.config ??= {})[el.dataset.extCfg] = el.type === 'checkbox' ? el.checked : el.value;
-    invalidateScans(); saveSoon();
+    (st.config ??= {})[el.dataset.extCfg] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.value;
+    if (el.type === 'range') el.nextElementSibling.textContent = el.value;
+    // The size of the apps' tiles only changes how they are drawn, so nothing is scanned again.
+    if (el.dataset.extCfg === 'tileSize' && Ext.appTiler()?.id === id) Ext.sizeAppTiles(); else invalidateScans();
+    saveSoon();
   }
 });
 

@@ -5,6 +5,10 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 ## Unreleased
 
 ### Added
+- **Offers**, in the sidebar: a store-like grid of what shops and brands give away or sell for less, with a countdown, how long each offer lasts and who can take part. It comes from three new plugins. **Game giveaways** covers Epic, Steam, GOG, itch.io and more, with Epic's next mystery games. **Gear and other giveaways** links to the official pages of ASUS ROG, Acer, Razer, MSI, Lenovo Legion and others. **Game deals** compares PC prices between shops and links to the PlayStation, Xbox and Nintendo stores, which don't let programs read their prices.
+- Plugins can be of the new `offers` type and have `range` settings, shown as a slider.
+- Every plugin card has a **Settings** button that opens the plugin's own section. The Apps and Offers pages have one too, which goes to their plugin.
+- The size of the tiles in the grid of apps can be changed, in the settings of **Installed apps**.
 - **Database** tab, also in the sidebar, from the new **Steam data** plugin. Tabs above it show trending, most-played, top-selling, new, upcoming and discounted games, and you can search by name or app id. Each app has a page with its players, prices by region, DLC, depots, branches, achievements, updates and launch options. The main facts show with each game's description too. The data comes from Steam, the SteamCMD API and SteamSpy, not from SteamDB, which doesn't allow it.
 - Plugins can be of the new `database` type, and stats and database plugins can show tables and links.
 - **Update check**: a banner at the bottom of the sidebar says when a newer lwnchr is out and links to its download page. Choose stable releases, nightly builds or no checks in Settings → General.

@@ -559,6 +559,9 @@ function themeStyle(theme) {
   return { vars, attrs, grid: { areas, columns, rows }, wallpaper: wallpaper(t.wallpaper), big: bigStyle(t.bigScreen), scheme: t.scheme === 'light' ? 'light' : 'dark', css: typeof t.css === 'string' ? themeCss(t.css) : '' };
 }
 
+// A stretch of time in its two largest units: 3d 4h, 4h 12m, 12m.
+const fmtSpan = ms => ms < DAY ? fmtDuration(ms) : `${Math.floor(ms / DAY)}d ${Math.floor(ms % DAY / 36e5)}h`.replace(' 0h', '');
+
 function fmtDuration(ms) {
   const m = Math.round((ms || 0) / 6e4);
   return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`;
@@ -753,8 +756,8 @@ function sqliteRows(bytes, table) {
 
 // Store regions for prices, with the currency the stores charge there.
 const STORE_REGIONS = { us: 'USD', ca: 'CAD', gb: 'GBP', de: 'EUR', fr: 'EUR', es: 'EUR', it: 'EUR', nl: 'EUR', pt: 'EUR', ie: 'EUR', pl: 'PLN', no: 'NOK', ch: 'CHF', br: 'BRL', mx: 'MXN', au: 'AUD', nz: 'NZD', jp: 'JPY', kr: 'KRW', in: 'INR' };
-const TYPE_HOOKS = { library: ['scan', 'owned', 'achievements', 'playtime'], achievements: ['achievements'], apps: ['apps'], emulators: ['emulators'], stats: ['stats'], database: ['charts', 'search', 'summary', 'info'], metadata: ['details', 'trending', 'search', 'items', 'live'] };
-const SETTING_TYPES = ['text', 'bool', 'select'];
+const TYPE_HOOKS = { library: ['scan', 'owned', 'achievements', 'playtime'], achievements: ['achievements'], apps: ['apps'], emulators: ['emulators'], stats: ['stats'], offers: ['offers', 'search', 'compare'], database: ['charts', 'search', 'summary', 'info'], metadata: ['details', 'trending', 'search', 'items', 'live'] };
+const SETTING_TYPES = ['text', 'bool', 'select', 'range'];
 // Problems a plugin will hit, from its manifest and code: [{ level: 'error' | 'warning', key, args }]. key is a message id
 // the page translates. hooks (what the plugin registered, from a test run) enables the hook checks.
 function pluginIssues(m, code, { appVersion, platform, hooks } = {}) {
@@ -779,7 +782,7 @@ function pluginIssues(m, code, { appVersion, platform, hooks } = {}) {
   for (const k of ['version', 'author', 'description', 'license', 'repository']) if (!m?.[k]) add('warning', 'missingField', k);
   const keys = new Set();
   for (const f of Array.isArray(m?.settings) ? m.settings : []) {
-    const bad = !f?.key || keys.has(f.key) || (f.type && !SETTING_TYPES.includes(f.type)) || (f.type === 'select' && !Array.isArray(f.options));
+    const bad = !f?.key || keys.has(f.key) || (f.type && !SETTING_TYPES.includes(f.type)) || (f.type === 'select' && !Array.isArray(f.options)) || (f.type === 'range' && !(f.min < f.max));
     if (bad) add('warning', 'badSetting', f?.key || '?');
     if (f?.key) keys.add(f.key);
   }
@@ -977,6 +980,7 @@ const cleanBlocks = v => objects(v, 30, b => {
     : objects(b.items, 400, i => ({ label: blockText(i.label), value: b.type === 'tiles' ? blockText(i.value, 60) : amount(i.value), text: blockText(i.text), id: blockText(i.id, 100), platform: blockText(i.platform, 40) }));
   return base.items.length > 0 && base;
 });
+const cleanLinks = (v, n) => objects(v, n, l => blockText(l.label) && https(l.url) && { label: blockText(l.label, 60), url: https(l.url) });
 const cleanPages = (v, n) => objects(v, n, p => blockText(p.title) && { id: blockText(p.id, 40), title: blockText(p.title, 60), blocks: cleanBlocks(p.blocks) });
 
 // What a stats plugin returned: { pages, wrapped }. Page: { id, title, blocks }.
@@ -1002,11 +1006,34 @@ function cleanDb(hook, r, hosts = []) {
   if (hook === 'summary') { const blocks = cleanBlocks(r.blocks); return blocks.length ? { id, blocks } : null; }
   if (hook === 'info') {
     return !name ? null : { id, name, image: image(r.image), description: blockText(r.description, 2000), pages: cleanPages(r.pages, 12),
-      links: objects(r.links, 6, l => blockText(l.label) && https(l.url) && { label: blockText(l.label, 60), url: https(l.url) }) };
+      links: cleanLinks(r.links, 6) };
   }
   const items = objects(r.items, 200, i => blockText(i.id) && blockText(i.name) && { id: blockText(i.id, 200), name: blockText(i.name, 200), image: image(i.image), adult: i.adult === true, cells: texts(i.cells, 4) });
   return { charts: objects(r.charts, 12, c => blockText(c.id) && blockText(c.title) && { id: blockText(c.id, 40), title: blockText(c.title, 60) }), chart: blockText(r.chart, 40), note: blockText(r.note), columns: texts(r.columns, 4), items };
 }
+
+// What an offers plugin's hook returned (offers.js), or null when it has nothing.
+// offers, search: { note, credit: [{ label, url }], items }. compare: { note, deals: [{ store, price, url }], lowest: { price, t }, links }.
+// An item: { id, title, url, image, shop, kind, platforms, start, end, approx, mystery, page, price, eligibility, description }.
+// start and end are times in ms; approx marks them as days rather than exact times. page: an official page to visit, not one offer.
+function cleanOffers(hook, r) {
+  if (!r || typeof r !== 'object') return null;
+  const time = v => Number.isFinite(v) && v > 0 && v < 8e15 ? v : undefined, seen = new Set();
+  if (hook === 'compare') {
+    const low = cleanPrice(r.lowest?.price);
+    return { note: blockText(r.note), links: cleanLinks(r.links, 12), lowest: low && { price: low, t: time(r.lowest.t) },
+      deals: objects(r.deals, 50, d => blockText(d.store) && https(d.url) && cleanPrice(d.price) && { store: blockText(d.store, 100), url: https(d.url), price: cleanPrice(d.price) }) };
+  }
+  return { note: blockText(r.note), credit: cleanLinks(r.credit, 6), items: objects(r.items, 300, o => {
+    const id = blockText(o.id, 200), title = blockText(o.title, 200), url = https(o.url);
+    if (!id || !title || !url || seen.has(id)) return null;
+    seen.add(id);
+    return { id, title, url, image: https(o.image), shop: blockText(o.shop, 60), kind: blockText(o.kind, 40), platforms: blockText(o.platforms, 200), start: time(o.start), end: time(o.end),
+      approx: o.approx === true, mystery: o.mystery === true, page: o.page === true, price: cleanPrice(o.price), eligibility: blockText(o.eligibility), description: blockText(o.description, 2000) };
+  }) };
+}
+// Where an offer stands: 'page' (no offer of its own), 'soon', 'now' or 'over'.
+const offerState = (o, now = Date.now()) => o.page ? 'page' : o.end <= now ? 'over' : o.start > now ? 'soon' : 'now';
 
 // The library after an import: { games, settings, added }.
 // replace: the backup's games and settings; secret values the backup left out keep this computer's values.
@@ -1042,5 +1069,5 @@ function typeahead(labels, at, text) {
   return -1;
 }
 
-const LW = { tagChoices, placeMenu, typeahead, isFavorite, toggleFavorite, syncFavorites, nearest, padPress, wallpaper, WALLPAPER, applyEdits, updateKeepsKeys, revertEdits, anySignal, pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, cleanEmulator, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, parseInstallLink, isNewer, pickUpdate, cleanStats, cleanDb, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, parseDesktopEntry, desktopExec, appCategory, macCategory, APP_CATS, iniValue, parseIconTheme, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
+const LW = { cleanOffers, offerState, fmtSpan, tagChoices, placeMenu, typeahead, isFavorite, toggleFavorite, syncFavorites, nearest, padPress, wallpaper, WALLPAPER, applyEdits, updateKeepsKeys, revertEdits, anySignal, pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, cleanEmulator, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, parseInstallLink, isNewer, pickUpdate, cleanStats, cleanDb, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, parseDesktopEntry, desktopExec, appCategory, macCategory, APP_CATS, iniValue, parseIconTheme, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
 if (typeof module === 'object') module.exports = LW;

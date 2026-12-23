@@ -46,6 +46,7 @@ There is no framework and no JavaScript build step: `src/` is served as is. The 
 | `src/dropdown.js` | The menu every `<select>` opens |
 | `src/stats.js` | The Statistics tab and Wrapped, filled by `stats` plugins |
 | `src/database.js` | The Database tab and the facts with a game's description, filled by `database` plugins |
+| `src/offers.js` | The Offers page (giveaways, deals and price comparison), filled by `offers` plugins |
 | `src/pages.js` | About, Help, Legal, Setup, Changelog and Report a bug pages, plus their text |
 | `src/logos.js` | Platform logo paths vendored from Simple Icons (CC0) |
 | `src/plugins/`, `src/themes/`, `src/langs/` | Built-in plugins, themes and language packs, each listed in the folder's `index.json` |

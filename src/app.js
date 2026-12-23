@@ -189,6 +189,9 @@ const ICON = {
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
   trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3M12 13v4M8 20h8M10 17h4"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>',
+  gift: '<path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-4-6-4-6-1.5S9 7 12 7c3 0 6 .5 6-1.5S13.5 3 12 7z"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-3.6 3.7-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/>',
   warn: '<path d="M12 4l9 16H3zM12 10v4M12 17h.01"/>',
   coffee: '<path d="M5 8h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2M11 3v2M14 3v2"/>',
 };
@@ -755,7 +758,7 @@ function renderPanel() {
   if (S.settings.hidePanel) { $('#panel').innerHTML = ''; return; } // closed: nothing to draw, or to load for it
   const item = base === 'store' && withOwnership([findStoreItem(S.store.sel)].filter(Boolean))[0];
   const typed = $('#coll-new'), typing = typed && typed === document.activeElement; // a late answer redraws the panel under it
-  $('#panel').innerHTML = base === 'store' ? storeInfoHtml(item) : g ? viewHtml(g) : '';
+  $('#panel').innerHTML = base === 'store' ? storeInfoHtml(item) : base === 'offer' ? Offers.panelHtml() : g ? viewHtml(g) : '';
   const field = typed && $('#coll-new');
   if (field) { field.value = typed.value; if (typing) field.focus(); }
   if (S.mode === 'view' && g?.steamAppId && (S.tab === 'stats' || S.tab === 'price')) loadLive(g);
@@ -773,7 +776,7 @@ function render() { renderBar(); renderTabs(); renderList(); renderPanel(); }
 
 /* ---------- main sections: the library, Not installed, Explore… ---------- */
 // The sidebar opens these. Their tabs show only in themes that hide the sidebar. Database and Statistics show only while a plugin for them is on (database.js, stats.js).
-const mainTabs = () => [['library', t('tabLibrary')], ['apps', t('tabApps')], ['owned', t('tabOwned')], ['explore', t('tabExplore')], ...(Db.on() ? [['db', xt('tabDb')]] : []), ...(Stats.on() ? [['stats', xt('tabStats')]] : [])];
+const mainTabs = () => [['library', t('tabLibrary')], ['apps', t('tabApps')], ['owned', t('tabOwned')], ['explore', t('tabExplore')], ...(Offers.on() ? [['offers', xt('tabOffers')]] : []), ...(Db.on() ? [['db', xt('tabDb')]] : []), ...(Stats.on() ? [['stats', xt('tabStats')]] : [])];
 const listOf = v => Array.isArray(v) ? v : [];
 let bannerI = 0, storeSearchTimer;
 const chipBtn = (act, key, val, label, icon = '') => `<button class="chip-btn ${val === key ? 'on' : ''}" data-act="${act}" data-v="${esc(key)}" aria-pressed="${val === key}">${icon}${esc(label)}</button>`;
@@ -783,7 +786,7 @@ function renderTabs() {
     `<button class="mtab ${S.main === k ? 'on' : ''}" role="tab" id="tab-${k}" aria-selected="${S.main === k}" aria-controls="${k === 'library' ? 'lib-panel' : 'store'}" tabindex="${S.main === k ? 0 : -1}" data-act="main-tab" data-main="${k}">${esc(l)}</button>`).join('');
   const store = S.main !== 'library';
   $('#lib-panel').hidden = $('#lib-tabs').hidden = store;
-  if (S.main !== 'db') $('#db-tabs').hidden = true; // Db.render shows them
+  if (!['db', 'offers'].includes(S.main)) $('#db-tabs').hidden = true; // Db.render and Offers.render show them
   $('#store').hidden = !store;
   $('#store').setAttribute('aria-labelledby', `tab-${S.main}`);
 }
@@ -888,7 +891,7 @@ function showSlide() {
 // Rotate the banner unless the pointer is on it or the store is hidden.
 setInterval(() => {
   const n = bannerItems().length;
-  if (['library', 'stats', 'db'].includes(S.main) || !n || document.hidden || $('.banner:hover')) return;
+  if (['library', 'stats', 'db', 'offers'].includes(S.main) || !n || document.hidden || $('.banner:hover')) return;
   bannerI = (bannerI + 1) % n; showSlide();
 }, 7000);
 
@@ -896,6 +899,7 @@ function renderStore() {
   if (S.main === 'apps') return renderApps();
   if (S.main === 'stats') return Stats.render();
   if (S.main === 'db') return Db.render();
+  if (S.main === 'offers') return Offers.render();
   const explore = S.main === 'explore', st = S.store;
   const typing = document.activeElement?.id === 'sq';
   const src = storeSource();
@@ -950,7 +954,7 @@ function searchStoreSoon() {
 function openMain(tab) {
   S.main = tab;
   Object.assign(S.store, { q: '', svc: 'all', search: null });
-  if (S.mode === 'store') S.mode = 'view';
+  if (S.mode === 'store' || S.mode === 'offer') S.mode = 'view';
   renderTabs(); renderPanel();
   if (tab === 'library') return renderList();
   renderSide(); // its open section changed
@@ -1007,10 +1011,12 @@ function renderApps() {
       <select id="apps-group" class="input" aria-label="${esc(t('groupBy'))}">${[['category', 'groupCategory'], ['tag', 'groupAppTag'], ['none', 'groupNone']].map(([k, l]) =>
         `<option value="${k}" ${by === k ? 'selected' : ''}>${esc(t(l))}</option>`).join('')}</select>
       <div class="seg">${['list', 'grid'].map(k => { const on = (S.settings.appsView === 'grid') === (k === 'grid'), l = esc(t(k === 'grid' ? 'viewGrid' : 'viewList')); return `<button class="icon-btn ${on ? 'on' : ''}" data-act="apps-view" data-view="${k}" aria-pressed="${on}" title="${l}" aria-label="${l}">${svg(k)}</button>`; }).join('')}</div>
+      ${Ext.appTiler() ? `<button class="btn sm" data-act="ext-settings" data-id="${esc(Ext.appTiler().id)}">${svg('settings')}${esc(xt('configure'))}</button>` : ''}
       <button class="btn sm" data-act="apps-scan" ${a.list === 'loading' ? 'disabled' : ''}>${svg('refresh')}${esc(t('rescan'))}</button>
       ${cats.length ? `<div class="chips wrap" role="group">${chipBtn('apps-cat', 'all', a.cat, t('svcAll'))}${cats.map(c => chipBtn('apps-cat', c, a.cat, catLabel(c))).join('')}</div>` : ''}
     </div>
     <div id="apps-list"></div>`;
+  Ext.sizeAppTiles();
   renderAppsList();
   if (typing) { const q = $('#aq'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
 }
@@ -1113,6 +1119,7 @@ function refreshStore() {
   if (S.main === 'apps') return loadApps();
   if (S.main === 'stats') { Stats.render(); return Stats.refresh(); }
   if (S.main === 'db') return Db.render();
+  if (S.main === 'offers') return Offers.render();
   loadStore('owned'); loadStore('trending');
   if (S.main === 'explore') loadStore(S.store.sort);
   renderStore();
@@ -1159,7 +1166,7 @@ function renderSide() {
   if (S.filter !== 'all' && !counts[S.filter]) S.filter = 'all';
   const item = (id, label, n) => `<button class="side-item ${S.main === 'library' && S.filter === id ? 'on' : ''}" data-act="filter" data-filter="${esc(id)}">${id === 'all' ? svg('gamepad') : platIcon(id)}<span>${esc(label)}</span><span class="n">${n}</span></button>`;
   const page = (k, label, icon) => `<button class="side-item ${S.main === k ? 'on' : ''}" data-act="main-tab" data-main="${k}">${svg(icon)}<span>${esc(label)}</span></button>`;
-  $('#side').innerHTML = `${page('explore', t('tabExplore'), 'trend')}${page('owned', t('tabOwned'), 'store')}${Stats.on() ? page('stats', xt('tabStats'), 'stats') : ''}
+  $('#side').innerHTML = `${page('explore', t('tabExplore'), 'trend')}${page('owned', t('tabOwned'), 'store')}${Offers.on() ? page('offers', xt('tabOffers'), 'gift') : ''}${Stats.on() ? page('stats', xt('tabStats'), 'stats') : ''}
     <div class="side-h">${t('libraries')}</div>
     ${item('all', t('all'), shown.length)}
     ${[...PLATS, ...Object.keys(counts).filter(p => !PLATS.includes(p))].filter(p => counts[p]).map(p => item(p, platLabel(p), counts[p])).join('')}
@@ -1739,10 +1746,11 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.id === 'coll-new') return $('[data-act=coll-add]').click();
   if (e.target.id === 'sq' && e.key === 'Escape') { e.target.value = S.store.q = ''; e.target.blur(); return renderStoreGrid(); }
   if (e.target.id === 'aq' && e.key === 'Escape') { e.target.value = S.apps.q = ''; e.target.blur(); return renderAppsList(); }
+  if (e.target.id === 'oq' && e.key === 'Escape') { e.target.value = Offers.q = ''; e.target.blur(); return Offers.render(); }
   if (e.target.id === 'dbq' && e.key === 'Escape') { e.target.value = Db.q = ''; e.target.blur(); return Db.render(); }
-  if (!typing && (e.key === '/' || (e.key.toLowerCase() === 'f' && (e.ctrlKey || e.metaKey)))) { e.preventDefault(); return $({ library: '#q', apps: '#aq', db: '#dbq' }[S.main] || '#sq')?.focus(); }
+  if (!typing && (e.key === '/' || (e.key.toLowerCase() === 'f' && (e.ctrlKey || e.metaKey)))) { e.preventDefault(); return $({ library: '#q', apps: '#aq', db: '#dbq', offers: '#oq' }[S.main] || '#sq')?.focus(); }
   // Store cards are links: Enter or Space opens the store page.
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset?.act === 'store-open') { e.preventDefault(); return e.target.click(); }
+  if ((e.key === 'Enter' || e.key === ' ') && ['store-open', 'offer-open'].includes(e.target.dataset?.act)) { e.preventDefault(); return e.target.click(); }
   // Escape in a text area (the plugin code editor) only leaves it, so unsaved text stays.
   if (e.key === 'Escape' && e.target.tagName === 'TEXTAREA') return e.target.blur();
   if (e.key === 'Escape') {

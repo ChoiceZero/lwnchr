@@ -1,38 +1,43 @@
 'use strict';
-/* global S, LW, Ext, $, t, xt, esc, svg, chipBtn, openMain, renderPanel, renderTabs, runPlugin, layout, blockHtml */
+/* global S, LW, Ext, Offers, $, t, xt, esc, svg, chipBtn, openMain, renderPanel, renderTabs, runPlugin, layout, blockHtml */
 // The Database tab and the facts next to a game's description, filled by plugins of type "database". A plugin lists
 // charts, searches, and describes one item; lwnchr draws what it returns (LW.cleanDb). Nothing is requested until the
 // tab, or a game's About page, is open. Answers are kept for this session and asked again after FRESH_MS.
 
 // id: the plugin whose tab is open. chart: its chart ('' is the plugin's first). open: the item whose page shows. page: that page's tab.
 const Db = { id: '', chart: '', q: '', open: '', page: '', answers: new Map() };
-const FRESH_MS = 10 * 60e3, RETRY_MS = 30e3, ANSWERS_MAX = 200;
+const FRESH_MS = 10 * 60e3, OFFERS_MS = 60 * 60e3, RETRY_MS = 30e3, ANSWERS_MAX = 200;
 
 Db.on = () => Ext.dbPlugins().length > 0;
 const dbPlugin = () => Ext.dbPlugins().find(p => p.id === Db.id) || Ext.dbPlugins()[0];
 
 // The answer to one hook call: { busy } while it runs, then { value } or { error }. Asks when there is none, or an old one.
+// The Offers page (offers.js) asks its plugins here too; those answers are kept for longer.
 function ask(p, hook, extra) {
-  const key = JSON.stringify([p.id, hook, extra]), had = Db.answers.get(key);
-  if (had && (had.busy || Date.now() - had.at < FRESH_MS)) return had;
+  const key = JSON.stringify([p.id, hook, extra]), had = Db.answers.get(key), offers = p.manifest.type === 'offers', fresh = offers ? OFFERS_MS : FRESH_MS;
+  if (had && (had.busy || Date.now() - had.at < fresh)) return had;
   const a = { at: Date.now(), busy: true };
   Db.answers.set(key, a);
   // The oldest finished answer goes: one still running has to stay for its page to be drawn.
   if (Db.answers.size > ANSWERS_MAX) for (const [k, x] of Db.answers) if (!x.busy) { Db.answers.delete(k); break; }
   // A failure counts as old sooner. Not at once: drawing it asks again, so that would loop.
-  runPlugin(p, hook, extra).then(r => { a.value = LW.cleanDb(hook, r, p.manifest.permissions?.includes('network') && p.manifest.hosts || []); }).catch(e => { a.error = String(e?.message || e); a.at = Date.now() - FRESH_MS + RETRY_MS; }).finally(() => {
+  runPlugin(p, hook, extra).then(r => { a.value = offers ? LW.cleanOffers(hook, r) : LW.cleanDb(hook, r, p.manifest.permissions?.includes('network') && p.manifest.hosts || []); }).catch(e => { a.error = String(e?.message || e); a.at = Date.now() - fresh + RETRY_MS; }).finally(() => {
     a.busy = false;
     if (Db.answers.get(key) !== a) return; // the plugin setup changed, or Refresh asked again
-    if (hook !== 'summary') Db.draw();
+    if (offers) Offers.answered(hook);
+    else if (hook !== 'summary') Db.draw();
     else if (a.value && (S.mode === 'store' || (S.mode === 'view' && S.tab === 'about'))) renderPanel();
   });
   return a;
 }
 
+// Refresh: this plugin is asked again.
+const forget = p => { for (const k of [...Db.answers.keys()]) if (JSON.parse(k)[0] === p.id) Db.answers.delete(k); };
+
 // The plugin setup changed: what the old one answered goes.
 Db.reset = () => {
   Db.answers.clear(); Db.charts = null;
-  if (S.main === 'db' && !Db.on()) openMain('library'); else renderTabs();
+  if ((S.main === 'db' && !Db.on()) || (S.main === 'offers' && !Offers.on())) openMain('library'); else renderTabs();
 };
 
 /* ---------- facts with a game's description ---------- */
@@ -114,6 +119,6 @@ document.addEventListener('click', e => {
     case 'db-back': { const { back, open } = Db; dbShow({ open: '' }); $('#store').scrollTop = back; return [...document.querySelectorAll('.db-name button')].find(x => x.dataset.id === open)?.focus({ preventScroll: true }); }
     case 'db-page': dbShow({ page: b.dataset.v }); return $('#store .chip-btn.on')?.focus();
     case 'db-chart': dbShow({ chart: b.dataset.v, open: '', q: '' }); return $('#db-tabs .on')?.focus();
-    case 'db-refresh': Db.answers.clear(); return Db.render();
+    case 'db-refresh': forget(dbPlugin()); return Db.render();
   }
 });

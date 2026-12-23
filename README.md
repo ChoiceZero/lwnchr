@@ -50,6 +50,7 @@
 - **List or grid, grouped your way:** switch views and group by platform.
 - **Collections:** press **Add to collection** in a game's details, and see your games by collection in the **Collections** tab.
 - **Favorites:** star games and open the **Favorites** tab for all games or one platform. Favorites you set in Steam, Heroic and Lutris are starred for you.
+- **Offers:** games given away or on sale in many shops, and the giveaways of hardware brands, as a grid with when each one starts and ends, how long it lasts and what you need to take part. Upcoming mystery games show too. Compare a game's price between PC shops, and jump to it in the PlayStation, Xbox and Nintendo stores.
 - **Database:** Steam's trending, most-played, top-selling, new and discounted games, and a page for any Steam app: players, prices by region, DLC, depots, branches, achievements and updates. The main facts also show with each game's description.
 - **Big screen:** your library in large type for a TV or handheld, with a controller, the arrow keys or the mouse. Themes can style it.
 - **Store pages one click away:** open any game on Steam, Epic, GOG or the Microsoft Store.
@@ -126,7 +127,7 @@ Click **Scan libraries** in the sidebar. Each enabled library plugin looks in th
 | Battle.net | Blizzard games, from their uninstall entries (Windows only). |
 | Xbox | PC Game Pass and Microsoft Store games: GDK games and older UWP games with Xbox services (Windows only). |
 
-The games it found show in a grid for each platform. Select the ones you want and press **Import**. Artwork is fetched for each one. Use a plugin's **Configure** button to add folders it should also search.
+The games it found show in a grid for each platform. Select the ones you want and press **Import**. Artwork is fetched for each one. Use a plugin's **Settings** button to add folders it should also search.
 
 The **Stats** tab shows the playtime lwnchr tracked and, next to it, the playtime Steam, Heroic, Lutris or the itch app recorded for the game.
 
@@ -172,7 +173,7 @@ The **Achievements** tab of a game (**Trophies** for PlayStation games) syncs th
 - **Epic Games achievements** reads the Epic Games Store's achievement list and rarity. Your unlocks show when your Epic profile shares achievements publicly; it uses the account Heroic signed in with, or the account id you enter.
 - **PlayStation Network** matches games by name with the trophies on your PSN account. Configure it with your NPSSO token: sign in at playstation.com, then open `https://ca.account.sony.com/api/v1/ssocookie` and copy the `npsso` value. The token is a sign-in key, so keep it private.
 
-The plugins that need an account do nothing until you fill in **Configure**. You can also tick an achievement yourself or add one with **Add manually**. lwnchr warns you first and labels them **Manually set**, because no platform checked them. **Undo** puts back the synced value.
+The plugins that need an account do nothing until you fill in their **Settings**. You can also tick an achievement yourself or add one with **Add manually**. lwnchr warns you first and labels them **Manually set**, because no platform checked them. **Undo** puts back the synced value.
 
 ### Languages
 
@@ -187,13 +188,17 @@ Open **Settings** from the sliders button in the toolbar. It fills the window; <
 > [!WARNING]
 > **Third-party plugins.** Plugins, themes and language packs that don't ship with lwnchr are made by third parties. The lwnchr developers don't review, control or endorse them, and aren't responsible for any damage, data loss, malware, security problem or legal issue that comes from installing or using them. lwnchr does not endorse piracy: don't use lwnchr or its plugins to get, run or share games or software you have no right to use. Install and use third-party plugins at your own risk.
 
-- **Plugins:** turn plugins on or off, change their settings with **Configure**, or open their code with **Edit**. Editing a built-in plugin saves your own copy, and **Reset to built-in** removes it. **New plugin** starts from a template.
+- **Plugins:** turn plugins on or off, open the **Settings** each card has, or open their code with **Edit**. Editing a built-in plugin saves your own copy, and **Reset to built-in** removes it. **New plugin** starts from a template.
 - **Themes:** set the accent color and a wallpaper (the theme's, your own image or none), and pick a theme, or **Duplicate** one and edit its JSON. A theme can move the sidebar to the right or hide it, put the details panel on the left or along the bottom, move the toolbar to the bottom, and make lists compact. If a theme breaks the window, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> to go back to Dark.
 - **Languages:** see above.
 - **Metadata providers:** Steam Store, Epic Games Store, GOG catalog, CheapShark and Wikipedia are plugins too, and SteamGridDB, IGDB and RAWG add artwork and details for any game once you enter a free API key. Pick the store region for prices in **Settings**. They fetch artwork, descriptions, the Explore charts and search, the Steam games in **Not installed**, player counts and prices. Turn one off and lwnchr stops asking that service for anything new (artwork it saved before still loads from its image host). When none is on, **Explore** and **Not installed** show a warning, and **Not installed** also warns when no game service is on.
-- **Steam data:** the plugin behind the **Database** tab and the Steam facts next to a game's description. It isn't affiliated with SteamDB, and reads the same kind of data from Steam, the SteamCMD API and SteamSpy. **Configure** turns the last two off.
+- **Offers:** three plugins, each with its own tab in **Offers**.
+  - **Game giveaways** lists games given away on Epic, Steam, GOG, itch.io and more, and Epic's next ones, mystery games included. Epic publishes no terms for its list of free games; the plugin's settings turn it off.
+  - **Gear and other giveaways** links to the official giveaway pages of ASUS ROG, Acer, Razer, MSI, Lenovo Legion, Alienware Arena, Corsair and SteelSeries, with the draws known when the plugin was updated, and lists free DLC and in-game items. Those brands don't allow or answer automated requests, so lwnchr requests nothing from them.
+  - **Game deals** lists PC discounts and compares a game's price between shops. PlayStation, Microsoft and Nintendo forbid programs from reading their stores, so for consoles it shows links to the game in each store instead of prices.
+- **Steam data:** the plugin behind the **Database** tab and the Steam facts next to a game's description. It isn't affiliated with SteamDB, and reads the same kind of data from Steam, the SteamCMD API and SteamSpy. Its **Settings** turn the last two off.
 - **Emulators:** the plugin behind **Settings → Emulators** and **Run with**. It looks for emulators in the usual folders and reads nothing else.
-- **Installed apps:** the plugin behind the **Apps** tab and its sidebar section. It lists the apps in the Linux application menu, the Windows Start menu or the macOS Applications folders, with categories, and shows icons from your icon theme on any Linux desktop or the programs' own icons on Windows. Its settings name another icon theme or an icon pack folder.
+- **Installed apps:** the plugin behind the **Apps** tab and its sidebar section. It lists the apps in the Linux application menu, the Windows Start menu or the macOS Applications folders, with categories, and shows icons from your icon theme on any Linux desktop or the programs' own icons on Windows. Its settings change the size of the tiles in the grid, and name another icon theme or an icon pack folder.
 - **Advanced statistics:** a plugin you can add from the gallery; it doesn't ship with lwnchr, because recording what you play should be your choice. It adds a **Statistics** tab (playtime by day, game, genre and platform, habits, streaks, new games in your store libraries) and a **Wrapped** of your year every 1 December. Before it installs, lwnchr shows its data usage policy and asks you to accept it. Everything stays on your computer, and **Delete its data** on its card erases it.
 - **Gallery:** browse and install plugins, themes and languages from galleries. The [default gallery](https://github.com/ChoiceZero/lwnchr-plugins) is listed out of the box. Paste a GitHub repository link, or an https link to a web folder with a `gallery.json`, to add another one. Plugins, themes and languages each have their own tab.
 - **Install links:** the [gallery site](https://choicezero.github.io/lwnchr-plugins/) lists the default gallery's plugins and themes, and its **Add to lwnchr** buttons open lwnchr with an `lwnchr://install` link. lwnchr shows what the link installs, from where and with which access, and installs nothing until you confirm. Links to any other gallery work too, with a warning that it is third-party. The Windows installer, the .deb, the AppImage (once it has run) and the macOS app register `lwnchr://` links; the portable Windows .exe doesn't.
@@ -220,10 +225,11 @@ The in-app **Help** page (the **?** button) covers troubleshooting.
 lwnchr has no account, analytics or telemetry. The update check asks GitHub which releases exist, unless you turn it off. To fetch artwork and stats, its metadata provider plugins send a shortcut's name or Steam app id to these services. lwnchr asks each one only while its plugin is on; artwork saved earlier keeps loading from where it was found:
 
 - [Steam Store and Steam Web API](https://store.steampowered.com/) (Valve): artwork, descriptions, prices, player counts.
-- [CheapShark](https://www.cheapshark.com/): prices by store and the lowest recorded price.
+- [CheapShark](https://www.cheapshark.com/): prices by store, the lowest recorded price, and the PC deals in **Offers**. lwnchr sends what you search for there. Links to its deals go through CheapShark, as it asks.
+- [GamerPower](https://www.gamerpower.com/) and [itch.io](https://itch.io/): giveaways and sales, when you open **Offers**. lwnchr sends nothing about you.
 - [SteamCMD API](https://www.steamcmd.net/) and [SteamSpy](https://steamspy.com/): depots, branches and owner estimates for the **Database** tab and a Steam game's details. lwnchr sends the Steam app id when a game's details show, which includes the first game in your library when lwnchr starts. Turn either one off in the **Steam data** plugin's settings. Nothing is requested from SteamDB, which doesn't allow it; lwnchr only links to it.
 - [GOG catalog](https://www.gog.com/): trending, bestselling and search results for **Explore**.
-- [Epic Games Store](https://store.epicgames.com/): the week's free games for **Explore**.
+- [Epic Games Store](https://store.epicgames.com/): the week's free games for **Explore**, and the next ones for **Offers**. lwnchr sends your store region.
 - [Wikipedia](https://www.wikipedia.org/): descriptions (CC BY-SA 4.0) and images. Each image keeps its own license.
 - [SteamGridDB](https://www.steamgriddb.com/), [IGDB](https://www.igdb.com/) (through Twitch) and [RAWG](https://rawg.io/): artwork and details, only when you turn on their plugin and enter your key. lwnchr sends your key and the game's name.
 - [GitHub](https://github.com/) (`raw.githubusercontent.com`): plugin galleries, when you open the **Gallery** tab or install from it.

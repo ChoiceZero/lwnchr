@@ -67,7 +67,7 @@ const PAGE = {
       <h3>Themes and plugins</h3>
       <p>Open <b>Settings</b> from the sliders button, then <b>Plugins</b>. Each platform scan is a plugin you can turn off, configure or edit. So is each metadata provider: Steam Store, Wikipedia, the GOG catalog, the Epic Games Store and CheapShark fetch artwork, descriptions, prices and the store charts. With all of them off, lwnchr stays offline, and Not installed and Explore say what is missing. Themes change colors and the layout. Install more from the <b>Gallery</b> tab. If a theme breaks the window, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> to go back to Dark. <b>Settings → Data</b> exports your library, settings and add-ons to one file and imports them again, on this computer or another.</p>
       <h3>Achievements and trophies</h3>
-      <p>The <b>Achievements</b> tab of a game syncs them from the first plugin that knows the game: Steam (from this computer, or with a Web API key), RetroAchievements, RPCS3 trophies or the Xbox network. Turn the ones that need an account on and fill in <b>Configure</b> in <b>Settings → Plugins</b>. You can also tick achievements yourself or add your own. Those are labelled <b>Manually set</b>, because no platform has verified them.</p>
+      <p>The <b>Achievements</b> tab of a game syncs them from the first plugin that knows the game: Steam (from this computer, or with a Web API key), RetroAchievements, RPCS3 trophies or the Xbox network. Turn the ones that need an account on and fill in <b>Settings</b> on their cards in <b>Settings → Plugins</b>. You can also tick achievements yourself or add your own. Those are labelled <b>Manually set</b>, because no platform has verified them.</p>
       <h3>Languages</h3>
       <p>Pick the interface language in <b>Settings</b>, and install or write language packs in the <b>Languages</b> tab. A game's own <b>Language</b> field sets the language of programs lwnchr starts (Wine, Proton and emulators included) and of its achievement names.</p>
       <h3>Emulators</h3>
@@ -93,10 +93,12 @@ const PAGE = {
       <h3>Data sources</h3>
       <dl class="kv">
         <dt>Steam</dt><dd>Artwork, descriptions, prices and player counts from the Steam Store and Steam Web API (Valve).</dd>
-        <dt>CheapShark</dt><dd>Store prices and lowest recorded price.</dd>
+        <dt>CheapShark</dt><dd>Store prices, lowest recorded price and the PC deals in Offers.</dd>
+        <dt>GamerPower</dt><dd>Giveaways in Offers, from <a href="https://www.gamerpower.com">GamerPower.com</a>.</dd>
+        <dt>itch.io</dt><dd>Sales and games at 100% off in Offers, from its public RSS feeds.</dd>
         <dt>SteamCMD API, SteamSpy</dt><dd>Depots, branches and owner estimates for Steam games, from the Steam data plugin. lwnchr isn't affiliated with SteamDB and requests nothing from it.</dd>
         <dt>GOG</dt><dd>Trending, bestselling and search results from the GOG catalog.</dd>
-        <dt>Epic Games</dt><dd>This week's free games.</dd>
+        <dt>Epic Games</dt><dd>Its current and next free games.</dd>
         <dt>Wikipedia</dt><dd>Descriptions under CC BY-SA 4.0. Images keep their own licenses; see each article.</dd>
         <dt>RetroAchievements, OpenXBL</dt><dd>Achievements, only when you turn on their plugins and enter your account details.</dd>
       </dl>
@@ -159,7 +161,7 @@ const PAGE = {
       <h3>Temas y plugins</h3>
       <p>Abre <b>Ajustes</b> con el botón de controles deslizantes y luego <b>Plugins</b>. Cada búsqueda de plataforma es un plugin que puedes desactivar, configurar o editar. También lo es cada proveedor de metadatos: Steam Store, Wikipedia, el catálogo de GOG, la Epic Games Store y CheapShark obtienen imágenes, descripciones, precios y las listas de las tiendas. Con todos desactivados, lwnchr no se conecta, y No instalados y Explorar indican qué falta. Los temas cambian los colores y la disposición. Instala más desde la pestaña <b>Galería</b>. Si un tema rompe la ventana, pulsa <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>D</kbd> para volver al tema Dark. <b>Ajustes → Datos</b> exporta tu biblioteca, tus ajustes y tus complementos a un archivo y los vuelve a importar, en este equipo o en otro.</p>
       <h3>Logros y trofeos</h3>
-      <p>La pestaña <b>Logros</b> de un juego los sincroniza desde el primer plugin que lo reconoce: Steam (desde este equipo o con una clave de la Web API), RetroAchievements, trofeos de RPCS3 o la red de Xbox. Activa los que necesitan cuenta y rellena <b>Configurar</b> en <b>Ajustes → Plugins</b>. También puedes marcar logros tú o añadir los tuyos. Esos llevan la etiqueta <b>Puesto a mano</b>, porque ninguna plataforma los ha verificado.</p>
+      <p>La pestaña <b>Logros</b> de un juego los sincroniza desde el primer plugin que lo reconoce: Steam (desde este equipo o con una clave de la Web API), RetroAchievements, trofeos de RPCS3 o la red de Xbox. Activa los que necesitan cuenta y rellena <b>Ajustes</b> en sus tarjetas de <b>Ajustes → Plugins</b>. También puedes marcar logros tú o añadir los tuyos. Esos llevan la etiqueta <b>Puesto a mano</b>, porque ninguna plataforma los ha verificado.</p>
       <h3>Idiomas</h3>
       <p>Elige el idioma de la interfaz en <b>Ajustes</b>, e instala o crea paquetes de idioma en la pestaña <b>Idiomas</b>. El campo <b>Idioma</b> de cada juego define el idioma de los programas que inicia lwnchr (incluidos Wine, Proton y emuladores) y el de sus logros.</p>
       <h3>Emuladores</h3>
@@ -185,7 +187,9 @@ const PAGE = {
       <h3>Fuentes de datos</h3>
       <dl class="kv">
         <dt>Steam</dt><dd>Imágenes, descripciones, precios y jugadores de la Steam Store y la Steam Web API (Valve).</dd>
-        <dt>CheapShark</dt><dd>Precios por tienda y mínimo histórico.</dd>
+        <dt>CheapShark</dt><dd>Precios por tienda, mínimo histórico y las rebajas de PC de Ofertas.</dd>
+        <dt>GamerPower</dt><dd>Sorteos y regalos de Ofertas, de <a href="https://www.gamerpower.com">GamerPower.com</a>.</dd>
+        <dt>itch.io</dt><dd>Rebajas y juegos al 100 % de descuento de Ofertas, de sus canales RSS públicos.</dd>
         <dt>SteamCMD API, SteamSpy</dt><dd>Depots, ramas y estimaciones de propietarios de juegos de Steam, del plugin Steam data. lwnchr no está afiliado a SteamDB ni le pide nada.</dd>
         <dt>GOG</dt><dd>Tendencias, más vendidos y resultados de búsqueda del catálogo de GOG.</dd>
         <dt>Epic Games</dt><dd>Los juegos gratis de la semana.</dd>
