@@ -1019,5 +1019,21 @@ function applyBackup(cur, b, mode, secretKeys) {
   return { games: [...cur.games, ...clone(add)], settings, added: add.length };
 }
 
-const LW = { isFavorite, toggleFavorite, syncFavorites, nearest, padPress, wallpaper, WALLPAPER, applyEdits, updateKeepsKeys, revertEdits, anySignal, pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, cleanEmulator, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, parseInstallLink, isNewer, pickUpdate, cleanStats, cleanDb, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, parseDesktopEntry, desktopExec, appCategory, macCategory, APP_CATS, iniValue, parseIconTheme, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
+// Where a dropdown's menu goes: under its control, or above it when it fits better there, and never past the window.
+function placeMenu(top, bottom, height, win) {
+  const below = win - bottom - 12, above = top - 12, up = height > below && above > below;
+  const h = Math.min(height, up ? above : below);
+  return { top: up ? top - 4 - h : bottom + 4, height: h };
+}
+
+// The option typed text points at, from the current one on, or -1. Repeating one letter steps through its options.
+function typeahead(labels, at, text) {
+  const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  let q = plain(text), from = at;
+  if ([...q].every(c => c === q[0])) { q = q[0]; from++; }
+  for (let n = 0; n < labels.length; n++) { const i = (from + n) % labels.length; if (plain(labels[i]).startsWith(q)) return i; }
+  return -1;
+}
+
+const LW = { placeMenu, typeahead, isFavorite, toggleFavorite, syncFavorites, nearest, padPress, wallpaper, WALLPAPER, applyEdits, updateKeepsKeys, revertEdits, anySignal, pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, cleanEmulator, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, parseInstallLink, isNewer, pickUpdate, cleanStats, cleanDb, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, parseDesktopEntry, desktopExec, appCategory, macCategory, APP_CATS, iniValue, parseIconTheme, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
 if (typeof module === 'object') module.exports = LW;

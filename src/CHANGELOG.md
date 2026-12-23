@@ -18,6 +18,7 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - **All**, **Favorites**, **Collections** and **Hidden** tabs above the list, for all games or the library open in the sidebar. They replace the collections and the Hidden section in the sidebar, the All and Favorites buttons and grouping by collection. Inside one library, games no longer repeat its name.
 - **Add to collection** in a game's details puts it in your collections or a new one.
 - Covers in the grid show a clearer overlay under the pointer: a dark shade with a larger play button, the playtime and when you last played.
+- Drop-down menus are drawn by lwnchr, so they follow the theme on every system: rounded, with a check on the current choice and headings for groups. Arrow keys, Home, End and typing a name work in them.
 - Linux downloads now include an .rpm and a portable .tar.gz.
 - **Statistics** tab and a yearly **Wrapped** every 1 December, from the new **Advanced statistics** plugin. It isn't built in: add it from the gallery. It shows playtime by day, game, genre and platform, habits, streaks and new games in your store libraries, and keeps everything on this computer.
 - **Data usage policy**: a plugin that reads your library must say what it collects, why, where it is kept, who gets it, for how long and how to delete it. lwnchr installs it only after you accept that, asks again when the policy or the access changes, and can delete what the plugin recorded.

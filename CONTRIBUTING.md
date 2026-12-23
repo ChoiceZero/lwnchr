@@ -43,6 +43,7 @@ There is no framework and no JavaScript build step: `src/` is served as is. The 
 | `src/extensions.js` | Plugins, themes and languages: loading, permission checks, data usage policies, achievements sync, galleries, wallpapers, and their sections of Settings, including export and import |
 | `src/plugin-host.html`, `src/plugin-host.js` | The sandboxed frame each plugin hook runs in |
 | `src/bigscreen.js` | Big screen |
+| `src/dropdown.js` | The menu every `<select>` opens |
 | `src/stats.js` | The Statistics tab and Wrapped, filled by `stats` plugins |
 | `src/database.js` | The Database tab and the facts with a game's description, filled by `database` plugins |
 | `src/pages.js` | About, Help, Legal, Setup, Changelog and Report a bug pages, plus their text |

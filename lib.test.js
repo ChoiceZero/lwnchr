@@ -768,3 +768,19 @@ test('the emulators plugin finds programs, Flatpaks, AppImages and RetroArch cor
   const mac = await emulatorsOn('macos', '/Users/u', ['/Applications/PPSSPPSDL.app/Contents/MacOS/PPSSPPSDL']);
   assert.equal(mac('ppsspp').path, '/Applications/PPSSPPSDL.app/Contents/MacOS/PPSSPPSDL');
 });
+
+test('placeMenu keeps a menu inside the window, above its control when there is more room', () => {
+  assert.deepEqual(L.placeMenu(100, 130, 200, 800), { top: 134, height: 200 });
+  assert.deepEqual(L.placeMenu(700, 730, 200, 800), { top: 496, height: 200 });
+  assert.deepEqual(L.placeMenu(300, 330, 900, 600), { top: 8, height: 288 });
+});
+
+test('typeahead finds an option by its start, without accents, and cycles on one letter', () => {
+  const l = ['Spain', 'Sweden', 'Türkiye', 'Switzerland'];
+  assert.equal(L.typeahead(l, 0, 's'), 1);
+  assert.equal(L.typeahead(l, 1, 'ss'), 3);
+  assert.equal(L.typeahead(l, 3, 's'), 0);
+  assert.equal(L.typeahead(l, 1, 'swi'), 3);
+  assert.equal(L.typeahead(l, 0, 'tur'), 2);
+  assert.equal(L.typeahead(l, 0, 'x'), -1);
+});
