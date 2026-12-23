@@ -5,7 +5,7 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 ## Unreleased
 
 ### Added
-- **Database** tab, also in the sidebar, from the new **Steam data** plugin: trending, most-played, top-selling, new, upcoming and discounted games, search by name or app id, and a page for each app with its players, prices by region, DLC, depots, branches, achievements, updates and launch options. The main facts show with each game's description too. The data comes from Steam, the SteamCMD API and SteamSpy, not from SteamDB, which doesn't allow it.
+- **Database** tab, also in the sidebar, from the new **Steam data** plugin. Tabs above it show trending, most-played, top-selling, new, upcoming and discounted games, and you can search by name or app id. Each app has a page with its players, prices by region, DLC, depots, branches, achievements, updates and launch options. The main facts show with each game's description too. The data comes from Steam, the SteamCMD API and SteamSpy, not from SteamDB, which doesn't allow it.
 - Plugins can be of the new `database` type, and stats and database plugins can show tables and links.
 - **Update check**: a banner at the bottom of the sidebar says when a newer lwnchr is out and links to its download page. Choose stable releases, nightly builds or no checks in Settings → General.
 - **Nightly builds** of the newest code, published each night it changed.
@@ -28,7 +28,7 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - The Steam, Heroic, Epic, GOG and Lutris plugins star the games you made favorites there (for Epic and GOG, in Heroic). Your own choice in lwnchr wins. Library plugins report them with `favorite` in `scan`.
 - **Wallpapers**: show the theme's, your own image or none, and set how dark and blurred it is and how opaque the panels are, in Settings → Themes.
 - Themes can bring a wallpaper (`wallpaper`) and style big screen (`bigScreen`). The new **Aurora** theme uses both.
-- **Apps** tab, also in the sidebar: the programs installed on this computer (the application menu on Linux, Start menu shortcuts on Windows, .app bundles on macOS). Filter and group them by category, tag them, group them by tag, search them, and start them from the list. The list comes from the new **Installed apps** plugin, a new `apps` plugin type.
+- **Apps** tab, also in the sidebar: the programs installed on this computer (the application menu on Linux, Start menu shortcuts on Windows, .app bundles on macOS). Filter and group them by category, group them by tag, search them, see them as a list or a grid, and start them. The tag button of an app opens a menu that finds a tag or adds a new one, and starts with the ones you used last. The list comes from the new **Installed apps** plugin, a new `apps` plugin type.
 - App icons follow your icon theme on Linux, on any desktop (GNOME, KDE, Xfce, Cinnamon, MATE, LXQt or GTK settings), or the theme you name in the plugin's settings. On Windows they are the programs' own icons. An icon pack folder, set in the plugin's settings, replaces icons by app or program name.
 - **Not installed** tab: an app-store view of games you own but haven't installed (Steam, plus Epic and GOG through Heroic). It has a trending banner, search, a store filter and a details panel.
 - **Explore** tab: trending and most-played games from Steam, GOG and Epic, owned or not. Search reaches the whole Steam and GOG stores.

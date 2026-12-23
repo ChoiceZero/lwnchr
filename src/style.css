@@ -412,7 +412,7 @@ label.check { display: flex; gap: 6px; align-items: center; font-size: 12px; col
 
 /* Tabs above the list, and the store (Not installed, Explore) */
 [hidden] { display: none !important; }
-.mtabs { display: flex; gap: 2px; padding: 10px 12px 0; }
+.mtabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 10px 12px 0; }
 .mtab { height: 28px; padding: 0 12px; border: 0; border-radius: 7px; background: none; color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; }
 .mtab:hover { color: var(--text); background: var(--hover); }
 .mtab.on { color: var(--text); background: var(--raise); }
@@ -448,7 +448,28 @@ label.check { display: flex; gap: 6px; align-items: center; font-size: 12px; col
 .apps-list { display: flex; flex-direction: column; gap: 6px; }
 .app-ic { width: 28px; height: 28px; flex: none; border-radius: 6px; object-fit: contain; }
 .app-ic.ph { display: grid; place-items: center; background: var(--raise); color: var(--faint); font-size: 13px; font-weight: 600; }
-.row .app-tags { width: 260px; height: 28px; flex: none; }
+/* The field stays next to the button, whichever side the menu opens on; only the list scrolls. */
+.tag-menu { display: flex; flex-direction: column; gap: 4px; width: 230px; overflow: hidden; }
+.tag-menu.up { flex-direction: column-reverse; }
+.tag-menu .search { flex: none; height: 32px; background: var(--bg); }
+.tag-menu .search input { color: var(--text); }
+.tag-menu [role=listbox] { min-height: 0; overflow-y: auto; }
+.tag-menu [role=listbox]:empty { display: none; }
+.tag-menu .menu-item { gap: 8px; }
+.tag-menu .menu-item > svg.i:first-child { color: var(--muted); stroke-width: 1.6; }
+/* Apps as a grid: an icon has no artwork behind it, so its buttons need no shade. */
+.apps-list .items.grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.tile-c.app { display: flex; flex-direction: column; cursor: default; }
+.tile-c.app .cover { display: grid; place-items: center; aspect-ratio: 16 / 10; background: none; }
+.tile-c.app .cover .app-ic { width: 52px; height: 52px; }
+.tile-c.app .play { position: absolute; right: 8px; bottom: 4px; width: 32px; height: 32px; background: var(--accent); color: var(--on-accent); opacity: 0; transition: opacity .15s; }
+.tile-c.app .play:hover { filter: brightness(1.08); }
+.tile-c.app .cover .icon-btn { right: 6px; background: none; color: var(--muted); }
+.tile-c.app .cover .icon-btn:hover { background: var(--hover); color: var(--text); }
+.tile-c.app:is(:hover, :focus-within) .play { opacity: 1; }
+.tile-c.app .txt { min-width: 0; padding: 0 10px 10px; text-align: center; }
+.tile-c.app .sub { font-size: 12px; color: var(--muted); }
+.app-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 0 10px 10px; }
 .store-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
 .store-empty { padding: 48px 0; text-align: center; color: var(--faint); font-size: 12.5px; }
 .scard { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--panel); cursor: pointer; transition: background .12s, border-color .12s; }

@@ -784,3 +784,11 @@ test('typeahead finds an option by its start, without accents, and cycles on one
   assert.equal(L.typeahead(l, 0, 'tur'), 2);
   assert.equal(L.typeahead(l, 0, 'x'), -1);
 });
+
+test('tagChoices lists the last tags used, then what matches, and offers a new tag', () => {
+  const all = ['Audio', 'Dev', 'Music', 'Video', 'Work'];
+  assert.deepEqual(L.tagChoices(all, ['Dev'], ['Work', 'Gone', 'Dev', 'Audio'], ' '), { mine: ['Dev'], recent: ['Work', 'Audio', 'Music'], found: [], create: '' });
+  assert.deepEqual(L.tagChoices(all, ['Dev'], [], 'IO'), { mine: [], recent: [], found: ['Audio'], create: 'IO' });
+  assert.equal(L.tagChoices(all, [], [], 'music').create, '');
+  assert.deepEqual(L.tagChoices([], [], undefined, ''), { mine: [], recent: [], found: [], create: '' });
+});

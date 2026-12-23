@@ -72,6 +72,14 @@ function parseTags(text) {
   return String(text ?? '').split(',').map(s => s.trim()).filter(s => s && !seen.has(fold(s)) && seen.add(fold(s)));
 }
 
+// What an app's tag selector lists. Nothing typed: the app's own tags, then the 3 others used last. Typed: the tags that
+// contain it, and the text as a new tag unless one is called that. recent: tags by last use; ones no app has are left out.
+function tagChoices(all, mine, recent, text) {
+  const q = parseTags(text)[0] || '';
+  if (!q) return { mine, recent: [...new Set([...(recent || []), ...all])].filter(x => all.includes(x) && !mine.includes(x)).slice(0, 3), found: [], create: '' };
+  return { mine: [], recent: [], found: all.filter(x => fold(x).includes(fold(q))), create: all.some(x => fold(x) === fold(q)) ? '' : q };
+}
+
 // Split a list into labelled groups. by: 'platform' | 'category' | 'tag' | anything else (one group).
 // A game with several tags appears under each; untagged games go under ''.
 function groupGames(list, by) {
@@ -1028,12 +1036,11 @@ function placeMenu(top, bottom, height, win) {
 
 // The option typed text points at, from the current one on, or -1. Repeating one letter steps through its options.
 function typeahead(labels, at, text) {
-  const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-  let q = plain(text), from = at;
+  let q = fold(text), from = at;
   if ([...q].every(c => c === q[0])) { q = q[0]; from++; }
-  for (let n = 0; n < labels.length; n++) { const i = (from + n) % labels.length; if (plain(labels[i]).startsWith(q)) return i; }
+  for (let n = 0; n < labels.length; n++) { const i = (from + n) % labels.length; if (fold(labels[i]).startsWith(q)) return i; }
   return -1;
 }
 
-const LW = { placeMenu, typeahead, isFavorite, toggleFavorite, syncFavorites, nearest, padPress, wallpaper, WALLPAPER, applyEdits, updateKeepsKeys, revertEdits, anySignal, pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, cleanEmulator, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, parseInstallLink, isNewer, pickUpdate, cleanStats, cleanDb, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, parseDesktopEntry, desktopExec, appCategory, macCategory, APP_CATS, iniValue, parseIconTheme, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
+const LW = { tagChoices, placeMenu, typeahead, isFavorite, toggleFavorite, syncFavorites, nearest, padPress, wallpaper, WALLPAPER, applyEdits, updateKeepsKeys, revertEdits, anySignal, pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, cleanEmulator, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, parseInstallLink, isNewer, pickUpdate, cleanStats, cleanDb, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, parseDesktopEntry, desktopExec, appCategory, macCategory, APP_CATS, iniValue, parseIconTheme, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
 if (typeof module === 'object') module.exports = LW;

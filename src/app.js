@@ -30,7 +30,7 @@ const STR = {
     addColl: 'Add to collection', newColl: 'New collection', collAdd: 'Add', tabAll: 'All',
     collNone: 'No collections here yet. Select a game and choose “Add to collection” in its details.', hiddenNone: 'No hidden games here.',
     tagsPh: 'Comma-separated, e.g. Favorites, Co-op',
-    tabApps: 'Apps', searchApps: 'Search apps', groupCategory: 'By category', groupAppTag: 'By tag', appTags: 'Tags', noAppTag: 'No tag',
+    tabApps: 'Apps', searchApps: 'Search apps', groupCategory: 'By category', groupAppTag: 'By tag', appTags: 'Tags', noAppTag: 'No tag', tagFind: 'Find or add a tag', tagNew: 'New tag “{0}”', tagRecent: 'Recently used',
     updates: 'Updates', updStable: 'Stable releases', updNightly: 'Nightly builds', updOff: 'Don\'t check', updAvailable: 'Update available', updVersion: 'lwnchr {0}', updGet: 'lwnchr {0} is available. Open its download page.',
     updNote: 'Nightly builds come out of the newest code each night and can break. lwnchr asks GitHub when it starts and once a day, and never installs anything by itself.', updNone: 'You have the newest version.', updFail: 'Couldn\'t ask GitHub for updates.',
     allApps: 'All apps', noAppsPlugin: 'No apps plugin is on, so lwnchr can\'t list the apps on this computer.', appTagsH: 'App tags',
@@ -102,7 +102,7 @@ const STR = {
     addColl: 'Añadir a una colección', newColl: 'Nueva colección', collAdd: 'Añadir', tabAll: 'Todos',
     collNone: 'Aún no hay colecciones aquí. Selecciona un juego y elige «Añadir a una colección» en sus detalles.', hiddenNone: 'No hay juegos ocultos aquí.',
     tagsPh: 'Separadas por comas, p. ej. Favoritos, Cooperativo',
-    tabApps: 'Aplicaciones', searchApps: 'Buscar aplicaciones', groupCategory: 'Por categoría', groupAppTag: 'Por etiqueta', appTags: 'Etiquetas', noAppTag: 'Sin etiqueta',
+    tabApps: 'Aplicaciones', searchApps: 'Buscar aplicaciones', groupCategory: 'Por categoría', groupAppTag: 'Por etiqueta', appTags: 'Etiquetas', noAppTag: 'Sin etiqueta', tagFind: 'Buscar o añadir etiqueta', tagNew: 'Nueva etiqueta «{0}»', tagRecent: 'Usadas hace poco',
     updates: 'Actualizaciones', updStable: 'Versiones estables', updNightly: 'Versiones nocturnas', updOff: 'No comprobar', updAvailable: 'Actualización disponible', updVersion: 'lwnchr {0}', updGet: 'lwnchr {0} está disponible. Abre su página de descarga.',
     updNote: 'Las versiones nocturnas salen cada noche del código más nuevo y pueden fallar. lwnchr pregunta a GitHub al iniciarse y una vez al día, y nunca instala nada por su cuenta.', updNone: 'Tienes la versión más nueva.', updFail: 'No se pudo preguntar a GitHub por actualizaciones.',
     allApps: 'Todas las aplicaciones', noAppsPlugin: 'No hay ningún plugin de aplicaciones activo, así que lwnchr no puede listar las aplicaciones de este ordenador.', appTagsH: 'Etiquetas de aplicaciones',
@@ -194,7 +194,7 @@ const ICON = {
 };
 const svg = k => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
 
-const S = { gen: 0, update: { found: null, note: '' }, setSec: 'general', main: 'library', apps: { list: null, q: '', cat: 'all', edit: null }, store: { owned: null, trending: null, popular: null, q: '', svc: 'all', sort: 'trending', search: null, sel: null }, query: '', full: false, games: [], settings: {}, sel: null, mode: 'view', tab: 'about', deleting: false, countdown: null, draft: null, live: {}, playtime: {}, info: {}, ach: { busy: new Set(), tried: new Set(), errors: {}, adding: false }, filter: 'all', lib: 'all', pick: false, under: 'view', scan: null, emus: null, scanArt: {}, picks: new Set(), compat: { tools: [] } };
+const S = { gen: 0, update: { found: null, note: '' }, setSec: 'general', main: 'library', apps: { list: null, q: '', cat: 'all' }, store: { owned: null, trending: null, popular: null, q: '', svc: 'all', sort: 'trending', search: null, sel: null }, query: '', full: false, games: [], settings: {}, sel: null, mode: 'view', tab: 'about', deleting: false, countdown: null, draft: null, live: {}, playtime: {}, info: {}, ach: { busy: new Set(), tried: new Set(), errors: {}, adding: false }, filter: 'all', lib: 'all', pick: false, under: 'view', scan: null, emus: null, scanArt: {}, picks: new Set(), compat: { tools: [] } };
 
 // Proton profile switches: [variable, value when on, label key].
 const PROTON_FLAGS = [
@@ -783,6 +783,7 @@ function renderTabs() {
     `<button class="mtab ${S.main === k ? 'on' : ''}" role="tab" id="tab-${k}" aria-selected="${S.main === k}" aria-controls="${k === 'library' ? 'lib-panel' : 'store'}" tabindex="${S.main === k ? 0 : -1}" data-act="main-tab" data-main="${k}">${esc(l)}</button>`).join('');
   const store = S.main !== 'library';
   $('#lib-panel').hidden = $('#lib-tabs').hidden = store;
+  if (S.main !== 'db') $('#db-tabs').hidden = true; // Db.render shows them
   $('#store').hidden = !store;
   $('#store').setAttribute('aria-labelledby', `tab-${S.main}`);
 }
@@ -1005,49 +1006,101 @@ function renderApps() {
       <label class="search">${svg('search')}<input id="aq" type="search" autocomplete="off" spellcheck="false" value="${esc(a.q)}" placeholder="${esc(t('searchApps'))}" aria-label="${esc(t('searchApps'))}"></label>
       <select id="apps-group" class="input" aria-label="${esc(t('groupBy'))}">${[['category', 'groupCategory'], ['tag', 'groupAppTag'], ['none', 'groupNone']].map(([k, l]) =>
         `<option value="${k}" ${by === k ? 'selected' : ''}>${esc(t(l))}</option>`).join('')}</select>
+      <div class="seg">${['list', 'grid'].map(k => { const on = (S.settings.appsView === 'grid') === (k === 'grid'), l = esc(t(k === 'grid' ? 'viewGrid' : 'viewList')); return `<button class="icon-btn ${on ? 'on' : ''}" data-act="apps-view" data-view="${k}" aria-pressed="${on}" title="${l}" aria-label="${l}">${svg(k)}</button>`; }).join('')}</div>
       <button class="btn sm" data-act="apps-scan" ${a.list === 'loading' ? 'disabled' : ''}>${svg('refresh')}${esc(t('rescan'))}</button>
       ${cats.length ? `<div class="chips wrap" role="group">${chipBtn('apps-cat', 'all', a.cat, t('svcAll'))}${cats.map(c => chipBtn('apps-cat', c, a.cat, catLabel(c))).join('')}</div>` : ''}
     </div>
-    <datalist id="app-tag-list">${tags.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
     <div id="apps-list"></div>`;
   renderAppsList();
   if (typing) { const q = $('#aq'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
 }
 
-const appRow = x => `<div class="row app" data-app="${esc(x.id)}">
-    <button class="play" data-act="app-run" aria-label="${esc(t('playN', x.name))}">${svg('play')}</button>
-    ${x.icon ? `<img class="app-ic" src="${esc(src(x.icon))}" alt="">` : `<span class="app-ic ph" aria-hidden="true">${esc(x.name.slice(0, 1).toUpperCase())}</span>`}
-    <div class="txt"><div class="name" title="${esc([x.path, ...x.args].join(' '))}">${esc(x.name)}</div>${(S.settings.appsGroup || 'category') === 'category' ? '' : `<div class="sub">${esc(catLabel(x.category))}</div>`}</div>
-    ${S.apps.edit === x.id
-      ? `<input class="input app-tags" id="app-tags" value="${esc(x.tags.join(', '))}" placeholder="${esc(t('tagsPh'))}" list="app-tag-list" aria-label="${esc(`${t('appTags')}: ${x.name}`)}">`
-      : x.tags.map(k => `<span class="chip">${svg('tag')}${esc(k)}</span>`).join('')}
-    <button class="icon-btn" data-act="app-tags" title="${esc(t('appTags'))}" aria-label="${esc(`${t('appTags')}: ${x.name}`)}">${svg('tag')}</button>
-  </div>`;
+function appHtml(x, grid) {
+  const play = `<button class="play" data-act="app-run" aria-label="${esc(t('playN', x.name))}">${svg('play')}</button>`;
+  const icon = x.icon ? `<img class="app-ic" src="${esc(src(x.icon))}" alt="">` : `<span class="app-ic ph" aria-hidden="true">${esc(x.name.slice(0, 1).toUpperCase())}</span>`;
+  const text = `<div class="txt"><div class="name" title="${esc([x.path, ...x.args].join(' '))}">${esc(x.name)}</div>${(S.settings.appsGroup || 'category') === 'category' ? '' : `<div class="sub">${esc(catLabel(x.category))}</div>`}</div>`;
+  const tags = x.tags.map(k => `<span class="chip">${svg('tag')}${esc(k)}</span>`).join('');
+  const tagBtn = `<button class="icon-btn" data-act="app-tags" aria-haspopup="dialog" title="${esc(t('appTags'))}" aria-label="${esc(`${t('appTags')}: ${x.name}`)}">${svg('tag')}</button>`;
+  return grid ? `<div class="tile-c app" data-app="${esc(x.id)}"><div class="cover">${icon}${play}${tagBtn}</div>${text}${tags && `<div class="app-chips">${tags}</div>`}</div>`
+    : `<div class="row app" data-app="${esc(x.id)}">${play}${icon}${text}${tags}${tagBtn}</div>`;
+}
 
 function renderAppsList() {
   const el = $('#apps-list'), a = S.apps;
   if (!el) return;
   if (!Array.isArray(a.list)) { el.className = 'store-empty'; el.textContent = a.list?.error ? t('appsError', a.list.error) : t('appsLoading'); return; }
-  const by = S.settings.appsGroup || 'category';
+  const by = S.settings.appsGroup || 'category', grid = S.settings.appsView === 'grid';
   const items = a.list.map(x => ({ ...x, tags: appTags(x) })).filter(x => inAppFilter(x) && LW.matches(x, a.q));
   el.className = items.length ? 'apps-list' : 'store-empty';
   if (!items.length) { el.textContent = t('appsNone'); return; }
   el.innerHTML = LW.groupGames(LW.sortGames(items, 'name'), by).map(({ key, games }) => (key === null ? ''
     : `<div class="group-h">${key === '' ? esc(t('noAppTag')) : by === 'tag' ? svg('tag') + esc(key) : esc(catLabel(key))}<span class="n">${games.length}</span></div>`)
-    + `<div class="items rows">${games.map(appRow).join('')}</div>`).join('');
+    + `<div class="items ${grid ? 'grid' : 'rows'}">${games.map(x => appHtml(x, grid)).join('')}</div>`).join('');
 }
 
-// Saves the open tag field (Enter, leaving it, or the tag button again). Empty removes the app's tags.
-function commitAppTags() {
-  const id = S.apps.edit, el = $('#app-tags');
-  S.apps.edit = null;
-  if (!id || !el) return;
-  const tags = LW.parseTags(el.value), all = S.settings.appTags ||= {};
-  if (tags.length) all[id] = tags; else delete all[id];
-  save();
-  // A press on another control ends the edit: drawn after its click, which would miss a button that was replaced.
-  if (pressing) addEventListener('mouseup', () => setTimeout(showApps), { once: true }); else renderApps();
+/* The tag selector of an app: a field that finds a tag or names a new one, above the tags to pick from. */
+let tagMenu = null; // { el, id, at } while it is open; id is the app's
+function openTagMenu(x, btn) {
+  const el = Object.assign(document.createElement('div'), { className: 'menu tag-menu' });
+  el.innerHTML = `<label class="search">${svg('search')}<input id="tag-q" autocomplete="off" spellcheck="false" maxlength="60" role="combobox" aria-expanded="true" aria-controls="tag-list-box" placeholder="${esc(t('tagFind'))}" aria-label="${esc(`${t('appTags')}: ${x.name}`)}"></label>
+    <div id="tag-list-box" role="listbox" aria-multiselectable="true" aria-label="${esc(t('appTags'))}"></div>`;
+  document.body.append(el);
+  // Placed for its full height, so it stays on one side of the button while the list changes.
+  const r = btn.getBoundingClientRect(), { top, height } = LW.placeMenu(r.top, r.bottom, 280, innerHeight);
+  el.classList.toggle('up', top < r.top);
+  Object.assign(el.style, { maxHeight: `${height}px`, left: `${Math.max(8, Math.min(r.right - el.offsetWidth, innerWidth - el.offsetWidth - 8))}px` },
+    top < r.top ? { bottom: `${innerHeight - r.top + 4}px` } : { top: `${top}px` });
+  tagMenu = { el, id: x.id, at: 0 };
+  el.addEventListener('mousedown', e => { if (e.target.id !== 'tag-q') e.preventDefault(); }); // the field keeps the focus
+  el.addEventListener('click', e => { const o = e.target.closest('.menu-item'); if (o) pickTag(o); });
+  el.addEventListener('mousemove', e => { const o = e.target.closest('.menu-item'); if (o) pointTag(+o.dataset.i); });
+  el.addEventListener('input', () => { tagMenu.at = 0; drawTagMenu(); });
+  el.addEventListener('focusout', () => closeTagMenu());
+  el.addEventListener('keydown', e => {
+    if (e.key === 'F11') return;
+    e.stopPropagation(); // the app's own keys wait until this is closed
+    const items = [...el.querySelectorAll('.menu-item')], step = { ArrowDown: 1, ArrowUp: items.length - 1 }[e.key];
+    if (step && items.length) { e.preventDefault(); pointTag((tagMenu.at + step) % items.length); items[tagMenu.at].scrollIntoView({ block: 'nearest' }); }
+    if (e.key === 'Enter' && items.length) { e.preventDefault(); pickTag(items[tagMenu.at]); }
+    if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); closeTagMenu(true); }
+  });
+  drawTagMenu();
+  $('#tag-q').focus();
 }
+function drawTagMenu() {
+  const c = LW.tagChoices(appTagList(), appTags(tagMenu), S.settings.appTagsRecent, $('#tag-q').value);
+  let i = 0;
+  const item = (tag, on) => `<div class="menu-item" role="option" id="tag-o${i}" data-i="${i++}" data-tag="${esc(tag)}" aria-selected="${on}">${svg('tag')}<span>${esc(tag)}</span>${on ? svg('check') : ''}</div>`;
+  $('#tag-list-box').innerHTML = c.mine.map(x => item(x, true)).join('') + (c.recent.length ? `<div class="menu-h" aria-hidden="true">${esc(t('tagRecent'))}</div>` : '')
+    + c.recent.map(x => item(x, false)).join('') + c.found.map(x => item(x, appTags(tagMenu).includes(x))).join('')
+    + (c.create ? `<div class="menu-item" role="option" id="tag-o${i}" data-i="${i++}" data-tag="${esc(c.create)}" aria-selected="false">${svg('new')}<span>${esc(t('tagNew', c.create))}</span></div>` : '');
+  pointTag(Math.min(tagMenu.at, Math.max(0, i - 1)));
+}
+function pointTag(i) {
+  tagMenu.at = i;
+  tagMenu.el.querySelectorAll('.menu-item').forEach((o, n) => o.classList.toggle('on', n === i));
+  $('#tag-q').setAttribute('aria-activedescendant', `tag-o${i}`);
+}
+// Adds the tag, or removes it when the app has it. The selector stays open for the next one.
+function pickTag(o) {
+  const { tag } = o.dataset, had = appTags(tagMenu), all = S.settings.appTags ||= {};
+  const tags = had.includes(tag) ? had.filter(x => x !== tag) : [...had, tag];
+  if (tags.length) all[tagMenu.id] = tags; else delete all[tagMenu.id];
+  if (!had.includes(tag)) S.settings.appTagsRecent = [tag, ...(S.settings.appTagsRecent || []).filter(x => x !== tag)].slice(0, 20);
+  save();
+  $('#tag-q').value = '';
+  tagMenu.at = 0;
+  renderApps(); drawTagMenu();
+}
+function closeTagMenu(refocus) {
+  if (!tagMenu) return;
+  const { el, id } = tagMenu;
+  tagMenu = null; // first: removing it moves the focus out
+  el.remove();
+  if (refocus) [...document.querySelectorAll('[data-app]')].find(x => x.dataset.app === id)?.querySelector('[data-act=app-tags]').focus();
+}
+addEventListener('resize', () => closeTagMenu());
+document.addEventListener('wheel', e => { if (tagMenu && !tagMenu.el.contains(e.target)) closeTagMenu(); }, { passive: true });
 
 async function runApp(x) {
   // Apps start as they are: no compatibility tool, no language override. Playtime isn't kept for them.
@@ -1496,14 +1549,14 @@ document.addEventListener('click', async e => {
     }
     case 'store-svc': S.store.svc = b.dataset.v; return renderStore();
     case 'apps-scan': return loadApps(true);
+    case 'apps-view': S.settings.appsView = b.dataset.view; save(); renderApps(); return $('#store [data-act=apps-view].on').focus(); // redrawn
     case 'apps-cat': S.apps.cat = b.dataset.v; return renderApps();
     case 'apps-filter': S.apps.cat = b.dataset.v; return S.main === 'apps' ? renderApps() : openMain('apps');
     case 'app-run': { const x = findApp(b); return x && runApp(x); }
     case 'app-tags': {
-      const x = findApp(b);
-      if (!x || S.apps.edit === x.id) return commitAppTags();
-      commitAppTags(); S.apps.edit = x.id; renderAppsList();
-      return $('#app-tags')?.focus();
+      const x = findApp(b), open = tagMenu?.id;
+      closeTagMenu();
+      return x && x.id !== open && openTagMenu(x, b);
     }
     case 'store-adult': S.settings.showAdult = !S.settings.showAdult; save(); return renderStore();
     case 'store-hide': {
@@ -1687,11 +1740,6 @@ document.addEventListener('keydown', e => {
   if (e.target.id === 'sq' && e.key === 'Escape') { e.target.value = S.store.q = ''; e.target.blur(); return renderStoreGrid(); }
   if (e.target.id === 'aq' && e.key === 'Escape') { e.target.value = S.apps.q = ''; e.target.blur(); return renderAppsList(); }
   if (e.target.id === 'dbq' && e.key === 'Escape') { e.target.value = Db.q = ''; e.target.blur(); return Db.render(); }
-  if (e.target.id === 'app-tags' && (e.key === 'Enter' || e.key === 'Escape')) {
-    e.preventDefault();
-    if (e.key === 'Enter') return commitAppTags();
-    S.apps.edit = null; return renderAppsList();
-  }
   if (!typing && (e.key === '/' || (e.key.toLowerCase() === 'f' && (e.ctrlKey || e.metaKey)))) { e.preventDefault(); return $({ library: '#q', apps: '#aq', db: '#dbq' }[S.main] || '#sq')?.focus(); }
   // Store cards are links: Enter or Space opens the store page.
   if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset?.act === 'store-open') { e.preventDefault(); return e.target.click(); }
@@ -1731,13 +1779,8 @@ document.addEventListener('keydown', e => {
   else if (e.key.toLowerCase() === 'n' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); startEdit(); }
 });
 
-// Leaving an app's tag field saves it, like Enter.
-document.addEventListener('focusout', e => { if (e.target.id === 'app-tags') commitAppTags(); });
-// A tag button keeps focus in an open tag field, so its click (not the field's blur) saves and closes it.
-let pressing = false;
-document.addEventListener('mousedown', () => { pressing = true; }, true);
-addEventListener('mouseup', () => { pressing = false; }, true);
-document.addEventListener('mousedown', e => { if ($('#app-tags') && e.target.closest?.('[data-act=app-tags]')) e.preventDefault(); });
+// A tag button leaves the focus in the open tag selector, so its click (not the lost focus) closes it.
+document.addEventListener('mousedown', e => { if (tagMenu && e.target.closest?.('[data-act=app-tags]')) e.preventDefault(); });
 
 // Broken artwork: try the fallback (hero -> header), then hide.
 document.addEventListener('error', e => {

@@ -73,17 +73,21 @@ Db.render = () => {
   if (!p) return;
   const q = Db.q.trim(), searching = !Db.open && q.length > 1;
   const charts = ask(p, 'charts', { chart: Db.chart }), a = Db.open ? ask(p, 'info', { id: Db.open }) : searching ? ask(p, 'search', { query: q }) : charts;
-  // The chart buttons come with any chart's answer; the last ones stay while the next chart loads.
+  // The chart tabs come with any chart's answer; the last ones stay while the next chart loads.
   if (charts.value?.charts.length) Db.charts = { plugin: p.id, list: charts.value.charts, first: charts.value.chart };
   const known = Db.charts?.plugin === p.id ? Db.charts : { list: [] }, on = Db.open || searching ? '' : Db.chart || known.first;
   const body = a.busy ? `<p class="store-empty">${esc(t('loading'))}</p>`
     : a.error ? `<p class="note ext-warn">${esc(xt('statsError', p.manifest.name, a.error))}</p>`
     : !a.value ? `<p class="store-empty">${esc(xt('dbNone'))}</p>` : Db.open ? itemHtml(a.value) : listHtml(a.value);
+  // Tabs above the page, like the library's. None is on for an item or a search, so the first one takes the Tab key.
+  const bar = $('#db-tabs'), focused = bar.contains(document.activeElement); // an answer redraws the tabs under the arrow keys
+  bar.hidden = !known.list.length;
+  bar.innerHTML = known.list.map((c, i) => `<button class="mtab ${on === c.id ? 'on' : ''}" role="tab" aria-selected="${on === c.id}" aria-controls="store" tabindex="${on ? (on === c.id ? 0 : -1) : i ? -1 : 0}" data-act="db-chart" data-v="${esc(c.id)}">${esc(c.title)}</button>`).join('');
+  if (focused) bar.querySelector('[tabindex="0"]')?.focus();
   el.innerHTML = `<div class="store-tools">
       ${Db.open ? `<button class="btn sm" data-act="db-back">${esc(xt('dbBack'))}</button>` : ''}
       <label class="search">${svg('search')}<input id="dbq" type="search" autocomplete="off" spellcheck="false" value="${esc(Db.q)}" placeholder="${esc(xt('dbSearch', p.manifest.name))}" aria-label="${esc(xt('dbSearch', p.manifest.name))}"></label>
       <button class="btn sm" data-act="db-refresh" ${a.busy ? 'disabled' : ''}>${svg('refresh')}${esc(xt('statsRefresh'))}</button>
-      ${known.list.length ? `<div class="chips wrap" role="group">${known.list.map(c => chipBtn('db-chart', c.id, on, c.title)).join('')}</div>` : ''}
     </div>${body}`;
   el.scrollTop = top;
   if (typing) { const i = $('#dbq'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
@@ -109,7 +113,7 @@ document.addEventListener('click', e => {
     case 'db-open': { const back = $('#store').scrollTop; return dbShow({ open: b.dataset.id, page: '', back }); }
     case 'db-back': { const { back, open } = Db; dbShow({ open: '' }); $('#store').scrollTop = back; return [...document.querySelectorAll('.db-name button')].find(x => x.dataset.id === open)?.focus({ preventScroll: true }); }
     case 'db-page': dbShow({ page: b.dataset.v }); return $('#store .chip-btn.on')?.focus();
-    case 'db-chart': dbShow({ chart: b.dataset.v, open: '', q: '' }); return $('#store .chip-btn.on')?.focus();
+    case 'db-chart': dbShow({ chart: b.dataset.v, open: '', q: '' }); return $('#db-tabs .on')?.focus();
     case 'db-refresh': Db.answers.clear(); return Db.render();
   }
 });
