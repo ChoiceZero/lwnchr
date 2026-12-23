@@ -577,7 +577,7 @@ function windowGrid(L, attrs, panel) {
 
 /* The pages the navigation opens. A theme's "tabs" picks and orders them, and may add tabs of its own that open the library on
    one platform or list; a plugin with a page of its own adds one too. */
-const PAGE_IDS = ['library', 'apps', 'owned', 'explore', 'offers', 'db', 'stats'];
+const PAGE_IDS = ['library', 'apps', 'owned', 'explore', 'wishlist', 'offers', 'db', 'stats'];
 const LISTS = ['all', 'favs', 'tags', 'hidden'];
 const cleanTabs = v => objects((Array.isArray(v) ? v : []).map(x => typeof x === 'string' ? { open: x } : x), 24, x => {
   if (typeof x.open !== 'string' || !(PAGE_IDS.includes(x.open) || /^plugin:[a-z0-9][a-z0-9-]{0,40}$/.test(x.open))) return null;
@@ -737,6 +737,20 @@ function draftFromStore(g, owned) {
     platform: owned ? g.service : '', path: g.heroic || (owned && g.service === 'steam' && g.steamAppId ? `steam://rungameid/${g.steamAppId}` : '') };
 }
 
+// The games the user put on their wishlist here (settings.wishlist) with g first, or without it when it was there.
+// Prices, player counts and CheapShark's links to a deal go out of date, so they aren't kept.
+function toggleWish(mine, g) {
+  if (mine.some(w => w.key === g.key)) return mine.filter(w => w.key !== g.key);
+  const { price, players, badge, ...kept } = g;
+  if (kept.url.startsWith('https://www.cheapshark.com/')) kept.url = storeUrl({ name: g.name, platform: g.service }) || '';
+  return [kept, ...mine];
+}
+// The Wishlist tab: the games added here, with the fresh details in loaded when they are there, then the ones a service lists.
+function wishItems(mine, loaded) {
+  const fresh = new Map(loaded.map(g => [g.key, g])), keys = new Set(mine.map(w => w.key));
+  return [...mine.map(w => fresh.get(w.key) || w), ...loaded.filter(g => g.listed && !keys.has(g.key))];
+}
+
 // An emulator from a plugin: { id, name, path, args, needsSetup }. path is empty when it isn't installed; needsSetup: the
 // user has to complete its arguments. Null without an id and a name.
 function cleanEmulator(x) {
@@ -840,7 +854,7 @@ function sqliteRows(bytes, table) {
 
 // Store regions for prices, with the currency the stores charge there.
 const STORE_REGIONS = { us: 'USD', ca: 'CAD', gb: 'GBP', de: 'EUR', fr: 'EUR', es: 'EUR', it: 'EUR', nl: 'EUR', pt: 'EUR', ie: 'EUR', pl: 'PLN', no: 'NOK', ch: 'CHF', br: 'BRL', mx: 'MXN', au: 'AUD', nz: 'NZD', jp: 'JPY', kr: 'KRW', in: 'INR' };
-const TYPE_HOOKS = { library: ['scan', 'owned', 'achievements', 'playtime'], achievements: ['achievements'], apps: ['apps'], emulators: ['emulators'], stats: ['stats'], offers: ['offers', 'search', 'compare'], pages: ['pages'], database: ['charts', 'search', 'summary', 'info'], metadata: ['details', 'trending', 'search', 'items', 'live', 'prices'] };
+const TYPE_HOOKS = { library: ['scan', 'owned', 'achievements', 'playtime'], achievements: ['achievements'], apps: ['apps'], emulators: ['emulators'], stats: ['stats'], offers: ['offers', 'search', 'compare'], pages: ['pages'], database: ['charts', 'search', 'summary', 'info'], metadata: ['details', 'trending', 'search', 'items', 'live', 'prices', 'wishlist'] };
 const SETTING_TYPES = ['text', 'bool', 'select', 'range'];
 // Problems a plugin will hit, from its manifest and code: [{ level: 'error' | 'warning', key, args }]. key is a message id
 // the page translates. hooks (what the plugin registered, from a test run) enables the hook checks.
@@ -1153,5 +1167,5 @@ function typeahead(labels, at, text) {
   return -1;
 }
 
-const LW = { cleanTabs, navTabs, cleanPages, PAGE_IDS, cleanOffers, offerState, fmtSpan, tagChoices, placeMenu, typeahead, isFavorite, toggleFavorite, syncFavorites, nearest, padPress, wallpaper, WALLPAPER, applyEdits, updateKeepsKeys, revertEdits, anySignal, pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, heroicUri, draftFromStore, cleanEmulator, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, parseInstallLink, isNewer, pickUpdate, cleanStats, cleanDb, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, parseDesktopEntry, desktopExec, appCategory, macCategory, APP_CATS, iniValue, parseIconTheme, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, fmtDuration, appendPrice, dailyTotals };
+const LW = { cleanTabs, navTabs, cleanPages, PAGE_IDS, cleanOffers, offerState, fmtSpan, tagChoices, placeMenu, typeahead, isFavorite, toggleFavorite, syncFavorites, nearest, padPress, wallpaper, WALLPAPER, applyEdits, updateKeepsKeys, revertEdits, anySignal, pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, heroicUri, draftFromStore, toggleWish, wishItems, cleanEmulator, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, parseInstallLink, isNewer, pickUpdate, cleanStats, cleanDb, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, parseDesktopEntry, desktopExec, appCategory, macCategory, APP_CATS, iniValue, parseIconTheme, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, fmtDuration, appendPrice, dailyTotals };
 if (typeof module === 'object') module.exports = LW;

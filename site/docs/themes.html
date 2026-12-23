@@ -90,7 +90,7 @@
 <h3 id="tabs">Tabs</h3>
 <p><code>layout.tabs</code> picks the tabs and their order, in the bar and at the top of the sidebar. A tab is one of these texts, or an object with it in <code>open</code>:</p>
 <ul>
-  <li><code>library</code>, <code>apps</code>, <code>owned</code> (Not installed), <code>explore</code>, <code>offers</code>, <code>db</code> (Database) or <code>stats</code> (Statistics).</li>
+  <li><code>library</code>, <code>apps</code>, <code>owned</code> (Not installed), <code>explore</code>, <code>wishlist</code>, <code>offers</code>, <code>db</code> (Database) or <code>stats</code> (Statistics).</li>
   <li><code>plugin:</code> and the id of a plugin of type <code>pages</code>, <code>offers</code> or <code>database</code>, for that plugin's page.</li>
 </ul>
 <p>The object can have a <code>label</code> and an <code>icon</code> (a name from below). With <code>library</code> it can have a <code>platform</code>, such as <code>steam</code>, and a <code>list</code>: <code>favs</code>, <code>tags</code> (collections) or <code>hidden</code>. A tab with nothing to open, because its plugin is off or the platform has no games, doesn't show. The library always has a tab, and so does each plugin the user turned on that <a href="plugin-manifest.html">adds one</a>.</p>

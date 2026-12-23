@@ -54,7 +54,9 @@ const LIVE_GAME = { name: 'Hades', steamAppId: '1145360', platform: 'steam' };
 const LIVE = {
   metadata: { details: [{ game: LIVE_GAME }, r => r?.name || r?.description], trending: [{ kind: 'trending' }, r => r?.some(g => LW.cleanStoreItem(g, 'x'))],
     search: [{ query: 'Hades' }, r => r?.some(g => LW.cleanStoreItem(g, 'x'))], items: [{ steamAppIds: ['1145360'] }, r => r?.length], live: [{ game: LIVE_GAME }, r => r?.players != null || r?.price || r?.lowest || r?.deals?.length],
-    prices: [{ steamAppIds: ['1145360', '431960'] }, r => LW.cleanPrice(r?.['1145360']) && LW.cleanPrice(r?.['431960'])] },
+    prices: [{ steamAppIds: ['1145360', '431960'] }, r => LW.cleanPrice(r?.['1145360']) && LW.cleanPrice(r?.['431960'])],
+    // The account in the examples of Valve's own API documentation. Its wishlist may be empty.
+    wishlist: [{ config: { steamId: '76561197960435530' } }, r => Array.isArray(r)] },
   database: { charts: [{ chart: '' }, (r, m) => LW.cleanDb('charts', r, m.hosts)?.items.some(i => i.image)], search: [{ query: 'Hades' }, r => LW.cleanDb('search', r)?.items.length],
     summary: [{ game: LIVE_GAME }, r => LW.cleanDb('summary', r)], info: [{ id: '1145360' }, r => LW.cleanDb('info', r)?.pages.every(p => p.blocks.length || p.id === 'dlc')] },
   offers: { offers: [{}, r => LW.cleanOffers('offers', r)?.items.some(o => !o.page && o.price)], search: [{ query: 'Hades' }, r => LW.cleanOffers('search', r)?.items.length],

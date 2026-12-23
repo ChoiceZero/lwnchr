@@ -41,6 +41,9 @@ const STR = {
     searchStore: 'Search stores', searchOwned: 'Search your games', svcAll: 'All', sortTrending: 'Trending', sortPopular: 'Most played',
     owned: 'Owned', installed: 'Installed', notOwned: 'Not owned', freeNow: 'Free now', peak: 'peak', status: 'Status',
     storeError: 'Store data unavailable', storeNone: 'No games match.', storeSearching: 'Searching the stores…',
+    tabWish: 'Wishlist', searchWish: 'Search your wishlist', wishAdd: 'Add to wishlist', wishRemove: 'Remove from wishlist', onWish: 'On your wishlist',
+    wishEmpty: 'Your wishlist is empty. Choose “Add to wishlist” in the details of a game in Explore.',
+    wishNote: 'Games on your Steam wishlist show here when the game details of your Steam profile are public. Remove those on Steam. lwnchr can\'t read a wishlist on GOG or Epic. Add any other game from Explore.',
     ownedGames: 'Games', ownedDlc: 'DLC', dlcEmpty: 'No DLC found. lwnchr shows the DLC that Steam and Heroic list on this computer.',
     ownedEmpty: 'No uninstalled games found. lwnchr reads the Steam library on this computer and Heroic\'s Epic and GOG libraries.',
     storeSource: 'Charts and search come from your metadata providers: {0}. Prices for {1}, except CheapShark\'s, in US dollars; change the region in Settings.',
@@ -114,6 +117,9 @@ const STR = {
     searchStore: 'Buscar en las tiendas', searchOwned: 'Buscar en tus juegos', svcAll: 'Todas', sortTrending: 'Tendencias', sortPopular: 'Más jugados',
     owned: 'Comprado', installed: 'Instalado', notOwned: 'No comprado', freeNow: 'Gratis ahora', peak: 'pico', status: 'Estado',
     storeError: 'Datos de la tienda no disponibles', storeNone: 'Ningún juego coincide.', storeSearching: 'Buscando en las tiendas…',
+    tabWish: 'Lista de deseos', searchWish: 'Buscar en tu lista de deseos', wishAdd: 'Añadir a la lista de deseos', wishRemove: 'Quitar de la lista de deseos', onWish: 'En tu lista de deseos',
+    wishEmpty: 'Tu lista de deseos está vacía. Elige «Añadir a la lista de deseos» en los detalles de un juego de Explorar.',
+    wishNote: 'Los juegos de tu lista de deseos de Steam aparecen aquí cuando los detalles de juegos de tu perfil de Steam son públicos. Quítalos en Steam. lwnchr no puede leer la lista de deseos de GOG ni de Epic. Añade cualquier otro juego desde Explorar.',
     ownedGames: 'Juegos', ownedDlc: 'DLC', dlcEmpty: 'No se encontraron DLC. lwnchr muestra los que Steam y Heroic tienen en sus listas en este equipo.',
     ownedEmpty: 'No hay juegos sin instalar. lwnchr lee la biblioteca de Steam de este equipo y las bibliotecas de Epic y GOG de Heroic.',
     storeSource: 'Las listas y la búsqueda vienen de tus proveedores de metadatos: {0}. Precios para {1}, salvo los de CheapShark, en dólares estadounidenses; cambia la región en Ajustes.',
@@ -195,13 +201,14 @@ const ICON = {
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-3.6 3.7-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/>',
   warn: '<path d="M12 4l9 16H3zM12 10v4M12 17h.01"/>',
+  heart: '<path d="M12 20l-7.3-7.2a4.7 4.7 0 0 1 6.6-6.6l.7.7.7-.7a4.7 4.7 0 0 1 6.6 6.6z"/>',
   coffee: '<path d="M5 8h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2M11 3v2M14 3v2"/>',
 };
 // A theme may redraw an icon: it gives the path, which is filled or drawn like the one it replaces.
 const iconArt = k => S.theme?.icons[k] && ICON[k] ? `<path d="${S.theme.icons[k]}"${ICON[k].includes('fill="currentColor"') ? ' fill="currentColor" stroke="none"' : ''}/>` : ICON[k];
 const svg = k => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${iconArt(k)}</svg>`;
 
-const S = { gen: 0, update: { found: null, note: '' }, setSec: 'general', main: 'library', apps: { list: null, q: '', cat: 'all' }, store: { owned: null, trending: null, popular: null, q: '', svc: 'all', dlc: false, sort: 'trending', search: null, sel: null }, query: '', full: false, games: [], settings: {}, sel: null, mode: 'view', tab: 'about', deleting: false, countdown: null, draft: null, live: {}, playtime: {}, info: {}, ach: { busy: new Set(), tried: new Set(), errors: {}, adding: false }, filter: 'all', lib: 'all', pick: false, under: 'view', scan: null, emus: null, scanArt: {}, picks: new Set(), compat: { tools: [] } };
+const S = { gen: 0, update: { found: null, note: '' }, setSec: 'general', main: 'library', apps: { list: null, q: '', cat: 'all' }, store: { owned: null, trending: null, popular: null, wishlist: null, q: '', svc: 'all', dlc: false, sort: 'trending', search: null, sel: null }, query: '', full: false, games: [], settings: {}, sel: null, mode: 'view', tab: 'about', deleting: false, countdown: null, draft: null, live: {}, playtime: {}, info: {}, ach: { busy: new Set(), tried: new Set(), errors: {}, adding: false }, filter: 'all', lib: 'all', pick: false, under: 'view', scan: null, emus: null, scanArt: {}, picks: new Set(), compat: { tools: [] } };
 
 // Proton profile switches: [variable, value when on, label key].
 const PROTON_FLAGS = [
@@ -787,7 +794,7 @@ const listOf = v => Array.isArray(v) ? v : [];
 let bannerI = 0, storeSearchTimer;
 const chipBtn = (act, key, val, label, icon = '') => `<button class="chip-btn ${val === key ? 'on' : ''}" data-act="${act}" data-v="${esc(key)}" aria-pressed="${val === key}">${icon}${esc(label)}</button>`;
 
-// Fetch one store list once per session: 'owned', 'trending' or 'popular'.
+// Fetch one store list once per session: 'owned', 'trending', 'popular' or 'wishlist'.
 async function loadStore(which) {
   if (S.store[which] !== null) return;
   S.store[which] = 'loading';
@@ -798,7 +805,7 @@ async function loadStore(which) {
     S.store[which] = items;
     if (S.main !== 'library') renderStore();
   };
-  try { r = which === 'owned' ? await Ext.owned() : await Ext.trending(which, part); }
+  try { r = which === 'owned' ? await Ext.owned() : which === 'wishlist' ? await Ext.wishlist(myWishes().map(g => g.steamAppId).filter(Boolean)) : await Ext.trending(which, part); }
   catch (e) { r = { error: String(e?.message || e) }; }
   if (gen !== S.gen) return; // the plugin setup changed while loading; a newer request owns the cache
   S.store[which] = r;
@@ -825,6 +832,11 @@ function withOwnership(list) {
   });
 }
 
+// The games the user added to their wishlist here. The ones a service lists are in S.store.wishlist, marked as listed.
+const myWishes = () => S.settings.wishlist || [];
+const wished = g => myWishes().some(w => w.key === g.key);
+const listed = g => listOf(S.store.wishlist).some(w => w.listed && w.key === g.key);
+
 // What the grid shows: { items } once loaded, or { state } while loading or after an error.
 function storeSource() {
   const st = S.store, q = st.q.trim();
@@ -832,13 +844,17 @@ function storeSource() {
     if (!Array.isArray(st.owned)) return { state: st.owned?.error ? 'error' : 'loading' };
     return { items: st.owned.filter(g => !g.dlc === !st.dlc && !g.installed && !inLibrary(g)), empty: st.dlc ? 'dlcEmpty' : 'ownedEmpty' };
   }
+  if (S.main === 'wishlist') {
+    const items = withOwnership(LW.wishItems(myWishes(), listOf(st.wishlist)));
+    return !items.length && st.wishlist === 'loading' ? { state: 'loading' } : { items, empty: 'wishEmpty' };
+  }
   if (q.length > 1 && st.search?.q === q) return { items: withOwnership(st.search.items), pending: st.search.pending };
   const list = st[st.sort];
   if (!Array.isArray(list)) return { state: list?.error ? 'error' : 'loading' };
   return { items: withOwnership(list) };
 }
 
-const findStoreItem = key => [listOf(S.store.owned), listOf(S.store.trending), listOf(S.store.popular), listOf(S.store.search?.items)]
+const findStoreItem = key => [listOf(S.store.owned), listOf(S.store.trending), listOf(S.store.popular), listOf(S.store.search?.items), listOf(S.store.wishlist), myWishes()]
   .flat().find(g => g.key === key);
 const priceHtml = g => !g.price ? '' : g.price.discount && g.price.base
   ? `<s>${esc(money(g.price.base, g.price.currency))}</s> <b>${esc(money(g.price.cents, g.price.currency))}</b> <span class="disc">−${g.price.discount}%</span>`
@@ -847,8 +863,8 @@ const priceHtml = g => !g.price ? '' : g.price.discount && g.price.base
 // A game without a cover shows its name.
 const storeArt = (g, img) => g.image ? img : `<span class="offer-ph" aria-hidden="true">${esc(g.name)}</span>`;
 function storeCard(g) {
-  // Everything in Not installed is owned, so the badge only marks ownership in Explore.
-  const badge = g.installed ? 'installed' : g.owned && S.main === 'explore' ? 'owned' : g.badge;
+  // Everything in Not installed is owned, so the badge only marks ownership elsewhere.
+  const badge = g.installed ? 'installed' : g.owned && S.main !== 'owned' ? 'owned' : g.badge;
   return `<div class="scard" data-act="store-open" data-key="${esc(g.key)}" role="link" tabindex="0" title="${esc(t('openStore', platLabel(g.service)))}">
     <div class="cover">${storeArt(g, `<img src="${esc(g.image)}" alt="" loading="lazy">`)}
       ${badge ? `<span class="badge ${badge}">${esc(t(badge))}</span>` : ''}
@@ -859,9 +875,9 @@ function storeCard(g) {
   </div>`;
 }
 
-// What the open store tab is missing: no game service (Not installed) or no metadata provider (both tabs).
+// What the open store tab is missing: no game service (Not installed) or no metadata provider (every tab).
 function storeWarnings() {
-  const missing = [S.main === 'owned' && !Ext.hasServices() && 'noServices', !Ext.hasProvider(S.main === 'owned' ? 'items' : 'trending') && 'noMeta'].filter(Boolean);
+  const missing = [S.main === 'owned' && !Ext.hasServices() && 'noServices', !Ext.hasProvider(S.main === 'explore' ? 'trending' : 'items') && 'noMeta'].filter(Boolean);
   return missing.map(k => `<div class="note warn store-warn" role="alert">${svg('warn')}<span>${esc(`${t(k)} ${t('fixHint')}`)}</span>
     <button class="btn sm" data-act="plugins" data-ext-tab="plugins">${svg('plugins')}${esc(t('openPlugins'))}</button>
     <button class="btn sm" data-act="page" data-page="setup">${esc(pt('runSetup'))}</button></div>`).join('');
@@ -914,22 +930,25 @@ function renderStore() {
   if (S.main === 'db') return Db.render();
   if (S.main === 'offers') return Offers.render();
   if (S.main.includes(':')) return Pages.render();
-  const explore = S.main === 'explore', st = S.store;
+  const explore = S.main === 'explore', wish = S.main === 'wishlist', st = S.store;
   const typing = document.activeElement?.id === 'sq';
-  if (!explore) ownedTabs();
+  if (S.main === 'owned') ownedTabs();
   const src = storeSource();
   const services = PLATS.filter(p => (src.items || []).some(g => g.service === p));
   const hiddenN = (src.items || []).filter(storeHidden).length;
   if (st.svc === 'hidden' ? !hiddenN : st.svc !== 'all' && !services.includes(st.svc)) st.svc = 'all';
-  $('#store').innerHTML = `${storeWarnings()}${bannerHtml()}
+  const find = explore ? 'searchStore' : wish ? 'searchWish' : 'searchOwned';
+  const failed = wish && st.wishlist?.error;
+  $('#store').innerHTML = `${storeWarnings()}${failed ? `<div class="note warn store-warn" role="alert">${svg('warn')}<span>${esc(`${t('storeError')}: ${failed}`)}</span></div>` : ''}${bannerHtml()}
     <div class="store-tools">
-      <label class="search">${svg('search')}<input id="sq" type="search" autocomplete="off" spellcheck="false" value="${esc(st.q)}" placeholder="${esc(t(explore ? 'searchStore' : 'searchOwned'))}" aria-label="${esc(t(explore ? 'searchStore' : 'searchOwned'))}"></label>
+      <label class="search">${svg('search')}<input id="sq" type="search" autocomplete="off" spellcheck="false" value="${esc(st.q)}" placeholder="${esc(t(find))}" aria-label="${esc(t(find))}"></label>
       <div class="chips" role="group">${chipBtn('store-svc', 'all', st.svc, t('svcAll'))}${services.map(s => chipBtn('store-svc', s, st.svc, platLabel(s), platIcon(s))).join('')}${hiddenN ? chipBtn('store-svc', 'hidden', st.svc, `${t('hiddenSec')} · ${hiddenN}`, svg('hide')) : ''}</div>
       <button class="chip-btn ${S.settings.showAdult ? 'on' : ''}" data-act="store-adult" aria-pressed="${!!S.settings.showAdult}" title="${esc(t('adultNote'))}">${esc(t('showAdult'))}</button>
       ${explore ? `<div class="chips" role="group">${chipBtn('store-sort', 'trending', st.sort, t('sortTrending'), svg('trend'))}${chipBtn('store-sort', 'popular', st.sort, t('sortPopular'))}</div>` : ''}
+      ${wish ? `<button class="btn sm" data-act="wish-refresh" ${st.wishlist === 'loading' ? 'disabled' : ''}>${svg('refresh')}${esc(st.wishlist === 'loading' ? t('loading') : xt('statsRefresh'))}</button>` : ''}
     </div>
     <div id="store-grid"></div>
-    ${explore && Ext.hasProvider('trending') ? `<p class="note">${esc(t('storeSource', Ext.providerNames('trending').join(', '), regionName(S.settings.region || 'us')))}</p>` : ''}`;
+    ${explore && Ext.hasProvider('trending') ? `<p class="note">${esc(t('storeSource', Ext.providerNames('trending').join(', '), regionName(S.settings.region || 'us')))}</p>` : ''}${wish ? `<p class="note">${esc(t('wishNote'))}</p>` : ''}`;
   renderStoreGrid();
   if (typing) { const q = $('#sq'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
 }
@@ -949,7 +968,7 @@ function renderStoreGrid() {
   grid.innerHTML = items.map(storeCard).join('');
 }
 
-// Explore searches the stores as you type; Not installed only filters what is loaded.
+// Explore searches the stores as you type; Not installed and Wishlist only filter what is loaded.
 function searchStoreSoon() {
   clearTimeout(storeSearchTimer);
   const q = S.store.q.trim();
@@ -1141,6 +1160,7 @@ function refreshStore() {
   if (S.main === 'offers') return Offers.render();
   if (S.main.includes(':')) return Pages.render();
   loadStore('owned');
+  if (S.main === 'wishlist') loadStore('wishlist');
   if (S.main === 'explore') { loadStore('trending'); loadStore(S.store.sort); }
   renderStore();
 }
@@ -1149,15 +1169,18 @@ function storeInfoHtml(g) {
   if (!g) return '';
   const m = g.meta || {}, live = g.steamAppId && S.live['store:' + g.steamAppId];
   const loading = `<small>${esc(t('loading'))}</small>`;
+  // A game that only a service's own wishlist has is removed there.
+  const wish = wished(g) || (!g.owned && !g.dlc && !listed(g)) ? `<button class="btn sm" data-act="store-wish" data-key="${esc(g.key)}">${svg('heart')}${esc(t(wished(g) ? 'wishRemove' : 'wishAdd'))}</button>` : '';
+  const add = g.dlc || inLibrary(g) ? '' : `${g.heroic && !g.installed ? `<button class="btn sm primary" data-act="store-install" data-key="${esc(g.key)}">${svg('external')}${esc(t('heroicInstall'))}</button>` : ''}<button class="btn sm" data-act="store-add" data-key="${esc(g.key)}">${svg('new')}${esc(t('addLib'))}</button>`;
   const rows = [['developer', m.developer], ['publisher', m.publisher], ['release', m.release], ['genres', m.genres], ['reviews', m.reviews]].filter(r => r[1]);
   return `<div class="hero">${storeArt(g, `<img src="${esc(g.hero || g.image)}" data-fallback="${esc(g.image)}" alt="">`)}<span class="chip">${platIcon(g.service)}${esc(platLabel(g.service))}</span></div>
     <div class="card">
       <div class="card-head"><h2>${esc(g.name)}</h2>
         <button class="icon-btn" data-act="store-hide" data-key="${esc(g.key)}" aria-pressed="${storeHidden(g)}" title="${esc(t(storeHidden(g) ? 'unhide' : 'hide'))}" aria-label="${esc(t(storeHidden(g) ? 'unhide' : 'hide'))}">${svg('hide')}</button>${closeDetails()}</div>
-      ${g.dlc || inLibrary(g) ? '' : `<div class="colls">${g.heroic && !g.installed ? `<button class="btn sm primary" data-act="store-install" data-key="${esc(g.key)}">${svg('external')}${esc(t('heroicInstall'))}</button>` : ''}<button class="btn sm" data-act="store-add" data-key="${esc(g.key)}">${svg('new')}${esc(t('addLib'))}</button></div>`}
+      ${add || wish ? `<div class="colls">${add}${wish}</div>` : ''}
       <div class="tiles">
         ${tile(t('price'), g.price ? `<span class="price">${priceHtml(g)}</span>` : '—')}
-        ${tile(t('status'), esc(t(g.installed ? 'installed' : g.owned ? 'owned' : 'notOwned')))}
+        ${tile(t('status'), esc(t(g.installed ? 'installed' : g.owned ? 'owned' : wished(g) || listed(g) ? 'onWish' : 'notOwned')))}
         ${g.steamAppId ? tile(t('playersNow'), live && !live.pending ? esc(num(live.players)) : loading) : ''}
         ${g.steamAppId ? tile(t('lowest'), live && !live.pending ? (live.lowest ? `${esc(money(live.lowest.cents, live.lowest.currency))} <small>${esc(day(live.lowest.t))}</small>` : '—') : loading) : ''}
       </div>
@@ -1577,6 +1600,17 @@ document.addEventListener('click', async e => {
       const g = findStoreItem(b.dataset.key);
       return g && startEdit(null, LW.draftFromStore(g, withOwnership([g])[0].owned));
     }
+    case 'store-wish': {
+      const g = findStoreItem(b.dataset.key), loaded = S.store.wishlist;
+      if (!g) return;
+      if (Array.isArray(loaded) && !loaded.some(w => w.key === g.key)) loaded.push(g); // keeps its price until the next load
+      S.settings.wishlist = LW.toggleWish(myWishes(), g);
+      save();
+      if (!findStoreItem(g.key)) S.mode = 'view'; // only the wishlist had it
+      renderStore(); renderPanel();
+      return $('#panel [data-act=store-wish]')?.focus(); // redrawn
+    }
+    case 'wish-refresh': S.store.wishlist = null; return refreshStore();
     case 'owned-tab': S.store.dlc = !!b.dataset.v; renderStore(); return $('#store').scrollTop = 0;
     case 'store-svc': S.store.svc = b.dataset.v; return renderStore();
     case 'store-install': {

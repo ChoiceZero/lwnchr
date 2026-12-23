@@ -549,6 +549,18 @@ async function withSteamArt(items) {
 Ext.trending = async (kind, onPart) => withSteamArt(await storeList('trending', { kind: kind === 'popular' ? 'popular' : 'trending' }, onPart));
 Ext.search = async (query, onPart) => withSteamArt(await storeList('search', { query: str(query, 200) }, onPart));
 
+// The games on the user's wishlists, marked as listed, and the Steam games they added here (mine: app ids), for today's price.
+// A service may list a Steam game by app id only; an "items" provider fills in the rest.
+Ext.wishlist = async mine => {
+  const ps = providers('wishlist'), bare = x => !str(x?.name) && LW.appId(x?.steamAppId);
+  const rs = await Promise.allSettled(ps.map(async p => validList(p, 'wishlist', await runPlugin(p, 'wishlist'), x => bare(x) ? { steamAppId: bare(x) } : storeItem(x, p), 2000)));
+  if (ps.length && rs.every(r => r.status === 'rejected')) throw rs[0].reason;
+  const all = rs.flatMap(r => r.value || []), ids = new Set(all.filter(g => !g.key).map(g => g.steamAppId)), want = [...new Set([...mine, ...ids])];
+  const steam = want.length && Ext.hasProvider('items') ? await storeList('items', { steamAppIds: want, dlc: true }) : [];
+  const seen = new Set();
+  return withSteamArt([...steam.map(g => ({ ...g, listed: ids.has(g.steamAppId) })), ...all.filter(g => g.key).map(g => ({ ...g, listed: true }))].filter(g => !seen.has(g.key) && seen.add(g.key)));
+};
+
 // Artwork and details for a shortcut, from providers in priority order. Each one only fills what the earlier ones left empty,
 // so an artwork provider and a store can share a game; it stops once there is both an image and a description.
 Ext.details = async (name, path) => {
@@ -1109,7 +1121,7 @@ async function saveFile(kind, data) {
 // Results from plugins are cached per session; a plugin change means scanning again.
 function invalidateScans() {
   S.gen++; S.scan = null; S.emus = null; S.apps.list = null;
-  Object.assign(S.store, { owned: null, trending: null, popular: null, search: null });
+  Object.assign(S.store, { owned: null, trending: null, popular: null, wishlist: null, search: null });
   Stats.reset(); Db.reset();
   if (S.main !== 'library') refreshStore();
   if (S.main !== 'apps') { if (Ext.hasApps()) loadApps(); else renderSide(); }

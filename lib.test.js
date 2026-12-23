@@ -748,6 +748,29 @@ test('DLC comes only when lwnchr asks for it, marked as such', async () => {
   }
 });
 
+test('the Steam wishlist is read for the account on this computer, or the one entered, in ranked order', async () => {
+  const asked = [], vdf = '"users" { "76561190000000001" { "MostRecent" "0" } "76561190000000002" { "MostRecent" "1" } }';
+  const items = [{ appid: 1, priority: 0, date_added: 5 }, { appid: 2, priority: 2, date_added: 1 }, { appid: 3, priority: 1, date_added: 1 }, { appid: 4, priority: 0, date_added: 9 }];
+  const get = (steamId, file = vdf, response = { items }) => plugin('steam-wishlist').wishlist({ platform: 'linux', home: '/h', config: { steamId }, join: (...p) => p.join('/'),
+    fs: { read: async p => p === '/h/.steam/steam/config/loginusers.vdf' ? file : null }, fetchJSON: async u => { asked.push(u.split('steamid=')[1]); return { response }; } });
+  assert.deepEqual((await get('')).map(g => g.steamAppId), ['3', '2', '4', '1']);
+  assert.deepEqual(await get('https://steamcommunity.com/profiles/76561190000000003/', vdf, {}), []); // private or empty
+  assert.deepEqual(asked, ['76561190000000002', '76561190000000003']);
+  assert.deepEqual(await get('', null), []); // no Steam here: nothing is asked
+  await assert.rejects(get('my-name'), /not a SteamID64/);
+  assert.equal(asked.length, 2);
+});
+
+test('a wishlist joins the games added here with the ones a service lists', () => {
+  const g = (id, x) => ({ ...L.cleanStoreItem({ id, name: `Game ${id}`, url: `https://store/${id}`, price: { cents: 500, currency: 'EUR' }, ...x }, 'steam') });
+  const epic = g('e', { service: 'epic', url: 'https://www.cheapshark.com/redirect?dealID=a' });
+  const mine = L.toggleWish(L.toggleWish([], g(1)), epic);
+  assert.deepEqual(mine.map(x => [x.key, 'price' in x, x.url]), [['epic:e', false, 'https://store.epicgames.com/browse?q=Game%20e'], ['steam:1', false, 'https://store/1']]);
+  const loaded = [{ ...g(1), listed: true }, { ...g(2), listed: true }, g(3)];
+  assert.deepEqual(L.wishItems(mine, loaded).map(x => [x.key, x.price?.cents]), [['epic:e', undefined], ['steam:1', 500], ['steam:2', 500]]);
+  assert.deepEqual(L.toggleWish(mine, epic).map(x => x.key), ['steam:1']);
+});
+
 test('Wikipedia only describes a game with an article of its own name', async () => {
   const titles = ['Control downloadable content', 'Hades', 'Hades (video game)', 'Pokémon Red'];
   const fetchJSON = async u => u.includes('list=search') ? { query: { search: titles.map(title => ({ title })) } } : { extract: decodeURIComponent(u.split('/').pop()) };

@@ -2,6 +2,12 @@
 
 All notable changes to lwnchr. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.1.1
+
+### Added
+- **Wishlist** tab in the sidebar. It shows the games on your Steam wishlist, from the new **Steam wishlist** plugin, and the ones you add yourself with **Add to wishlist** in the details of a game in **Explore**. Steam lists a wishlist only when the game details of your profile are public.
+- Metadata plugins can list a service's wishlist with the new `wishlist` hook.
+
 ## 1.1.0
 
 ### Added
