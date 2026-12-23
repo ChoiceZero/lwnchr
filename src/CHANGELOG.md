@@ -83,7 +83,7 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 
 ### Fixed
 - **Not installed** no longer loads covers from GOG's servers for GOG games in Heroic. It shows the game's Steam cover, or its name.
-- Wikipedia pictures are only the freely licensed ones.
+- Wikipedia pictures are only the freely licensed ones, and a game without an article of its own no longer gets the description of another.
 - Price history grows by itself: lwnchr records the price of every Steam game once a day while it is open. It used to record a price only when you opened that game's Price tab. The tab also links to SteamDB for older prices.
 - Icons sat a pixel to the right of the center of their buttons.
 - The AppImage draws with the graphics card on computers with the NVIDIA driver. It drew on the processor, which made big screen's animations stutter, most of all with the Aurora theme.

@@ -730,6 +730,13 @@ test('the GOG plugin gives the Steam id Heroic saved, never the cover on GOG ser
   assert.deepEqual(got.map(g => [g.name, g.steamAppId, g.image]), [['One', '400', undefined], ['Two', undefined, undefined]]);
 });
 
+test('Wikipedia only describes a game with an article of its own name', async () => {
+  const titles = ['Control downloadable content', 'Hades', 'Hades (video game)', 'Pokémon Red'];
+  const fetchJSON = async u => u.includes('list=search') ? { query: { search: titles.map(title => ({ title })) } } : { extract: decodeURIComponent(u.split('/').pop()) };
+  const about = async name => (await plugin('wikipedia').details({ game: { name }, fetchJSON }))?.description;
+  assert.deepEqual([await about('Alan Wake 2 Deluxe Upgrade'), await about('HADES™'), await about('Pokemon Red')], [undefined, 'Hades_(video_game)', 'Pokémon_Red']);
+});
+
 test('CheapShark lists Epic games with its own links and US dollar prices', async () => {
   const asked = [], deal = { gameID: '7', title: 'Portal', steamAppID: '400', thumb: 'https://x/s.jpg', dealID: 'a%3D', salePrice: '5.00', normalPrice: '10.00' };
   const ctx = { query: 'a&b', fetchJSON: async u => { asked.push(u); return [deal, { ...deal, gameID: '8', steamAppID: null }]; } };
