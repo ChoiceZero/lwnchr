@@ -711,7 +711,7 @@ function cleanMeta(m) {
 }
 const cleanPrice = p => p && Number.isFinite(p.cents) && p.cents >= 0
   ? { cents: Math.round(p.cents), base: num0(p.base), discount: num0(p.discount), currency: /^[A-Z]{3}$/.test(p.currency) ? p.currency : 'USD' } : null;
-// A store item: { key, service, name, image, hero, url, steamAppId?, description, meta, price, players?, badge? }, or null without a name.
+// A store item: { key, service, name, image, hero, url, steamAppId?, description, meta, price, players?, badge?, adult?, dlc? }, or null without a name.
 function cleanStoreItem(x, fallbackService) {
   const name = text(x?.name, 200);
   if (!name) return null;
@@ -719,15 +719,22 @@ function cleanStoreItem(x, fallbackService) {
   return {
     key: `${service}:${text(String(x.id ?? ''), 200) || steamAppId || norm(name)}`, service, name, image, hero: https(x.hero) || image, steamAppId,
     url: https(x.url) || storeUrl({ name, platform: service }) || '', description: text(x.description, 4000), meta: cleanMeta(x.meta),
-    price: cleanPrice(x.price), players: num0(x.players), badge: x.badge === 'freeNow' ? 'freeNow' : undefined, adult: x.adult === true || undefined,
+    price: cleanPrice(x.price), players: num0(x.players), badge: x.badge === 'freeNow' ? 'freeNow' : undefined, adult: x.adult === true || undefined, dlc: x.dlc === true || undefined,
   };
 }
 
-// The shortcut editor's starting values for a store item. A Steam game the user owns starts through Steam; any other may be
-// owned somewhere else, so its store and path are left for the user to fill in.
+// The link that starts an Epic, GOG or Amazon game in Heroic, from its store item key ("gog:<app name>"). Heroic offers to
+// install a game that isn't installed. Null for other stores and for ids that don't belong in a link.
+function heroicUri(key) {
+  const [, service, app] = /^(epic|gog|amazon):([\w.-]+)$/.exec(String(key ?? '')) || [];
+  return service ? `heroic://launch/${{ epic: 'legendary', gog: 'gog', amazon: 'nile' }[service]}/${app}` : null;
+}
+
+// The shortcut editor's starting values for a store item. A game the user owns starts through Steam, or through Heroic when
+// that is where it was found (g.heroic); any other may be owned somewhere else, so its store and path are left for the user to fill in.
 function draftFromStore(g, owned) {
   return { name: g.name, image: g.image, hero: g.hero, description: g.description, meta: g.meta, steamAppId: g.steamAppId,
-    platform: owned ? g.service : '', path: owned && g.service === 'steam' && g.steamAppId ? `steam://rungameid/${g.steamAppId}` : '' };
+    platform: owned ? g.service : '', path: g.heroic || (owned && g.service === 'steam' && g.steamAppId ? `steam://rungameid/${g.steamAppId}` : '') };
 }
 
 // An emulator from a plugin: { id, name, path, args, needsSetup }. path is empty when it isn't installed; needsSetup: the
@@ -1146,5 +1153,5 @@ function typeahead(labels, at, text) {
   return -1;
 }
 
-const LW = { cleanTabs, navTabs, cleanPages, PAGE_IDS, cleanOffers, offerState, fmtSpan, tagChoices, placeMenu, typeahead, isFavorite, toggleFavorite, syncFavorites, nearest, padPress, wallpaper, WALLPAPER, applyEdits, updateKeepsKeys, revertEdits, anySignal, pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, draftFromStore, cleanEmulator, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, parseInstallLink, isNewer, pickUpdate, cleanStats, cleanDb, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, parseDesktopEntry, desktopExec, appCategory, macCategory, APP_CATS, iniValue, parseIconTheme, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, fmtDuration, appendPrice, dailyTotals };
+const LW = { cleanTabs, navTabs, cleanPages, PAGE_IDS, cleanOffers, offerState, fmtSpan, tagChoices, placeMenu, typeahead, isFavorite, toggleFavorite, syncFavorites, nearest, padPress, wallpaper, WALLPAPER, applyEdits, updateKeepsKeys, revertEdits, anySignal, pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, heroicUri, draftFromStore, cleanEmulator, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, parseInstallLink, isNewer, pickUpdate, cleanStats, cleanDb, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, parseDesktopEntry, desktopExec, appCategory, macCategory, APP_CATS, iniValue, parseIconTheme, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, fmtDuration, appendPrice, dailyTotals };
 if (typeof module === 'object') module.exports = LW;

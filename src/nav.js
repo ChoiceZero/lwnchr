@@ -1,5 +1,5 @@
 'use strict';
-/* global S, LW, Ext, Db, Offers, Stats, ICON, PLATS, LIB_TABS, TYPE_ICON, dbPlugin, offerPlugin, $, t, xt, esc, svg, platIcon, platLabel, openMain, appsSide, sideNotes, ask, forget, layout */
+/* global S, LW, Ext, Db, Offers, Stats, ICON, PLATS, LIB_TABS, TYPE_ICON, dbPlugin, offerPlugin, $, t, xt, esc, svg, platIcon, platLabel, openMain, renderList, appsSide, sideNotes, ask, forget, layout */
 // The way around lwnchr: the sidebar, or a bar of tabs in its place, and the pages that plugins of type "pages" add.
 // The theme says which of the two shows, which tabs there are and in what order (LW.navTabs); the user's choice in
 // Settings → Themes wins (settings.nav). The bar shows less: platforms are a filter above the list, and app categories one in Apps.
@@ -8,13 +8,20 @@ const barNav = () => document.documentElement.dataset.sidebar === 'hidden';
 const pluginById = id => Ext.plugins.find(p => p.id === id);
 const PAGE_LOOK = { library: ['tabLibrary', 'gamepad'], apps: ['tabApps', 'grid'], owned: ['tabOwned', 'store'], explore: ['tabExplore', 'trend'], offers: ['x:tabOffers', 'gift'], db: ['x:tabDb', 'database'], stats: ['x:tabStats', 'stats'] };
 
+// Platforms the user owns games on that aren't installed. They show with the others even when the library has none of their games.
+let ownedPlats = [];
+async function loadOwnedPlats() {
+  const gen = S.gen, found = await Ext.ownedPlats();
+  if (gen === S.gen) { ownedPlats = found; if (S.main === 'library') renderList(); else renderSide(); }
+}
+
 // How many games of each platform the library shows.
 function platCounts() {
-  const n = {};
+  const n = Object.fromEntries(ownedPlats.map(p => [p, 0]));
   for (const g of S.games) if (!g.hidden) { const p = LW.platformOf(g) || 'local'; n[p] = (n[p] || 0) + 1; }
   return n;
 }
-const platsIn = counts => [...PLATS, ...Object.keys(counts).filter(p => !PLATS.includes(p))].filter(p => counts[p]);
+const platsIn = counts => [...PLATS, ...Object.keys(counts).filter(p => !PLATS.includes(p))].filter(p => p in counts);
 
 // The tabs on now. A page shared by plugins (Offers, Database) goes when each of them has a tab of its own.
 function shownTabs(platforms) {
@@ -47,7 +54,7 @@ function openTab(x) {
 let navShown = []; // the tabs as last drawn; data-i counts in it
 function renderSide() {
   const counts = platCounts(), plats = platsIn(counts), bar = barNav();
-  if (S.filter !== 'all' && !counts[S.filter]) S.filter = 'all';
+  if (S.filter !== 'all' && !(S.filter in counts)) S.filter = 'all';
   const tabs = navShown = shownTabs(plats), at = document.activeElement?.closest?.('#tabs [data-i]')?.dataset.i;
   const plugins = `data-act="plugins" data-ext-tab="gallery" title="${esc(t('officialPlugins'))}"`, scan = `data-act="libraries" title="${esc(t('scanLibs'))}"`;
   $('#nav').hidden = !bar;
@@ -80,7 +87,7 @@ function renderTabs() {
   const store = S.main !== 'library';
   document.documentElement.dataset.main = S.main.split(':')[0]; // for the CSS of themes
   $('#lib-panel').hidden = $('#lib-tabs').hidden = store;
-  if (!['db', 'offers'].includes(S.main) && !S.main.includes(':')) $('#db-tabs').hidden = true; // Db, Offers and Pages show them
+  if (!['db', 'offers', 'owned'].includes(S.main) && !S.main.includes(':')) $('#db-tabs').hidden = true; // Db, Offers, Not installed and Pages show them
   $('#store').hidden = !store;
   $('#store').ariaLabel = tabLook(navShown.find(x => tabOn(x, navShown)) || { open: S.main }).label;
 }

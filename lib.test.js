@@ -314,6 +314,13 @@ test('draftFromStore opens an owned Steam game through Steam, and leaves the sto
   assert.deepEqual([other.name, other.image, other.path, L.platformOf(other)], ['Portal', 'https://x/a.jpg', '', '']);
 });
 
+test('heroicUri links the games of the stores Heroic runs, and a draft starts there', () => {
+  assert.deepEqual(['gog:1207658924', 'epic:Quail', 'amazon:a.b-c'].map(L.heroicUri), ['heroic://launch/gog/1207658924', 'heroic://launch/legendary/Quail', 'heroic://launch/nile/a.b-c']);
+  assert.deepEqual(['steam:400', 'gog:1?gui=false', 'gog:a/b', 'gog:', undefined].map(L.heroicUri), [null, null, null, null, null]);
+  const g = { ...L.cleanStoreItem({ id: '1207658924', name: 'Game' }, 'gog'), heroic: L.heroicUri('gog:1207658924') };
+  assert.deepEqual([L.draftFromStore(g, true).path, L.draftFromStore(g, true).platform], [g.heroic, 'gog']);
+});
+
 test('cleanStoreItem keeps known fields and drops unsafe values', () => {
   const g = L.cleanStoreItem({
     id: 42, name: 'Game', image: 'javascript:alert(1)', hero: 'https://x.test/h.jpg', url: 'http://x.test', steamAppId: '42x',
@@ -728,6 +735,17 @@ test('the GOG plugin gives the Steam id Heroic saved, never the cover on GOG ser
   };
   const got = await plugin('gog').owned({ platform: 'linux', home: '/h', config: {}, join: (...p) => p.join('/'), lines: () => [], fs: { readJSON: async p => files[p] ?? null } });
   assert.deepEqual(got.map(g => [g.name, g.steamAppId, g.image]), [['One', '400', undefined], ['Two', undefined, undefined]]);
+});
+
+test('DLC comes only when lwnchr asks for it, marked as such', async () => {
+  const lib = { games: [{ app_name: '1', title: 'One' }, { app_name: '2', title: 'One: More', install: { is_dlc: true } }, { app_name: 'gog-redist', title: 'Redist', install: { is_dlc: true } }] };
+  const gog = dlc => plugin('gog').owned({ dlc, platform: 'linux', home: '/h', config: {}, join: (...p) => p.join('/'), lines: () => [], fs: { readJSON: async p => p.includes('/.config/') && p.endsWith('gog_library.json') ? lib : null } });
+  const store_items = [{ appid: 1, name: 'One', type: 0, success: 1 }, { appid: 2, name: 'One: More', type: 4, success: 1 }, { appid: 3, name: 'Demo', type: 1, success: 1 }];
+  const steam = dlc => plugin('steam-store').items({ dlc, steamAppIds: ['1', '2', '3'], fetchJSON: async () => ({ response: { store_items } }) });
+  for (const get of [gog, steam]) {
+    assert.deepEqual((await get(undefined)).map(g => g.name), ['One']);
+    assert.deepEqual((await get(true)).map(g => [g.name, !!L.cleanStoreItem(g, 'steam').dlc]), [['One', false], ['One: More', true]]);
+  }
 });
 
 test('Wikipedia only describes a game with an article of its own name', async () => {

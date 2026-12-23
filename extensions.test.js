@@ -16,7 +16,7 @@ function app({ failWrite = () => false, old = OLD, next = NEW, state = { gallery
   const c = {
     console, setTimeout, clearTimeout, URL, URLSearchParams, Blob, structuredClone, AbortController,
     S: { settings: { lang: 'en', plugins: { demo: JSON.parse(JSON.stringify(state)) } }, info: { platform: 'linux', version: '1.0.0', data_dir: '/data/lwnchr', appdata: '/cfg' }, games: [], gen: 0, store: {}, apps: {}, main: 'library' },
-    t: k => k, esc: s => String(s), svg: () => '', flash: () => {}, renderPanel: () => {}, render: () => {}, refreshStore: () => {}, loadApps: () => {}, renderSide: () => {}, platIcon: () => '', Db: { reset() {} }, Stats: { reset() {}, library: () => ({ games: [], owned: null }) },
+    t: k => k, esc: s => String(s), svg: () => '', flash: () => {}, renderPanel: () => {}, render: () => {}, refreshStore: () => {}, loadApps: () => {}, loadOwnedPlats: () => {}, updateChannel: () => 'stable', renderSide: () => {}, platIcon: () => '', Db: { reset() {} }, Stats: { reset() {}, library: () => ({ games: [], owned: null }) },
     persist: async () => { disk.push(JSON.parse(JSON.stringify(c.S.settings))); },
     save: async () => { disk.push(JSON.parse(JSON.stringify(c.S.settings))); },
     location: { reload() {} },
@@ -84,6 +84,16 @@ test('a read held across an update with a clean rollback never starts, even when
   assert.equal(a.frames.at(-1).contentWindow.posted.some(m => m.t === 'run' && m.code === 'OLD CODE'), true);
   a.run('for (const r of runs) r.stop()');
   await later.catch(() => {});
+});
+
+test('Ext.updates lists the plugins with a newer version that runs here', () => {
+  const a = app({ state: { gallery: G, enabled: true } });
+  const ids = () => a.run('Ext.updates().map(p => p.id).join()');
+  assert.equal(ids(), 'demo');
+  a.run(`Ext.galleries[${JSON.stringify(G)}].plugins[0].minAppVersion = '9.0.0'`);
+  assert.equal(ids(), '');
+  a.run(`Object.assign(Ext.galleries[${JSON.stringify(G)}].plugins[0], { minAppVersion: '1.0.0', version: '1.0.0' })`);
+  assert.equal(ids(), '');
 });
 
 test("plugins with file access can't read the Electron builds' folder either", async () => {

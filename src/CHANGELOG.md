@@ -2,10 +2,14 @@
 
 All notable changes to lwnchr. Versions follow [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 1.1.0
 
 ### Added
+- **DLC** tab in **Not installed**, with the DLC you own on Steam and the ones Heroic lists.
+- A banner like the one for a new lwnchr says when your plugins have updates. **Update** is the first button on those plugins' cards, which come first in Settings → Plugins. The check follows Settings → General → Updates.
 - **Add to library** in the details of a game in **Explore** or **Not installed**: it opens a new shortcut with the name, artwork and description filled in. The shortcut editor has a **Store** field, for a game you own on GOG or anywhere else.
+- A store you own games in shows in the sidebar even when none of them is installed, such as GOG through Heroic. It opens that store's part of your library, like the others.
+- **Install with Heroic** in the details of an Epic, GOG or Amazon game in **Not installed**. **Add to library** also fills in the link that starts the game in Heroic.
 - **Legal** section in About, with the full GNU GPL and the license of every open-source library in lwnchr.
 - **Bar of tabs instead of the sidebar**, in Settings → Themes: one bar with Library, Apps, Not installed, Explore, Database and what your plugins add, for a simpler window. Platforms and app categories become filters on their pages.
 - Themes can change the whole window: place every part of it (`layout.areas`), put the toolbar on any edge, choose, order and add tabs (`layout.tabs`), redraw icons (`icons`) and set any CSS variable (`vars`). The look lwnchr comes with is only its official theme. The new **Console** theme shows it: tall covers, a bar of tabs, details on the left and the toolbar down the left edge.

@@ -32,7 +32,7 @@ const STR = {
     tagsPh: 'Comma-separated, e.g. Favorites, Co-op',
     tabApps: 'Apps', searchApps: 'Search apps', groupCategory: 'By category', groupAppTag: 'By tag', appTags: 'Tags', noAppTag: 'No tag', tagFind: 'Find or add a tag', tagNew: 'New tag “{0}”', tagRecent: 'Recently used',
     updates: 'Updates', updStable: 'Stable releases', updNightly: 'Nightly builds', updOff: 'Don\'t check', updAvailable: 'Update available', updVersion: 'lwnchr {0}', updGet: 'lwnchr {0} is available. Open its download page.',
-    updNote: 'Nightly builds come out of the newest code each night and can break. lwnchr asks GitHub when it starts and once a day, and never installs anything by itself.', updNone: 'You have the newest version.', updFail: 'Couldn\'t ask GitHub for updates.',
+    updNote: 'Nightly builds come out of the newest code each night and can break. lwnchr asks GitHub when it starts and once a day, looks for plugin updates in your galleries, and never installs anything by itself.', updNone: 'You have the newest version.', updFail: 'Couldn\'t ask GitHub for updates.',
     allApps: 'All apps', noAppsPlugin: 'No apps plugin is on, so lwnchr can\'t list the apps on this computer.', appTagsH: 'App tags',
     appsLoading: 'Looking for installed apps…', appsNone: 'No apps match.', appsError: 'Could not list the installed apps: {0}',
     catAudioVideo: 'Audio and video', catDevelopment: 'Development', catEducation: 'Education', catGame: 'Games', catGraphics: 'Graphics',
@@ -41,6 +41,7 @@ const STR = {
     searchStore: 'Search stores', searchOwned: 'Search your games', svcAll: 'All', sortTrending: 'Trending', sortPopular: 'Most played',
     owned: 'Owned', installed: 'Installed', notOwned: 'Not owned', freeNow: 'Free now', peak: 'peak', status: 'Status',
     storeError: 'Store data unavailable', storeNone: 'No games match.', storeSearching: 'Searching the stores…',
+    ownedGames: 'Games', ownedDlc: 'DLC', dlcEmpty: 'No DLC found. lwnchr shows the DLC that Steam and Heroic list on this computer.',
     ownedEmpty: 'No uninstalled games found. lwnchr reads the Steam library on this computer and Heroic\'s Epic and GOG libraries.',
     storeSource: 'Charts and search come from your metadata providers: {0}. Prices for {1}, except CheapShark\'s, in US dollars; change the region in Settings.',
     noMeta: 'No metadata provider is on, so lwnchr can\'t fetch artwork, store charts or prices.',
@@ -58,7 +59,7 @@ const STR = {
     ppNoEsync: 'Turn off esync', ppNoFsync: 'Turn off fsync', ppLaa: 'Large address aware', ppLog: 'Proton log in your home folder',
     favorites: 'Favorites', favAdd: 'Add to favorites', favDel: 'Remove from favorites', favFrom: 'Favorite on {0}', favNone: 'No favorites here yet. Star a game here or in its own launcher.',
     hideDetails: 'Close the details panel (D)', showDetails: 'Open the details panel (D)', bigScreen: 'Big screen', bigExit: 'Exit big screen', bigHome: 'Home', bigRecent: 'Recently played', bigPlay: 'Play', bigBack: 'Back', bigSelect: 'Select', bigTabs: 'Switch tab', bigEmpty: 'Your library is empty. Leave big screen to add games.',
-    noMatch: 'No games match “{0}”.', openStore: 'Open in {0} store', saveFail: 'Could not save the library: {0}', minimize: 'Minimize', fullscreen: 'Fullscreen', exitFullscreen: 'Exit fullscreen',
+    noMatch: 'No games match “{0}”.', openStore: 'Open in {0} store', platNone: 'No {0} games in your library yet. The ones you own are in {1}.', heroicInstall: 'Install with Heroic', saveFail: 'Could not save the library: {0}', minimize: 'Minimize', fullscreen: 'Fullscreen', exitFullscreen: 'Exit fullscreen',
     achievements: 'Achievements', trophies: 'Trophies', achSync: 'Sync', achSyncing: 'Syncing…', achSynced: 'Synced from {0} · {1}', achNotSynced: 'Not synced',
     achNone: 'No achievements yet. Sync them from a platform, or add your own.',
     achNoSource: 'No plugin found achievements for this game. Turn on an achievements plugin in Plugins, themes and languages, or add them by hand.',
@@ -104,7 +105,7 @@ const STR = {
     tagsPh: 'Separadas por comas, p. ej. Favoritos, Cooperativo',
     tabApps: 'Aplicaciones', searchApps: 'Buscar aplicaciones', groupCategory: 'Por categoría', groupAppTag: 'Por etiqueta', appTags: 'Etiquetas', noAppTag: 'Sin etiqueta', tagFind: 'Buscar o añadir etiqueta', tagNew: 'Nueva etiqueta «{0}»', tagRecent: 'Usadas hace poco',
     updates: 'Actualizaciones', updStable: 'Versiones estables', updNightly: 'Versiones nocturnas', updOff: 'No comprobar', updAvailable: 'Actualización disponible', updVersion: 'lwnchr {0}', updGet: 'lwnchr {0} está disponible. Abre su página de descarga.',
-    updNote: 'Las versiones nocturnas salen cada noche del código más nuevo y pueden fallar. lwnchr pregunta a GitHub al iniciarse y una vez al día, y nunca instala nada por su cuenta.', updNone: 'Tienes la versión más nueva.', updFail: 'No se pudo preguntar a GitHub por actualizaciones.',
+    updNote: 'Las versiones nocturnas salen cada noche del código más nuevo y pueden fallar. lwnchr pregunta a GitHub al iniciarse y una vez al día, busca actualizaciones de plugins en tus galerías y nunca instala nada por su cuenta.', updNone: 'Tienes la versión más nueva.', updFail: 'No se pudo preguntar a GitHub por actualizaciones.',
     allApps: 'Todas las aplicaciones', noAppsPlugin: 'No hay ningún plugin de aplicaciones activo, así que lwnchr no puede listar las aplicaciones de este ordenador.', appTagsH: 'Etiquetas de aplicaciones',
     appsLoading: 'Buscando aplicaciones instaladas…', appsNone: 'Ninguna aplicación coincide.', appsError: 'No se pudieron listar las aplicaciones instaladas: {0}',
     catAudioVideo: 'Audio y vídeo', catDevelopment: 'Desarrollo', catEducation: 'Educación', catGame: 'Juegos', catGraphics: 'Gráficos',
@@ -113,6 +114,7 @@ const STR = {
     searchStore: 'Buscar en las tiendas', searchOwned: 'Buscar en tus juegos', svcAll: 'Todas', sortTrending: 'Tendencias', sortPopular: 'Más jugados',
     owned: 'Comprado', installed: 'Instalado', notOwned: 'No comprado', freeNow: 'Gratis ahora', peak: 'pico', status: 'Estado',
     storeError: 'Datos de la tienda no disponibles', storeNone: 'Ningún juego coincide.', storeSearching: 'Buscando en las tiendas…',
+    ownedGames: 'Juegos', ownedDlc: 'DLC', dlcEmpty: 'No se encontraron DLC. lwnchr muestra los que Steam y Heroic tienen en sus listas en este equipo.',
     ownedEmpty: 'No hay juegos sin instalar. lwnchr lee la biblioteca de Steam de este equipo y las bibliotecas de Epic y GOG de Heroic.',
     storeSource: 'Las listas y la búsqueda vienen de tus proveedores de metadatos: {0}. Precios para {1}, salvo los de CheapShark, en dólares estadounidenses; cambia la región en Ajustes.',
     noMeta: 'No hay ningún proveedor de metadatos activo, así que lwnchr no puede obtener imágenes, listas de tiendas ni precios.',
@@ -130,7 +132,7 @@ const STR = {
     ppNoEsync: 'Desactivar esync', ppNoFsync: 'Desactivar fsync', ppLaa: 'Large address aware', ppLog: 'Registro de Proton en tu carpeta',
     favorites: 'Favoritos', favAdd: 'Añadir a favoritos', favDel: 'Quitar de favoritos', favFrom: 'Favorito en {0}', favNone: 'Aún no hay favoritos aquí. Marca un juego con la estrella aquí o en su propio lanzador.',
     hideDetails: 'Cerrar el panel de detalles (D)', showDetails: 'Abrir el panel de detalles (D)', bigScreen: 'Pantalla grande', bigExit: 'Salir de pantalla grande', bigHome: 'Inicio', bigRecent: 'Jugados recientemente', bigPlay: 'Jugar', bigBack: 'Volver', bigSelect: 'Elegir', bigTabs: 'Cambiar de pestaña', bigEmpty: 'Tu biblioteca está vacía. Sal de pantalla grande para añadir juegos.',
-    noMatch: 'Ningún juego coincide con «{0}».', openStore: 'Abrir en la tienda de {0}', saveFail: 'No se pudo guardar la biblioteca: {0}', minimize: 'Minimizar', fullscreen: 'Pantalla completa', exitFullscreen: 'Salir de pantalla completa',
+    noMatch: 'Ningún juego coincide con «{0}».', openStore: 'Abrir en la tienda de {0}', platNone: 'Aún no hay juegos de {0} en tu biblioteca. Los que tienes están en {1}.', heroicInstall: 'Instalar con Heroic', saveFail: 'No se pudo guardar la biblioteca: {0}', minimize: 'Minimizar', fullscreen: 'Pantalla completa', exitFullscreen: 'Salir de pantalla completa',
     achievements: 'Logros', trophies: 'Trofeos', achSync: 'Sincronizar', achSyncing: 'Sincronizando…', achSynced: 'Sincronizado desde {0} · {1}', achNotSynced: 'Sin sincronizar',
     achNone: 'Aún no hay logros. Sincronízalos desde una plataforma o añade los tuyos.',
     achNoSource: 'Ningún plugin encontró logros para este juego. Activa un plugin de logros en Plugins, temas e idiomas, o añádelos a mano.',
@@ -199,7 +201,7 @@ const ICON = {
 const iconArt = k => S.theme?.icons[k] && ICON[k] ? `<path d="${S.theme.icons[k]}"${ICON[k].includes('fill="currentColor"') ? ' fill="currentColor" stroke="none"' : ''}/>` : ICON[k];
 const svg = k => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${iconArt(k)}</svg>`;
 
-const S = { gen: 0, update: { found: null, note: '' }, setSec: 'general', main: 'library', apps: { list: null, q: '', cat: 'all' }, store: { owned: null, trending: null, popular: null, q: '', svc: 'all', sort: 'trending', search: null, sel: null }, query: '', full: false, games: [], settings: {}, sel: null, mode: 'view', tab: 'about', deleting: false, countdown: null, draft: null, live: {}, playtime: {}, info: {}, ach: { busy: new Set(), tried: new Set(), errors: {}, adding: false }, filter: 'all', lib: 'all', pick: false, under: 'view', scan: null, emus: null, scanArt: {}, picks: new Set(), compat: { tools: [] } };
+const S = { gen: 0, update: { found: null, note: '' }, setSec: 'general', main: 'library', apps: { list: null, q: '', cat: 'all' }, store: { owned: null, trending: null, popular: null, q: '', svc: 'all', dlc: false, sort: 'trending', search: null, sel: null }, query: '', full: false, games: [], settings: {}, sel: null, mode: 'view', tab: 'about', deleting: false, countdown: null, draft: null, live: {}, playtime: {}, info: {}, ach: { busy: new Set(), tried: new Set(), errors: {}, adding: false }, filter: 'all', lib: 'all', pick: false, under: 'view', scan: null, emus: null, scanArt: {}, picks: new Set(), compat: { tools: [] } };
 
 // Proton profile switches: [variable, value when on, label key].
 const PROTON_FLAGS = [
@@ -348,7 +350,7 @@ function renderList() {
   const body = v.length ? LW.groupGames(v, by).map(gr =>
     head(gr) + `<div class="items ${grid ? 'grid' : 'rows'}">${gr.games.map(g => grid ? tileHtml(g) : rowHtml(g)).join('')}</div>`).join('') : '';
   $('#list').innerHTML = body ||
-    `<div class="empty">${S.games.length ? esc(q ? t('noMatch', q) : t({ favs: 'favNone', tags: 'collNone', hidden: 'hiddenNone' }[S.lib] || 'noMatch', t('tabAll'))) : t('empty', '<kbd>N</kbd>')}</div>`;
+    `<div class="empty">${!q && S.filter !== 'all' && !S.games.some(inPlace) ? esc(t('platNone', platLabel(S.filter), t('tabOwned'))) : S.games.length ? esc(q ? t('noMatch', q) : t({ favs: 'favNone', tags: 'collNone', hidden: 'hiddenNone' }[S.lib] || 'noMatch', t('tabAll'))) : t('empty', '<kbd>N</kbd>')}</div>`;
   $('#lib-tabs').innerHTML = Object.entries(LIB_TABS).map(([k, [label, has]]) => {
     const games = S.games.filter(g => inPlace(g) && has(g));
     const n = k === 'tags' ? new Set(games.flatMap(g => g.tags)).size : games.length;
@@ -805,9 +807,9 @@ async function loadStore(which) {
 
 // A store item is "in the library" when a shortcut points at the same game.
 function inLibrary(g) {
-  const n = LW.norm(g.name), app = g.key.split(':')[1];
+  const n = LW.norm(g.name);
   return S.games.some(x => (g.steamAppId && (x.steamAppId || LW.steamIdFromPath(x.path)) === g.steamAppId)
-    || x.path === `heroic://launch/${g.service === 'epic' ? 'legendary' : 'gog'}/${app}` || LW.norm(x.name) === n);
+    || (g.heroic && x.path === g.heroic) || LW.norm(x.name) === n);
 }
 
 // Mark Explore results the user owns, using the owned list (Steam by app id, Epic and GOG by name).
@@ -828,7 +830,7 @@ function storeSource() {
   const st = S.store, q = st.q.trim();
   if (S.main === 'owned') {
     if (!Array.isArray(st.owned)) return { state: st.owned?.error ? 'error' : 'loading' };
-    return { items: st.owned.filter(g => !g.installed && !inLibrary(g)), empty: 'ownedEmpty' };
+    return { items: st.owned.filter(g => !g.dlc === !st.dlc && !g.installed && !inLibrary(g)), empty: st.dlc ? 'dlcEmpty' : 'ownedEmpty' };
   }
   if (q.length > 1 && st.search?.q === q) return { items: withOwnership(st.search.items), pending: st.search.pending };
   const list = st[st.sort];
@@ -870,7 +872,7 @@ const storeHidden = g => (S.settings.hiddenStore || []).includes(g.key);
 const storeShown = g => (S.settings.showAdult || !g.adult) && !storeHidden(g);
 const bannerItems = () => listOf(S.store.trending).filter(g => g.service === 'steam' && storeShown(g)).slice(0, 5);
 function bannerHtml() {
-  if (!Ext.hasProvider('trending')) return '';
+  if (S.main !== 'explore' || !Ext.hasProvider('trending')) return '';
   const items = bannerItems();
   if (!items.length) return `<div class="banner ph">${esc(S.store.trending?.error ? t('storeError') : t('loading'))}</div>`;
   bannerI %= items.length;
@@ -892,10 +894,20 @@ function showSlide() {
 // Rotate the banner unless the pointer is on it or the store is hidden.
 setInterval(() => {
   const n = bannerItems().length;
-  if (!['owned', 'explore'].includes(S.main) || !n || document.hidden || $('.banner:hover')) return;
+  if (S.main !== 'explore' || !n || document.hidden || $('.banner:hover')) return;
   bannerI = (bannerI + 1) % n; showSlide();
 }, 7000);
 
+// The tabs of Not installed: games, and the DLC that some libraries list apart.
+function ownedTabs() {
+  const bar = $('#db-tabs'), focused = bar.contains(document.activeElement);
+  bar.hidden = false;
+  bar.innerHTML = [['', 'ownedGames'], ['1', 'ownedDlc']].map(([v, l]) => {
+    const on = !!v === S.store.dlc;
+    return `<button class="mtab ${on ? 'on' : ''}" role="tab" aria-selected="${on}" aria-controls="store" tabindex="${on ? 0 : -1}" data-act="owned-tab" data-v="${v}">${esc(t(l))}</button>`;
+  }).join('');
+  if (focused) bar.querySelector('.on').focus();
+}
 function renderStore() {
   if (S.main === 'apps') return renderApps();
   if (S.main === 'stats') return Stats.render();
@@ -904,6 +916,7 @@ function renderStore() {
   if (S.main.includes(':')) return Pages.render();
   const explore = S.main === 'explore', st = S.store;
   const typing = document.activeElement?.id === 'sq';
+  if (!explore) ownedTabs();
   const src = storeSource();
   const services = PLATS.filter(p => (src.items || []).some(g => g.service === p));
   const hiddenN = (src.items || []).filter(storeHidden).length;
@@ -960,7 +973,7 @@ function searchStoreSoon() {
 
 function openMain(tab) {
   S.main = tab;
-  Object.assign(S.store, { q: '', svc: 'all', search: null });
+  Object.assign(S.store, { q: '', svc: 'all', dlc: false, search: null });
   if (S.mode === 'store' || S.mode === 'offer') S.mode = 'view';
   renderTabs(); renderPanel();
   if (tab === 'library') return renderList();
@@ -1127,8 +1140,8 @@ function refreshStore() {
   if (S.main === 'db') return Db.render();
   if (S.main === 'offers') return Offers.render();
   if (S.main.includes(':')) return Pages.render();
-  loadStore('owned'); loadStore('trending');
-  if (S.main === 'explore') loadStore(S.store.sort);
+  loadStore('owned');
+  if (S.main === 'explore') { loadStore('trending'); loadStore(S.store.sort); }
   renderStore();
 }
 
@@ -1141,7 +1154,7 @@ function storeInfoHtml(g) {
     <div class="card">
       <div class="card-head"><h2>${esc(g.name)}</h2>
         <button class="icon-btn" data-act="store-hide" data-key="${esc(g.key)}" aria-pressed="${storeHidden(g)}" title="${esc(t(storeHidden(g) ? 'unhide' : 'hide'))}" aria-label="${esc(t(storeHidden(g) ? 'unhide' : 'hide'))}">${svg('hide')}</button>${closeDetails()}</div>
-      ${inLibrary(g) ? '' : `<div class="colls"><button class="btn sm" data-act="store-add" data-key="${esc(g.key)}">${svg('new')}${esc(t('addLib'))}</button></div>`}
+      ${g.dlc || inLibrary(g) ? '' : `<div class="colls">${g.heroic && !g.installed ? `<button class="btn sm primary" data-act="store-install" data-key="${esc(g.key)}">${svg('external')}${esc(t('heroicInstall'))}</button>` : ''}<button class="btn sm" data-act="store-add" data-key="${esc(g.key)}">${svg('new')}${esc(t('addLib'))}</button></div>`}
       <div class="tiles">
         ${tile(t('price'), g.price ? `<span class="price">${priceHtml(g)}</span>` : '—')}
         ${tile(t('status'), esc(t(g.installed ? 'installed' : g.owned ? 'owned' : 'notOwned')))}
@@ -1175,6 +1188,7 @@ async function checkUpdate() {
   const channel = updateChannel();
   Object.assign(S.update, { found: null, note: '' });
   if (channel !== 'off') {
+    Ext.checkUpdates().then(renderSide);
     try {
       const found = LW.pickUpdate(await api.getJSON(`${DEV.repo.replace('github.com', 'api.github.com/repos')}/releases?per_page=30`), channel, S.info.version);
       if (channel !== updateChannel()) return; // a check for the new channel is running
@@ -1186,12 +1200,13 @@ async function checkUpdate() {
 }
 const updateNote = () => S.update.found ? `<a href="${esc(S.update.found.url)}">${esc(t('updGet', S.update.found.version))}</a>` : S.update.note ? esc(t(S.update.note)) : '';
 
-// Notices at the bottom of the sidebar: a new Wrapped and an update.
+// Notices at the bottom of the sidebar: a new Wrapped, a newer lwnchr and plugin updates.
 function sideNotes() {
-  const w = Stats.unseen(), u = S.update.found;
-  return w || u ? `<div class="side-notes">
+  const w = Stats.unseen(), u = S.update.found, ps = updateChannel() === 'off' ? [] : Ext.updates();
+  return w || u || ps.length ? `<div class="side-notes">
     ${w ? `<button class="side-note" data-act="wrap-open" data-plugin="${esc(w.plugin)}" data-year="${w.year}">${svg('star')}<span><b>${esc(xt('wrappedReady'))}</b><small>${esc(w.title)}</small></span></button>` : ''}
-    ${u ? `<a class="side-note" href="${esc(u.url)}">${svg('fetch')}<span><b>${esc(t('updAvailable'))}</b><small>${esc(t('updVersion', u.version))}</small></span></a>` : ''}</div>` : '';
+    ${u ? `<a class="side-note" href="${esc(u.url)}">${svg('fetch')}<span><b>${esc(t('updAvailable'))}</b><small>${esc(t('updVersion', u.version))}</small></span></a>` : ''}
+    ${ps.length ? `<button class="side-note" data-act="plugins" data-ext-tab="plugins">${svg('plugins')}<span><b>${esc(xt('plugUpdates'))}</b><small>${esc(ps.map(p => p.manifest.name).join(', '))}</small></span></button>` : ''}</div>` : '';
 }
 
 const opt = (v, label, sel) => `<option value="${esc(v)}" ${sel === v ? 'selected' : ''}>${esc(label)}</option>`;
@@ -1562,7 +1577,12 @@ document.addEventListener('click', async e => {
       const g = findStoreItem(b.dataset.key);
       return g && startEdit(null, LW.draftFromStore(g, withOwnership([g])[0].owned));
     }
+    case 'owned-tab': S.store.dlc = !!b.dataset.v; renderStore(); return $('#store').scrollTop = 0;
     case 'store-svc': S.store.svc = b.dataset.v; return renderStore();
+    case 'store-install': {
+      const g = findStoreItem(b.dataset.key);
+      return g?.heroic && api.launch({ id: g.key, path: g.heroic }).then(r => flash(esc(r.error ? t('launchFail', r.error) : t('launched', 'Heroic')), !!r.error));
+    }
     case 'apps-scan': return loadApps(true);
     case 'apps-view': S.settings.appsView = b.dataset.view; save(); renderApps(); return $('#store [data-act=apps-view].on').focus(); // redrawn
     case 'apps-cat': S.apps.cat = b.dataset.v; return renderApps();
@@ -1833,6 +1853,7 @@ document.addEventListener('mousemove', e => {
   document.documentElement.lang = S.settings.lang;
   await Ext.init();
   if (Ext.hasApps()) loadApps(); // for the sidebar's counts and tags
+  loadOwnedPlats();
   // First run: show setup once; Settings can bring it back.
   if (!S.settings.setupDone && !S.games.length) { S.mode = 'setup'; S.settings.setupDone = true; save(); }
   render();
