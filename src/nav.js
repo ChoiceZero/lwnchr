@@ -6,7 +6,7 @@
 
 const barNav = () => document.documentElement.dataset.sidebar === 'hidden';
 const pluginById = id => Ext.plugins.find(p => p.id === id);
-const PAGE_LOOK = { library: ['tabLibrary', 'gamepad'], apps: ['tabApps', 'grid'], owned: ['tabOwned', 'store'], explore: ['tabExplore', 'trend'], offers: ['x:tabOffers', 'gift'], db: ['x:tabDb', 'database'], stats: ['x:tabStats', 'stats'] };
+const PAGE_LOOK = { library: ['tabLibrary', 'gamepad'], apps: ['tabApps', 'grid'], owned: ['tabOwned', 'store'], explore: ['tabExplore', 'trend'], wishlist: ['tabWish', 'heart'], offers: ['x:tabOffers', 'gift'], db: ['x:tabDb', 'database'], stats: ['x:tabStats', 'stats'] };
 
 // Platforms the user owns games on that aren't installed. They show with the others even when the library has none of their games.
 let ownedPlats = [];
@@ -26,7 +26,7 @@ const platsIn = counts => [...PLATS, ...Object.keys(counts).filter(p => !PLATS.i
 // The tabs on now. A page shared by plugins (Offers, Database) goes when each of them has a tab of its own.
 function shownTabs(platforms) {
   const shared = list => list.some(p => !p.manifest.tab), on = { offers: shared(Ext.offerPlugins()), db: shared(Ext.dbPlugins()), stats: Stats.on() };
-  const order = barNav() ? ['library', 'apps', 'owned', 'explore', 'db', 'offers', 'stats'] : ['explore', 'owned', 'offers', 'stats', 'library', 'apps', 'db'];
+  const order = barNav() ? ['library', 'apps', 'owned', 'explore', 'wishlist', 'db', 'offers', 'stats'] : ['explore', 'owned', 'wishlist', 'offers', 'stats', 'library', 'apps', 'db'];
   return LW.navTabs(order.filter(k => on[k] ?? true), Ext.tabPlugins().map(p => ({ id: p.id, before: p.manifest.tab?.before, auto: p.manifest.type === 'pages' || !!p.manifest.tab })), S.theme?.tabs, platforms);
 }
 // Tabs that open one platform, list or plugin of a page that others share.

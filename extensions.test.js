@@ -379,6 +379,19 @@ test("the day's prices come from the first provider that has one, and only for t
   assert.deepEqual(Object.entries(got).map(([id, p]) => [id, p.cents, p.currency]), [['1', 999, 'EUR'], ['2', 499, 'USD']]);
 });
 
+test('a wishlist given as app ids is filled in, with the Steam games added here', async () => {
+  const { run } = app();
+  run(`Ext.plugins = [['steam', ['items']], ['list', ['wishlist']], ['broken', ['wishlist']]].map(([id, provides]) => ({ id, source: 'builtin', manifest: { id, platform: 'steam', type: 'metadata', provides } }));
+    runPlugin = async (p, hook, x) => {
+      if (p.id === 'broken') throw new Error('offline');
+      return hook === 'items' ? x.steamAppIds.map(id => ({ name: 'Game ' + id, steamAppId: id, image: 'https://x/' + id })) : [{ steamAppId: 7 }, { id: 'z', name: 'Other', service: 'gog' }, { nothing: 1 }];
+    };`);
+  const got = JSON.parse(JSON.stringify(await run("Ext.wishlist(['7', '9'])")));
+  assert.deepEqual(got.map(g => [g.key, g.listed]), [['steam:7', true], ['steam:9', false], ['gog:z', true]]);
+  run("Ext.plugins = Ext.plugins.filter(p => p.id !== 'list')");
+  await assert.rejects(run('Ext.wishlist([])'), /offline/);
+});
+
 test('a store list shows what has arrived while a slow provider is still working, and covers from Steam', async () => {
   const { run } = app();
   run(`Ext.plugins = [['steam', 10], ['slow', 20], ['broken', 30]].map(([id, priority]) => ({ id, source: 'builtin', manifest: { id, platform: id, type: 'metadata', provides: ['search', ...(id === 'steam' ? ['items'] : [])], priority } }));
