@@ -212,7 +212,7 @@ The in-app **Help** page (the **?** button) covers troubleshooting.
 **Good to know**
 
 - Playtime is tracked only for programs lwnchr starts itself, including emulators and Proton or Wine games. Steam, Epic, Heroic and Xbox links count as launches but get no playtime.
-- Price history starts empty. lwnchr records the price each time you open the **Price** tab.
+- Price history starts empty. lwnchr records the price of your Steam games once a day while it is open, because Steam publishes no past prices and SteamDB lets no program read its own. The **Price** tab links to SteamDB for older prices.
 - Your library is saved in `library.json`:
   - Linux: `~/.local/share/io.github.choicezero.lwnchr/`
   - Windows: `%APPDATA%\io.github.choicezero.lwnchr\`

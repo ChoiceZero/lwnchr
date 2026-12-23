@@ -13,7 +13,7 @@ const STR = {
     playersNow: 'Players now', metacritic: 'Metacritic', reviews: 'Steam reviews', last14: 'Playtime · last 14 days',
     developer: 'Developer', publisher: 'Publisher', release: 'Release', genres: 'Genres', source: 'Source',
     current: 'Current price', lowest: 'Lowest ever', history: 'Price history', stores: 'Prices by store', free: 'Free',
-    noPrice: 'Store prices and history are available for Steam titles.', onePoint: 'One price recorded so far. History grows each time you open this tab.',
+    noPrice: 'Store prices and history are available for Steam titles.', onePoint: 'One price recorded so far. lwnchr records it once a day while it is open.', olderPrices: 'Older prices on SteamDB',
     table: 'View as table', date: 'Date', loading: 'Loading…', offline: 'Live data unavailable',
     accent: 'Accent color', apply: 'Apply', language: 'Language',
     untracked: 'URI launches are counted, but playtime is not tracked.', retail: 'retail',
@@ -85,7 +85,7 @@ const STR = {
     playersNow: 'Jugadores ahora', metacritic: 'Metacritic', reviews: 'Reseñas Steam', last14: 'Tiempo jugado · 14 días',
     developer: 'Desarrollador', publisher: 'Editor', release: 'Lanzamiento', genres: 'Géneros', source: 'Fuente',
     current: 'Precio actual', lowest: 'Mínimo histórico', history: 'Historial de precio', stores: 'Precio por tienda', free: 'Gratis',
-    noPrice: 'Precios e historial disponibles para juegos de Steam.', onePoint: 'Un precio registrado. El historial crece cada vez que abres esta pestaña.',
+    noPrice: 'Precios e historial disponibles para juegos de Steam.', onePoint: 'Un precio registrado. lwnchr lo guarda una vez al día mientras está abierto.', olderPrices: 'Precios anteriores en SteamDB',
     table: 'Ver como tabla', date: 'Fecha', loading: 'Cargando…', offline: 'Datos en vivo no disponibles',
     accent: 'Color de acento', apply: 'Aplicar', language: 'Idioma',
     untracked: 'Los inicios por URI se cuentan, pero no el tiempo jugado.', retail: 'PVP',
@@ -470,6 +470,8 @@ function tabPrice(g) {
     html += `<h3>${t('history')}</h3>${lineChart(prices.map(p => ({ t: p.t, v: p.cents })), fmt)}` +
       table(prices.map(p => [day(p.t), money(p.cents, p.currency)]).reverse(), [t('date'), t('price')]);
   } else if (paid) html += `<h3>${t('history')}</h3><p class="note">${t('onePoint')}</p>`;
+  // SteamDB lets no program read its prices, so this only links to them.
+  if (paid) html += `<p class="note"><a href="https://steamdb.info/app/${esc(g.steamAppId)}/">${esc(t('olderPrices'))}</a></p>`;
   const deals = (live?.deals || []).slice().sort((a, b) => a.cents - b.cents).slice(0, 8);
   if (deals.length) {
     const max = Math.max(...deals.map(d => d.cents)) || 1;
@@ -1312,6 +1314,18 @@ async function loadLive(g) {
   if (S.sel === g.id && S.mode === 'view') renderPanel();
 }
 
+// Records the day's price of every Steam game that has none yet, so the history grows without opening the Price tab.
+async function recordPrices() {
+  const day = v => Math.floor(v / 864e5), cur = LW.STORE_REGIONS[S.settings.region] || 'USD';
+  const missing = S.games.filter(g => g.steamAppId && !g.prices?.some(p => day(p.t) === day(Date.now()) && (p.currency || 'USD') === cur));
+  if (!missing.length) return;
+  const got = await Ext.prices([...new Set(missing.map(g => g.steamAppId))]), at = Date.now();
+  for (const g of S.games) if (Object.hasOwn(got, g.steamAppId)) g.prices = LW.appendPrice(g.prices, { t: at, ...got[g.steamAppId] });
+  if (!Object.keys(got).length) return;
+  save();
+  if (S.mode === 'view' && S.tab === 'price') renderPanel();
+}
+
 /* ---------- actions ---------- */
 function select(id) { S.sel = id; S.mode = 'view'; S.draft = null; S.pick = false; render(); }
 
@@ -1805,6 +1819,7 @@ document.addEventListener('mousemove', e => {
   if (S.games.length) Ext.scan().then(applyFavorites, () => {}); // favorites changed on the platforms since last time
   Stats.refresh();
   checkUpdate();
-  setInterval(() => { checkUpdate(); Stats.refresh(); }, 24 * 3600e3); // for a lwnchr that stays open
+  recordPrices();
+  setInterval(() => { checkUpdate(); Stats.refresh(); recordPrices(); }, 24 * 3600e3); // for a lwnchr that stays open
   Ext.takeLink(); // lwnchr was started by an lwnchr:// link
 })();

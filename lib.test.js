@@ -136,6 +136,10 @@ test('appendPrice dedupes same-day points and keeps changes', () => {
   assert.deepEqual(L.appendPrice(live, { t: h + 36e5, cents: 200 }).map(x => x.cents), [100]);
   // An older snapshot from another day keeps its place in the history.
   assert.deepEqual(L.appendPrice(p, { t: d - 864e5, cents: 2500, currency: 'USD' }).map(x => x.cents), [2500, 999, 999]);
+  // Days of the same price keep the first and the last one, in each currency.
+  let run = [];
+  for (const [i, cents] of [999, 999, 999, 999, 499, 999].entries()) for (const currency of ['USD', 'EUR']) run = L.appendPrice(run, { t: d + i * 864e5, cents, currency });
+  assert.deepEqual(run.filter(x => x.currency === 'EUR').map(x => [(x.t - d) / 864e5, x.cents]), [[0, 999], [3, 999], [4, 499], [5, 999]]);
 });
 
 test('dailyTotals buckets sessions by day', () => {

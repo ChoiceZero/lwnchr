@@ -162,7 +162,7 @@ const LANG_ID = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/;
 const TYPES = ['library', 'achievements', 'metadata', 'apps', 'emulators', 'stats', 'database', 'offers', 'pages'];
 // A data usage policy: one object of these texts per language, English at least. "collects" is a list.
 const POLICY_KEYS = ['collects', 'purpose', 'storage', 'sharing', 'retention', 'control'];
-const META_HOOKS = ['details', 'trending', 'search', 'items', 'live'];
+const META_HOOKS = LW.TYPE_HOOKS.metadata;
 const LANG_TABLES = ['app', 'pages', 'plugins'];
 const str = (v, n = 500) => typeof v === 'string' ? v.slice(0, n) : '';
 const httpsOnly = v => /^https:\/\//.test(str(v, 2000)) ? str(v, 2000) : '';
@@ -580,6 +580,12 @@ Ext.live = async steamAppId => {
     }
   }
   return out;
+};
+
+// Today's prices of Steam games, for their history: { app id: price }. The first provider with a price wins.
+Ext.prices = async steamAppIds => {
+  const rs = await Promise.all(providers('prices').map(p => runPlugin(p, 'prices', { steamAppIds }).catch(() => null)));
+  return Object.fromEntries(steamAppIds.map(id => [id, rs.map(r => LW.cleanPrice(r?.[id])).find(Boolean)]).filter(([, p]) => p));
 };
 
 // Owned games for the Not installed tab, as store items. Steam entries may carry only an app id; an "items" provider fills in the rest.

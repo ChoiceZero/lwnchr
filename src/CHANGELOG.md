@@ -76,6 +76,7 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - `npm run smoke` runs every library plugin against the real system; CI runs it on Linux, Windows and macOS.
 
 ### Fixed
+- Price history grows by itself: lwnchr records the price of every Steam game once a day while it is open. It used to record a price only when you opened that game's Price tab. The tab also links to SteamDB for older prices.
 - Icons sat a pixel to the right of the center of their buttons.
 - The AppImage draws with the graphics card on computers with the NVIDIA driver. It drew on the processor, which made big screen's animations stutter, most of all with the Aurora theme.
 - Big screen draws the shade over a game's artwork faster on computers without graphics acceleration.

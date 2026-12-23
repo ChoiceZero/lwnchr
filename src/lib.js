@@ -652,7 +652,9 @@ function appendPrice(prices, snap) {
   }
   const at = list.findIndex(p => p.t > snap.t);
   list.splice(at < 0 ? list.length : at, 0, { t: snap.t, cents: snap.cents, currency: snap.currency });
-  return list.slice(-365);
+  // Of a run of equal prices, only the first and the last day are kept.
+  const like = p => q => (q.currency || 'USD') === (p.currency || 'USD');
+  return list.filter((p, i) => [list.slice(0, i).filter(like(p)).at(-1), list.slice(i + 1).find(like(p))].some(q => q?.cents !== p.cents)).slice(-365);
 }
 
 // Whether a gallery update keeps the plugin's saved keys: only for code from the gallery the plugin came from
@@ -827,7 +829,7 @@ function sqliteRows(bytes, table) {
 
 // Store regions for prices, with the currency the stores charge there.
 const STORE_REGIONS = { us: 'USD', ca: 'CAD', gb: 'GBP', de: 'EUR', fr: 'EUR', es: 'EUR', it: 'EUR', nl: 'EUR', pt: 'EUR', ie: 'EUR', pl: 'PLN', no: 'NOK', ch: 'CHF', br: 'BRL', mx: 'MXN', au: 'AUD', nz: 'NZD', jp: 'JPY', kr: 'KRW', in: 'INR' };
-const TYPE_HOOKS = { library: ['scan', 'owned', 'achievements', 'playtime'], achievements: ['achievements'], apps: ['apps'], emulators: ['emulators'], stats: ['stats'], offers: ['offers', 'search', 'compare'], pages: ['pages'], database: ['charts', 'search', 'summary', 'info'], metadata: ['details', 'trending', 'search', 'items', 'live'] };
+const TYPE_HOOKS = { library: ['scan', 'owned', 'achievements', 'playtime'], achievements: ['achievements'], apps: ['apps'], emulators: ['emulators'], stats: ['stats'], offers: ['offers', 'search', 'compare'], pages: ['pages'], database: ['charts', 'search', 'summary', 'info'], metadata: ['details', 'trending', 'search', 'items', 'live', 'prices'] };
 const SETTING_TYPES = ['text', 'bool', 'select', 'range'];
 // Problems a plugin will hit, from its manifest and code: [{ level: 'error' | 'warning', key, args }]. key is a message id
 // the page translates. hooks (what the plugin registered, from a test run) enables the hook checks.

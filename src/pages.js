@@ -75,7 +75,7 @@ const PAGE = {
       <h3>Proton and Wine (Linux)</h3>
       <p>lwnchr finds Wine and every Proton build installed by Steam or placed in <code>compatibilitytools.d</code>, such as GE-Proton. Set a default in <b>Settings → Compatibility</b>, or override it per shortcut. Each shortcut gets its own prefix. If <code>umu-run</code> is installed, lwnchr uses it to run Proton.</p>
       <h3>Stats and prices</h3>
-      <p>Playtime is measured only for programs lwnchr starts itself. Steam and Epic links add to the launch count only. For Steam titles, player counts and store prices come from Steam and CheapShark. Price history is recorded on this computer each time you open the Price tab.</p>
+      <p>Playtime is measured only for programs lwnchr starts itself. Steam and Epic links add to the launch count only. For Steam titles, player counts and store prices come from Steam and CheapShark. lwnchr records their prices on this computer once a day while it is open, and Price history shows them.</p>
       <h3>Troubleshooting</h3>
       <p><b>Wrong artwork?</b> Edit the shortcut and press <b>Fetch</b>, or paste your own image path or URL. A <code>steam://</code> path always gives an exact match.</p>
       <p><b>Won't start?</b> Check the path. On Linux the file must be executable (<code>chmod +x</code>).</p>
@@ -169,7 +169,7 @@ const PAGE = {
       <h3>Proton y Wine (Linux)</h3>
       <p>lwnchr encuentra Wine y cada versión de Proton instalada por Steam o colocada en <code>compatibilitytools.d</code>, como GE-Proton. Elige una opción por defecto en <b>Ajustes → Compatibilidad</b> o cámbiala en cada acceso. Cada acceso tiene su propio prefijo. Si <code>umu-run</code> está instalado, lwnchr lo usa para ejecutar Proton.</p>
       <h3>Estadísticas y precios</h3>
-      <p>El tiempo jugado solo se mide en programas que lwnchr inicia por sí mismo. Los enlaces de Steam y Epic solo suman inicios. En juegos de Steam, los jugadores y precios vienen de Steam y CheapShark. El historial de precio se guarda en este equipo cada vez que abres la pestaña Precio.</p>
+      <p>El tiempo jugado solo se mide en programas que lwnchr inicia por sí mismo. Los enlaces de Steam y Epic solo suman inicios. En juegos de Steam, los jugadores y precios vienen de Steam y CheapShark. lwnchr guarda sus precios en este equipo una vez al día mientras está abierto, y el historial de precio los muestra.</p>
       <h3>Solución de problemas</h3>
       <p><b>¿Imagen incorrecta?</b> Edita el acceso y pulsa <b>Obtener</b>, o pega tu propia ruta o URL. Una ruta <code>steam://</code> siempre da una coincidencia exacta.</p>
       <p><b>¿No arranca?</b> Revisa la ruta. En Linux el archivo debe ser ejecutable (<code>chmod +x</code>).</p>

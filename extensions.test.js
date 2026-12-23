@@ -357,3 +357,14 @@ test('a plugin may bring a tab of its own, placed before a page lwnchr has', () 
   for (const tab of [undefined, {}, { label: 'News' }, { label: 'News', before: 'explore' }]) assert.equal(bad(tab), '');
   for (const tab of ['News', ['News'], { label: 7 }, { before: 'settings' }]) assert.match(bad(tab), /^tab must be/);
 });
+
+test("the day's prices come from the first provider that has one, and only for the games asked for", async () => {
+  const { run } = app();
+  run(`Ext.plugins = [['late', 20], ['first', 10], ['broken', 1]].map(([id, priority]) => ({ id, source: 'builtin', manifest: { id, type: 'metadata', provides: ['prices'], priority } }));
+    runPlugin = async p => {
+      if (p.id === 'broken') throw new Error('offline');
+      return p.id === 'first' ? { 1: { cents: 999, currency: 'EUR' }, 2: { cents: 'x' }, 9: { cents: 5 } } : { 1: { cents: 1 }, 2: { cents: 499 } };
+    };`);
+  const got = await run("Ext.prices(['1', '2', '3'])");
+  assert.deepEqual(Object.entries(got).map(([id, p]) => [id, p.cents, p.currency]), [['1', 999, 'EUR'], ['2', 499, 'USD']]);
+});
