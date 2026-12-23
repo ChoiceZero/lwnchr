@@ -142,7 +142,7 @@ test("an import without a plugin's files keeps this computer's record of its gal
 async function openLink(link, opts) {
   const a = app(opts);
   a.c.S.mode = 'view';
-  a.c.pageHead = a.c.chipBtn = a.c.platIcon = () => '';
+  a.c.setting = a.c.setOpt = a.c.chipBtn = a.c.platIcon = () => '';
   a.links = [link];
   a.c.api.takeLink = async () => a.links.shift() ?? null;
   a.c.api.getJSON = async () => ({ plugins: [{ id: 'demo', name: 'Demo', path: 'demo', version: '2.0.0', permissions: [] }] });
@@ -332,4 +332,22 @@ test('a second removal waits for the first one to finish', async () => {
   saved();
   await first;
   assert.equal(a.files.size, 0);
+});
+
+test('a scan reports each finished plugin, and one that fails keeps its error', async () => {
+  const a = app();
+  a.run(`Ext.plugins.push({ id: 'broken', source: 'user', manifest: { ...Ext.plugins[0].manifest, id: 'broken' } });
+    S.settings.plugins.broken = { enabled: true };
+    runPlugin = async p => { if (p.id === 'broken') throw new Error('no folder'); return [{ name: 'B', path: '/b' }, { name: 'A', path: '/a' }]; };`);
+  const steps = await a.run('(async () => { const s = []; const r = await Ext.scan((d, n) => s.push([d, n])); return JSON.stringify([s, r.map(l => [l.id, l.games.map(g => g.name), l.error])]); })()');
+  assert.deepEqual(JSON.parse(steps), [[[0, 2], [1, 2], [2, 2]], [['demo', ['A', 'B'], null], ['broken', [], 'no folder']]]);
+});
+
+test('adding repositories: many links at once, repeats skipped, unusable ones left in the field', () => {
+  const a = app();
+  a.run("S.settings.galleries = [DEFAULT_GALLERY]; addRepos('https://github.com/a/one\\nhttps://github.com/b/two, https://github.com/a/one.git\\nnot-a-link http://c.example/x')");
+  assert.deepEqual(JSON.parse(a.run('JSON.stringify(S.settings.galleries.slice(1))')), ['https://github.com/a/one', 'https://github.com/b/two']);
+  assert.deepEqual(JSON.parse(a.run('JSON.stringify(Ext.ui.repos)')), { text: 'not-a-link\nhttp://c.example/x', bad: true });
+  a.run("addRepos('https://github.com/c/three')");
+  assert.equal(a.run('Ext.ui.repos.text + Ext.ui.repos.bad'), 'false');
 });

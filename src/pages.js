@@ -34,7 +34,7 @@ const PAGE = {
     tourLibrary: 'Library', tourLibraryText: 'Your games and shortcuts. Press <kbd>N</kbd> or drop a file on the window to add one, and <kbd>Enter</kbd> to start the selected one.',
     tourApps: 'Apps', tourAppsText: 'The programs installed on this computer, by category or by your own tags.',
     tourStore: 'Not installed and Explore', tourStoreText: 'Games you own but haven\'t installed, and what is popular in the stores right now.',
-    tourTags: 'Collections', tourTagsText: 'Type collection names while you edit a game. They show up in the sidebar and in <b>Group by</b>.',
+    tourTags: 'Collections', tourTagsText: 'Press <b>Add to collection</b> in a game\'s details. The <b>Collections</b> tab above your games shows them by collection.',
     tourPlugins: 'Themes and plugins', tourPluginsText: 'Themes change colors and layout. Plugins add stores and services. Get more of both in <b>Settings → Gallery</b>.',
     tourKeys: 'Search', tourKeysText: 'Press <kbd>/</kbd> to search, the arrow keys to move and <kbd>Esc</kbd> to go back. <b>Help</b> lists every key.',
     readyTitle: 'All set', readyText: 'Scan your game services to import what you have, or add a game or app by hand. Everything here is also under Settings.',
@@ -55,22 +55,23 @@ const PAGE = {
         <dt><kbd>N</kbd></dt><dd>New shortcut</dd>
         <dt><kbd>/</kbd> <kbd>Ctrl</kbd>+<kbd>F</kbd></dt><dd>Search. <kbd>Esc</kbd> clears it, <kbd>Enter</kbd> selects the first match.</dd>
         <dt><kbd>F</kbd></dt><dd>Add the selected game to favorites, or remove it</dd>
+        <dt><kbd>D</kbd></dt><dd>Close or open the details panel</dd>
         <dt><kbd>B</kbd></dt><dd>Big screen, for a TV or handheld. Works with a controller, the arrow keys or the mouse.</dd>
         <dt><kbd>F11</kbd></dt><dd>Fullscreen</dd>
         <dt><kbd>Esc</kbd></dt><dd>Cancel a launch, close the panel or leave delete mode</dd>
       </dl>
       <h3>Programs, views and collections</h3>
-      <p>Click <b>Add program</b> in the sidebar, or drop files on the window, to add executables yourself. Switch between list and grid with the buttons above the list. Type collection names in a shortcut's <b>Collections</b> field (comma-separated) to group games. Collections then appear in the sidebar and in <b>Group by</b>.</p>
+      <p>Drop files on the window to add executables yourself, or click <b>Add a program manually</b> in <b>Scan libraries</b>. Switch between list and grid with the buttons above the list. Press <b>Add to collection</b> in a game's details to group games. The tabs above the list show all games, your favorites, your collections and the games you hid, for the library open in the sidebar.</p>
       <h3>Platform libraries</h3>
-      <p>Click <b>Scan libraries</b> in the sidebar to find installed games from Steam, the Epic Games Launcher, GOG Galaxy, the Xbox app (Windows only) and Heroic. Tick the ones you want and press <b>Import</b>. The sidebar then filters your list by platform.</p>
+      <p>Click <b>Scan libraries</b> in the sidebar to find installed games from Steam, the Epic Games Launcher, GOG Galaxy, the Xbox app (Windows only) and Heroic. Select the ones you want in the grid and press <b>Import</b>. The sidebar then filters your list by platform.</p>
       <h3>Themes and plugins</h3>
-      <p>Open <b>Settings</b> from the sliders button, then <b>Plugins</b>. Each platform scan is a plugin you can turn off, configure or edit. So is each metadata provider: Steam Store, Wikipedia, the GOG catalog, the Epic Games Store and CheapShark fetch artwork, descriptions, prices and the store charts. With all of them off, lwnchr stays offline, and the Not installed and Explore tabs say what is missing. Themes change colors and the layout. Install more from the <b>Gallery</b> tab. If a theme breaks the window, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> to go back to Dark. <b>Settings → Data</b> exports your library, settings and add-ons to one file and imports them again, on this computer or another.</p>
+      <p>Open <b>Settings</b> from the sliders button, then <b>Plugins</b>. Each platform scan is a plugin you can turn off, configure or edit. So is each metadata provider: Steam Store, Wikipedia, the GOG catalog, the Epic Games Store and CheapShark fetch artwork, descriptions, prices and the store charts. With all of them off, lwnchr stays offline, and Not installed and Explore say what is missing. Themes change colors and the layout. Install more from the <b>Gallery</b> tab. If a theme breaks the window, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> to go back to Dark. <b>Settings → Data</b> exports your library, settings and add-ons to one file and imports them again, on this computer or another.</p>
       <h3>Achievements and trophies</h3>
       <p>The <b>Achievements</b> tab of a game syncs them from the first plugin that knows the game: Steam (from this computer, or with a Web API key), RetroAchievements, RPCS3 trophies or the Xbox network. Turn the ones that need an account on and fill in <b>Configure</b> in <b>Settings → Plugins</b>. You can also tick achievements yourself or add your own. Those are labelled <b>Manually set</b>, because no platform has verified them.</p>
       <h3>Languages</h3>
       <p>Pick the interface language in <b>Settings</b>, and install or write language packs in the <b>Languages</b> tab. A game's own <b>Language</b> field sets the language of programs lwnchr starts (Wine, Proton and emulators included) and of its achievement names.</p>
       <h3>Emulators</h3>
-      <p>Add an emulator in <b>Settings → Emulators</b>. Pick a preset, browse to its executable, and adjust the arguments. <code>{rom}</code> is replaced by the shortcut's path. Then set a shortcut's path to the game file and choose the emulator under <b>Run with</b>. For Flatpak emulators, use <code>flatpak</code> as the executable and put <code>run &lt;app id&gt;</code> before the arguments.</p>
+      <p>Add an emulator in <b>Settings → Emulators</b>. The list comes from emulators plugins: the built-in <b>Emulators</b> one, and any you install. An installed emulator comes with its path; for the others, browse to the executable. <code>{rom}</code> is replaced by the shortcut's path. Then set a shortcut's path to the game file and choose the emulator under <b>Run with</b>, which also offers the installed emulators you haven't added. To enter a Flatpak by hand, use <code>flatpak</code> as the executable and put <code>run &lt;app id&gt;</code> before the arguments.</p>
       <h3>Proton and Wine (Linux)</h3>
       <p>lwnchr finds Wine and every Proton build installed by Steam or placed in <code>compatibilitytools.d</code>, such as GE-Proton. Set a default in <b>Settings → Compatibility</b>, or override it per shortcut. Each shortcut gets its own prefix. If <code>umu-run</code> is installed, lwnchr uses it to run Proton.</p>
       <h3>Stats and prices</h3>
@@ -125,7 +126,7 @@ const PAGE = {
     tourLibrary: 'Biblioteca', tourLibraryText: 'Tus juegos y accesos. Pulsa <kbd>N</kbd> o suelta un archivo en la ventana para añadir uno, y <kbd>Enter</kbd> para iniciar el seleccionado.',
     tourApps: 'Aplicaciones', tourAppsText: 'Los programas instalados en este equipo, por categoría o por tus propias etiquetas.',
     tourStore: 'No instalados y Explorar', tourStoreText: 'Los juegos que tienes pero no has instalado, y lo más popular en las tiendas ahora mismo.',
-    tourTags: 'Colecciones', tourTagsText: 'Escribe nombres de colecciones al editar un juego. Aparecen en la barra lateral y en <b>Agrupar por</b>.',
+    tourTags: 'Colecciones', tourTagsText: 'Pulsa <b>Añadir a una colección</b> en los detalles de un juego. La pestaña <b>Colecciones</b>, sobre tus juegos, los muestra por colección.',
     tourPlugins: 'Temas y plugins', tourPluginsText: 'Los temas cambian los colores y la disposición. Los plugins añaden tiendas y servicios. Consigue más en <b>Ajustes → Galería</b>.',
     tourKeys: 'Buscar', tourKeysText: 'Pulsa <kbd>/</kbd> para buscar, las flechas para moverte y <kbd>Esc</kbd> para volver. <b>Ayuda</b> muestra todas las teclas.',
     readyTitle: 'Todo listo', readyText: 'Escanea tus servicios de juegos para importar lo que tienes, o añade un juego o app a mano. Todo esto también está en Ajustes.',
@@ -146,22 +147,23 @@ const PAGE = {
         <dt><kbd>N</kbd></dt><dd>Nuevo acceso</dd>
         <dt><kbd>/</kbd> <kbd>Ctrl</kbd>+<kbd>F</kbd></dt><dd>Buscar. <kbd>Esc</kbd> lo borra, <kbd>Enter</kbd> selecciona el primer resultado.</dd>
         <dt><kbd>F</kbd></dt><dd>Añadir el juego seleccionado a favoritos, o quitarlo</dd>
+        <dt><kbd>D</kbd></dt><dd>Cerrar o abrir el panel de detalles</dd>
         <dt><kbd>B</kbd></dt><dd>Pantalla grande, para la tele o una consola portátil. Funciona con mando, flechas o ratón.</dd>
         <dt><kbd>F11</kbd></dt><dd>Pantalla completa</dd>
         <dt><kbd>Esc</kbd></dt><dd>Cancelar un inicio, cerrar el panel o salir del modo borrar</dd>
       </dl>
       <h3>Programas, vistas y colecciones</h3>
-      <p>Pulsa <b>Añadir programa</b> en la barra lateral, o suelta archivos en la ventana, para añadir ejecutables tú mismo. Cambia entre lista y cuadrícula con los botones sobre la lista. Escribe nombres de colección en el campo <b>Colecciones</b> de un acceso (separados por comas) para agrupar juegos. Las colecciones aparecen en la barra lateral y en <b>Agrupar por</b>.</p>
+      <p>Suelta archivos en la ventana para añadir ejecutables tú mismo, o pulsa <b>Añadir un programa manualmente</b> en <b>Buscar bibliotecas</b>. Cambia entre lista y cuadrícula con los botones sobre la lista. Pulsa <b>Añadir a una colección</b> en los detalles de un juego para agrupar juegos. Las pestañas sobre la lista muestran todos los juegos, tus favoritos, tus colecciones y los que ocultaste, de la biblioteca abierta en la barra lateral.</p>
       <h3>Bibliotecas de plataformas</h3>
-      <p>Pulsa <b>Buscar bibliotecas</b> en la barra lateral para encontrar juegos instalados con Steam, Epic Games Launcher, GOG Galaxy, la app de Xbox (solo Windows) y Heroic. Marca los que quieras y pulsa <b>Importar</b>. La barra lateral filtra tu lista por plataforma.</p>
+      <p>Pulsa <b>Buscar bibliotecas</b> en la barra lateral para encontrar juegos instalados con Steam, Epic Games Launcher, GOG Galaxy, la app de Xbox (solo Windows) y Heroic. Selecciona los que quieras en la cuadrícula y pulsa <b>Importar</b>. La barra lateral filtra tu lista por plataforma.</p>
       <h3>Temas y plugins</h3>
-      <p>Abre <b>Ajustes</b> con el botón de controles deslizantes y luego <b>Plugins</b>. Cada búsqueda de plataforma es un plugin que puedes desactivar, configurar o editar. También lo es cada proveedor de metadatos: Steam Store, Wikipedia, el catálogo de GOG, la Epic Games Store y CheapShark obtienen imágenes, descripciones, precios y las listas de las tiendas. Con todos desactivados, lwnchr no se conecta, y las pestañas No instalados y Explorar indican qué falta. Los temas cambian los colores y la disposición. Instala más desde la pestaña <b>Galería</b>. Si un tema rompe la ventana, pulsa <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>D</kbd> para volver al tema Dark. <b>Ajustes → Datos</b> exporta tu biblioteca, tus ajustes y tus complementos a un archivo y los vuelve a importar, en este equipo o en otro.</p>
+      <p>Abre <b>Ajustes</b> con el botón de controles deslizantes y luego <b>Plugins</b>. Cada búsqueda de plataforma es un plugin que puedes desactivar, configurar o editar. También lo es cada proveedor de metadatos: Steam Store, Wikipedia, el catálogo de GOG, la Epic Games Store y CheapShark obtienen imágenes, descripciones, precios y las listas de las tiendas. Con todos desactivados, lwnchr no se conecta, y No instalados y Explorar indican qué falta. Los temas cambian los colores y la disposición. Instala más desde la pestaña <b>Galería</b>. Si un tema rompe la ventana, pulsa <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>D</kbd> para volver al tema Dark. <b>Ajustes → Datos</b> exporta tu biblioteca, tus ajustes y tus complementos a un archivo y los vuelve a importar, en este equipo o en otro.</p>
       <h3>Logros y trofeos</h3>
       <p>La pestaña <b>Logros</b> de un juego los sincroniza desde el primer plugin que lo reconoce: Steam (desde este equipo o con una clave de la Web API), RetroAchievements, trofeos de RPCS3 o la red de Xbox. Activa los que necesitan cuenta y rellena <b>Configurar</b> en <b>Ajustes → Plugins</b>. También puedes marcar logros tú o añadir los tuyos. Esos llevan la etiqueta <b>Puesto a mano</b>, porque ninguna plataforma los ha verificado.</p>
       <h3>Idiomas</h3>
       <p>Elige el idioma de la interfaz en <b>Ajustes</b>, e instala o crea paquetes de idioma en la pestaña <b>Idiomas</b>. El campo <b>Idioma</b> de cada juego define el idioma de los programas que inicia lwnchr (incluidos Wine, Proton y emuladores) y el de sus logros.</p>
       <h3>Emuladores</h3>
-      <p>Añade un emulador en <b>Ajustes → Emuladores</b>. Elige una plantilla, busca su ejecutable y ajusta los argumentos. <code>{rom}</code> se sustituye por la ruta del acceso. Luego pon como ruta del acceso el archivo del juego y elige el emulador en <b>Ejecutar con</b>. Para emuladores Flatpak, usa <code>flatpak</code> como ejecutable y pon <code>run &lt;id de la app&gt;</code> antes de los argumentos.</p>
+      <p>Añade un emulador en <b>Ajustes → Emuladores</b>. La lista viene de los plugins de emuladores: el incluido, <b>Emulators</b>, y los que instales. Un emulador instalado trae ya su ruta; en los demás, busca el ejecutable. <code>{rom}</code> se sustituye por la ruta del acceso. Luego pon como ruta del acceso el archivo del juego y elige el emulador en <b>Ejecutar con</b>, que también ofrece los emuladores instalados que no hayas añadido. Para escribir un Flatpak a mano, usa <code>flatpak</code> como ejecutable y pon <code>run &lt;id de la app&gt;</code> antes de los argumentos.</p>
       <h3>Proton y Wine (Linux)</h3>
       <p>lwnchr encuentra Wine y cada versión de Proton instalada por Steam o colocada en <code>compatibilitytools.d</code>, como GE-Proton. Elige una opción por defecto en <b>Ajustes → Compatibilidad</b> o cámbiala en cada acceso. Cada acceso tiene su propio prefijo. Si <code>umu-run</code> está instalado, lwnchr lo usa para ejecutar Proton.</p>
       <h3>Estadísticas y precios</h3>
@@ -199,12 +201,16 @@ const PAGE = {
 const pt = k => (PAGE[S.settings.lang] || PAGE.en)[k] ?? PAGE.en[k];
 const link = (href, label) => `<a href="${esc(href)}">${esc(label)}</a>`;
 const coffeeBtn = () => `<a class="bmc" href="${DEV.coffee}">${svg('coffee')}<span>${esc(pt('coffee'))}</span></a>`;
-const pageHead = title => `<div class="card-head"><h2>${esc(title)}</h2></div>`;
+// The Settings page's layout. A section is a title above its settings; a setting is its name, a divider and its content.
+const setPage = (title, body, acts = '') => `<div class="page set-col"><div class="set-top"><h2>${esc(title)}</h2>${acts}</div>${body}</div>`;
+// `id` is the control the name labels.
+const setting = (title, body, { id, acts = '' } = {}) => `<section class="set"><div class="set-h"><h3>${id ? `<label for="${id}">${esc(title)}</label>` : esc(title)}</h3>${acts}</div><div class="set-c">${body}</div></section>`;
+// A named control inside a setting.
+const setOpt = (title, field, id) => `<div class="opt">${id ? `<label for="${id}">${esc(title)}</label>` : `<span>${esc(title)}</span>`}${field}</div>`;
 
 function aboutPage() {
   const i = S.info;
-  return `<div class="card page">
-    <div class="about-head"><img src="assets/icon.svg" alt="" width="48" height="48">
+  return floatHtml(t('aboutApp'), `<div class="about-head"><img src="assets/icon.svg" alt="" width="48" height="48">
       <div><h2>lwnchr</h2><div class="muted">v${esc(i.version)} · ${esc(i.platform)} ${esc(i.arch)}</div></div></div>
     <p class="desc">${esc(pt('tagline'))}</p>
     <h3>${esc(pt('developer'))}</h3>
@@ -221,19 +227,18 @@ function aboutPage() {
       <li>${svg('legal')}<a href="#" data-page="legal">${esc(pt('legal'))}</a></li>
     </ul>
     <div class="foot"><span>© ${DEV.year} ${esc(DEV.name)} · ${esc(pt('license'))}</span></div>
-    <div class="foot tight"><span>Tauri <b>${esc(i.tauri)}</b></span><span>WebView <b>${esc(i.webview)}</b></span></div>
-  </div>`;
+    <div class="foot tight"><span>Tauri <b>${esc(i.tauri)}</b></span><span>WebView <b>${esc(i.webview)}</b></span></div>`);
 }
 
 function helpPage() {
-  return `<div class="card page">${pageHead(pt('help'))}${pt('helpBody').replace('{lib}', esc(S.info.library))}</div>`;
+  return floatHtml(pt('help'), pt('helpBody').replace('{lib}', esc(S.info.library)));
 }
 
 function legalPage() {
-  return `<div class="card page">${pageHead(pt('legal'))}${pt('legalBody')
+  return floatHtml(pt('legal'), pt('legalBody')
     .replace('{year}', DEV.year)
     .replace('{dev}', esc(`${DEV.name} (${DEV.handle})`))
-    .replace('{gpl}', link('https://www.gnu.org/licenses/gpl-3.0.html', 'GNU GPL v3'))}</div>`;
+    .replace('{gpl}', link('https://www.gnu.org/licenses/gpl-3.0.html', 'GNU GPL v3')));
 }
 
 // First-run setup, in steps: look, game services, metadata providers, a tour, then a first shortcut.
@@ -283,19 +288,16 @@ function setupPage() {
 
 function bugPage() {
   const i = S.info;
-  return `<div class="card page">${pageHead(pt('bug'))}
-    <p>${esc(pt('bugIntro'))}</p>
+  return floatHtml(pt('bug'), `<p>${esc(pt('bugIntro'))}</p>
     <div class="form">
       <label for="b-title">${esc(pt('bugTitle'))}</label><input class="input" id="b-title" maxlength="120">
       <label class="full" for="b-what">${esc(pt('bugWhat'))}</label><textarea class="input full" id="b-what"></textarea>
       <label class="full" for="b-steps">${esc(pt('bugSteps'))}</label><textarea class="input full" id="b-steps" placeholder="1. …&#10;2. …"></textarea>
       <label>${esc(pt('bugSystem'))}</label><code class="sys">lwnchr ${esc(i.version)} · ${esc(i.platform)} ${esc(i.arch)} · Tauri ${esc(i.tauri)} · WebView ${esc(i.webview)}</code>
     </div>
-    <p class="note" style="margin-top:12px">${esc(pt('bugPrivacy'))}</p>
-    <div class="actions"><span class="note" id="bug-note" style="margin-right:auto"></span>
+    <p class="note" style="margin-top:12px">${esc(pt('bugPrivacy'))}</p>`, `<span class="note" id="bug-note" style="margin-right:auto"></span>
       <button class="btn" data-act="bug-copy">${esc(pt('bugCopy'))}</button>
-      <button class="btn primary" data-act="bug-open">${svg('github')}${esc(pt('bugOpen'))}</button></div>
-  </div>`;
+      <button class="btn primary" data-act="bug-open">${svg('github')}${esc(pt('bugOpen'))}</button>`);
 }
 
 // The issue body: what the user wrote plus versions, as GitHub-flavored Markdown.
@@ -319,5 +321,5 @@ function changelogPage() {
       .catch(() => { changelogHtml = '<p class="note">—</p>'; })
       .then(() => { if (S.mode === 'changelog') renderPanel(); });
   }
-  return `<div class="card page changelog">${pageHead(pt('changelog'))}${changelogHtml || `<p class="note">${esc(t('loading'))}</p>`}</div>`;
+  return floatHtml(pt('changelog'), changelogHtml || `<p class="note">${esc(t('loading'))}</p>`, '', 'changelog');
 }

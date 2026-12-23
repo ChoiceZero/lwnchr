@@ -9,11 +9,21 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - Plugins can be of the new `database` type, and stats and database plugins can show tables and links.
 - **Update check**: a banner at the bottom of the sidebar says when a newer lwnchr is out and links to its download page. Choose stable releases, nightly builds or no checks in Settings → General.
 - **Nightly builds** of the newest code, published each night it changed.
+- Adding or editing a shortcut, **Scan libraries**, Help and About open in panels that float over the blurred app, like setup. The scan shows its progress, then a grid of the games each service has, where you select the ones to add. The editor can remove the shortcut.
+- Emulators are now a plugin, of the new `emulators` type. The built-in one supports 17 emulators, finds the installed ones (Flatpaks, AppImages in `~/Applications` and RetroArch cores included) and fills in their path. Plugins from any repository can add more. **Run with** offers installed emulators directly.
+- **Settings → Gallery** lists your plugin repositories with what each one offers, and adds several links at once.
+- The details panel can be closed, with its **×**, the toolbar button or D. It stays closed until you open it again.
+- **Official plugins** in the sidebar opens the plugins of the default gallery. It replaces **Add program**: use **+**, drop files on the window, or **Add a program manually** in **Scan libraries**.
+- The sidebar opens every section, so the bar with Library, Apps, Not installed, Explore and Database is gone. **Explore** and **Not installed** come first in the sidebar. A theme that hides the sidebar still shows the bar.
+- **All**, **Favorites**, **Collections** and **Hidden** tabs above the list, for all games or the library open in the sidebar. They replace the collections and the Hidden section in the sidebar, the All and Favorites buttons and grouping by collection. Inside one library, games no longer repeat its name.
+- **Add to collection** in a game's details puts it in your collections or a new one.
+- Covers in the grid show a clearer overlay under the pointer: a dark shade with a larger play button, the playtime and when you last played.
+- Linux downloads now include an .rpm and a portable .tar.gz.
 - **Statistics** tab and a yearly **Wrapped** every 1 December, from the new **Advanced statistics** plugin. It isn't built in: add it from the gallery. It shows playtime by day, game, genre and platform, habits, streaks and new games in your store libraries, and keeps everything on this computer.
 - **Data usage policy**: a plugin that reads your library must say what it collects, why, where it is kept, who gets it, for how long and how to delete it. lwnchr installs it only after you accept that, asks again when the policy or the access changes, and can delete what the plugin recorded.
 - Plugins can be of the new `stats` type and ask for `library` access (`ctx.library()`).
 - **Big screen**: your library in large type for a TV or handheld, from the toolbar or with B. It has shelves of recent games, favorites and collections, a tab for each platform and for apps, and a page for each game. Use a controller, the arrow keys or the mouse.
-- **Favorites**: star a game in the list, its details or with F. The new Favorites tab above the list works for all games, each platform and each collection.
+- **Favorites**: star a game in the list, its details or with F. The Favorites tab above the list works for all games and each platform.
 - The Steam, Heroic, Epic, GOG and Lutris plugins star the games you made favorites there (for Epic and GOG, in Heroic). Your own choice in lwnchr wins. Library plugins report them with `favorite` in `scan`.
 - **Wallpapers**: show the theme's, your own image or none, and set how dark and blurred it is and how opaque the panels are, in Settings → Themes.
 - Themes can bring a wallpaper (`wallpaper`) and style big screen (`bigScreen`). The new **Aurora** theme uses both.
@@ -33,11 +43,11 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - A per-game **Language** that lwnchr passes to the programs it starts (including Wine, Proton and emulators) and uses for achievement names.
 - Plugin compatibility checks: each plugin card lists errors and warnings from its manifest and code, and problems seen while it ran (refused requests, failures, slow runs, unusable results). They run when the Plugins page opens, after an install and after a save; **Check** runs them again.
 - Checks between plugins: plugins can list the plugins they need (`requires`, with an optional minimum version) and the ones they can't run beside (`conflicts`), and cards warn when two library plugins scan the same platform or two metadata providers share a hook and priority.
-- A full-window **Settings** page replaces the settings panel and the Plugins, themes and languages panel. Its sections are General, Themes, Compatibility (Linux), Emulators, Plugins, Languages, Gallery and Data.
+- A full-window **Settings** page replaces the settings panel and the Plugins, themes and languages panel. Its sections are General, Themes, Compatibility (Linux), Emulators, Plugins, Languages, Gallery and Data. Each setting is its name, a divider and its content below.
 - **Settings → Data** exports your library, settings, plugin settings and installed add-ons to one file, and imports such a file by merging it or replacing your data. API keys stay out of exports unless you include them.
 - Plugins whose `requires` aren't met, or that conflict with a plugin that is on, no longer run. Turning on a conflicting plugin offers to turn the other one off.
 - Plugins lwnchr can't run show as **Unsupported** with the reason. Older `plugin.json` shapes are converted, with a warning. The gallery doesn't offer plugins made for a newer lwnchr or another system, and lists what a plugin requires.
-- **Hide** a game from its details panel: it moves to a **Hidden** section in the sidebar. Store recommendations can be hidden too, from their details panel, and show again under the **Hidden** chip.
+- **Hide** a game from its details panel: it moves to the **Hidden** tab above the list. Store recommendations can be hidden too, from their details panel, and show again under the **Hidden** chip.
 - An **Adult content** toggle on Not installed and Explore. It is off by default, which hides games Steam marks as adult-only or with frequent nudity or sexual content.
 - Themes have their own section in Settings, with a preview of each one, and the Gallery lists plugins, themes and languages on separate tabs.
 - `lwnchr://install` links, used by the new [gallery site](https://choicezero.github.io/lwnchr-plugins/), add a plugin, theme or language pack. lwnchr always asks first, showing where it comes from and the access it wants, and warns about anything that isn't from its own gallery.
@@ -58,6 +68,8 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - `npm run smoke` runs every library plugin against the real system; CI runs it on Linux, Windows and macOS.
 
 ### Fixed
+- The AppImage draws with the graphics card on computers with the NVIDIA driver. It drew on the processor, which made big screen's animations stutter, most of all with the Aurora theme.
+- Big screen draws the shade over a game's artwork faster on computers without graphics acceleration.
 - A long sidebar scrolls instead of squeezing its entries together.
 - Drop-down menus on Linux follow the theme instead of showing a gray system button.
 - Plugins with file access can no longer read lwnchr's data folder, where the library and every plugin's saved keys are, or the folder the Electron builds used. A failed import tries to put the library and files back as they were; if the disk is full, that can fail too. Plugins whose code an import replaces stay off until their files are written. A plugin you installed yourself keeps its own settings when an import brings settings for a different plugin of the same id (such as the built-in one). A plugin update that asks for new access (files, registry, network) installs turned off until you turn it on.

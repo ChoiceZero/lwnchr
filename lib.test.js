@@ -732,3 +732,39 @@ test('steam-data leaves out a page whose data is malformed and keeps the rest', 
   assert.equal(blocks('depots'), 0);
   assert.equal(blocks('config'), 1);
 });
+
+test('cleanEmulator keeps the known fields as single lines and needs an id and a name', () => {
+  assert.deepEqual(L.cleanEmulator({ id: 'x', name: 'X\nemu', path: 7, extra: 1 }), { id: 'x', name: 'X emu', path: '', args: '"{rom}"', needsSetup: false });
+  assert.equal(L.cleanEmulator({ id: 'x' }), null);
+  assert.equal(L.cleanEmulator(null), null);
+});
+
+// The built-in emulators plugin on a made-up computer: paths is every file and folder that exists.
+async function emulatorsOn(platform, home, paths) {
+  let plugin;
+  new Function('lwnchr', require('node:fs').readFileSync('src/plugins/emulators/main.js', 'utf8'))({ register: p => { plugin = p; } });
+  const sep = platform === 'windows' ? '\\' : '/', under = p => p + sep;
+  const list = await plugin.emulators({ platform, home, join: (...p) => p.join(sep), fs: {
+    exists: async p => paths.some(x => x === p || x.startsWith(under(p))),
+    list: async p => [...new Set(paths.filter(x => x.startsWith(under(p))).map(x => x.slice(under(p).length).split(sep)[0]))],
+  } });
+  assert.ok(list.every(L.cleanEmulator));
+  assert.equal(new Set(list.map(e => e.id)).size, list.length);
+  return id => list.find(e => e.id === id);
+}
+
+test('the emulators plugin finds programs, Flatpaks, AppImages and RetroArch cores', async () => {
+  const linux = await emulatorsOn('linux', '/home/u', ['/usr/bin/dolphin-emu', '/var/lib/flatpak/app/net.pcsx2.PCSX2', '/home/u/Applications/rpcs3-v0.1.AppImage',
+    '/home/u/.local/share/flatpak/app/org.libretro.RetroArch', '/home/u/.var/app/org.libretro.RetroArch/config/retroarch/cores/snes9x_libretro.so']);
+  assert.equal(linux('dolphin').path, '/usr/bin/dolphin-emu');
+  assert.deepEqual([linux('pcsx2').path, linux('pcsx2').args], ['flatpak', 'run --filesystem=host:ro net.pcsx2.PCSX2 -batch -- "{rom}"']);
+  assert.equal(linux('rpcs3').path, '/home/u/Applications/rpcs3-v0.1.AppImage');
+  assert.equal(linux('retroarch').needsSetup, true);
+  assert.equal(linux('retroarch-snes9x').args, 'run org.libretro.RetroArch -L "/home/u/.var/app/org.libretro.RetroArch/config/retroarch/cores/snes9x_libretro.so" "{rom}"');
+  assert.equal(linux('cemu').path, undefined);
+  const win = await emulatorsOn('windows', 'C:\\Users\\u', ['C:\\RetroArch-Win64\\retroarch.exe', 'C:\\RetroArch-Win64\\cores\\mgba_libretro.dll', 'C:\\Program Files\\PCSX2\\pcsx2-qt.exe']);
+  assert.equal(win('pcsx2').path, 'C:\\Program Files\\PCSX2\\pcsx2-qt.exe');
+  assert.equal(win('retroarch-mgba').args, '-L "C:\\RetroArch-Win64\\cores\\mgba_libretro.dll" "{rom}"');
+  const mac = await emulatorsOn('macos', '/Users/u', ['/Applications/PPSSPPSDL.app/Contents/MacOS/PPSSPPSDL']);
+  assert.equal(mac('ppsspp').path, '/Applications/PPSSPPSDL.app/Contents/MacOS/PPSSPPSDL');
+});

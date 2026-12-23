@@ -642,6 +642,14 @@ function cleanStoreItem(x, fallbackService) {
   };
 }
 
+// An emulator from a plugin: { id, name, path, args, needsSetup }. path is empty when it isn't installed; needsSetup: the
+// user has to complete its arguments. Null without an id and a name.
+function cleanEmulator(x) {
+  const line = (v, n) => text(v, n).replace(/[\0-\x1f]+/g, ' ').trim();
+  const id = line(x?.id, 200), name = line(x?.name, 200);
+  return id && name ? { id, name, path: line(x.path, 2000), args: line(x.args, 2000) || '"{rom}"', needsSetup: x.needsSetup === true } : null;
+}
+
 /* ---------- plugin checks ---------- */
 // Hooks lwnchr calls, by plugin type.
 /* ---------- SQLite ---------- */
@@ -737,7 +745,7 @@ function sqliteRows(bytes, table) {
 
 // Store regions for prices, with the currency the stores charge there.
 const STORE_REGIONS = { us: 'USD', ca: 'CAD', gb: 'GBP', de: 'EUR', fr: 'EUR', es: 'EUR', it: 'EUR', nl: 'EUR', pt: 'EUR', ie: 'EUR', pl: 'PLN', no: 'NOK', ch: 'CHF', br: 'BRL', mx: 'MXN', au: 'AUD', nz: 'NZD', jp: 'JPY', kr: 'KRW', in: 'INR' };
-const TYPE_HOOKS = { library: ['scan', 'owned', 'achievements', 'playtime'], achievements: ['achievements'], apps: ['apps'], stats: ['stats'], database: ['charts', 'search', 'summary', 'info'], metadata: ['details', 'trending', 'search', 'items', 'live'] };
+const TYPE_HOOKS = { library: ['scan', 'owned', 'achievements', 'playtime'], achievements: ['achievements'], apps: ['apps'], emulators: ['emulators'], stats: ['stats'], database: ['charts', 'search', 'summary', 'info'], metadata: ['details', 'trending', 'search', 'items', 'live'] };
 const SETTING_TYPES = ['text', 'bool', 'select'];
 // Problems a plugin will hit, from its manifest and code: [{ level: 'error' | 'warning', key, args }]. key is a message id
 // the page translates. hooks (what the plugin registered, from a test run) enables the hook checks.
@@ -1011,5 +1019,5 @@ function applyBackup(cur, b, mode, secretKeys) {
   return { games: [...cur.games, ...clone(add)], settings, added: add.length };
 }
 
-const LW = { isFavorite, toggleFavorite, syncFavorites, nearest, padPress, wallpaper, WALLPAPER, applyEdits, updateKeepsKeys, revertEdits, anySignal, pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, parseInstallLink, isNewer, pickUpdate, cleanStats, cleanDb, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, parseDesktopEntry, desktopExec, appCategory, macCategory, APP_CATS, iniValue, parseIconTheme, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
+const LW = { isFavorite, toggleFavorite, syncFavorites, nearest, padPress, wallpaper, WALLPAPER, applyEdits, updateKeepsKeys, revertEdits, anySignal, pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, cleanEmulator, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, parseInstallLink, isNewer, pickUpdate, cleanStats, cleanDb, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, parseDesktopEntry, desktopExec, appCategory, macCategory, APP_CATS, iniValue, parseIconTheme, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
 if (typeof module === 'object') module.exports = LW;

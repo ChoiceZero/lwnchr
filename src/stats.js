@@ -177,7 +177,7 @@ document.addEventListener('click', e => {
   switch (b.dataset.act) {
     case 'stats-page': Stats.page = b.dataset.v; Stats.render(); $('#store').scrollTop = 0; return $('#store .chip-btn.on')?.focus();
     case 'stats-refresh': return Stats.refresh(true);
-    case 'stats-game': S.filter = 'all'; S.favs = false; openMain('library'); return select(b.dataset.id);
+    case 'stats-game': S.filter = 'all'; S.lib = 'all'; openMain('library'); return select(b.dataset.id);
     case 'wrap-open': return Stats.openWrap(b.dataset.plugin, +b.dataset.year);
     case 'wrap-close': return Stats.closeWrap();
     case 'wrap-back': return Stats.step(Stats.wrap.at - 1);

@@ -29,7 +29,7 @@
 <p class="intro">lwnchr runs on Windows, Linux and macOS. Every build is on the GitHub releases page.</p>
 
 <p><a class="btn primary" href="https://github.com/ChoiceZero/lwnchr/releases">Open the releases page</a></p>
-<div class="table"><table><thead><tr><th scope="col">System</th><th scope="col">File</th><th scope="col">Notes</th></tr></thead><tbody><tr><td>Windows</td><td><code>lwnchr_&lt;version&gt;_x64-setup.exe</code></td><td>Installer. No admin rights needed.</td></tr><tr><td>Windows</td><td><code>lwnchr_&lt;version&gt;_x64_portable.exe</code></td><td>Runs without installing.</td></tr><tr><td>Linux</td><td><code>lwnchr_&lt;version&gt;_amd64.AppImage</code></td><td>Runs on most distributions.</td></tr><tr><td>Linux</td><td><code>lwnchr_&lt;version&gt;_amd64.deb</code></td><td>Debian, Ubuntu and derivatives.</td></tr><tr><td>macOS</td><td><code>lwnchr_&lt;version&gt;_universal.dmg</code></td><td>Apple silicon and Intel, macOS 11 or newer.</td></tr></tbody></table></div>
+<div class="table"><table><thead><tr><th scope="col">System</th><th scope="col">File</th><th scope="col">Notes</th></tr></thead><tbody><tr><td>Windows</td><td><code>lwnchr_&lt;version&gt;_x64-setup.exe</code></td><td>Installer. No admin rights needed.</td></tr><tr><td>Windows</td><td><code>lwnchr_&lt;version&gt;_x64_portable.exe</code></td><td>Runs without installing.</td></tr><tr><td>Linux</td><td><code>lwnchr_&lt;version&gt;_amd64.AppImage</code></td><td>Runs on most distributions.</td></tr><tr><td>Linux</td><td><code>lwnchr_&lt;version&gt;_amd64.deb</code></td><td>Debian, Ubuntu and derivatives.</td></tr><tr><td>Linux</td><td><code>lwnchr-&lt;version&gt;-1.x86_64.rpm</code></td><td>Fedora and derivatives.</td></tr><tr><td>Linux</td><td><code>lwnchr_&lt;version&gt;_amd64_portable.tar.gz</code></td><td>Runs without installing.</td></tr><tr><td>macOS</td><td><code>lwnchr_&lt;version&gt;_universal.dmg</code></td><td>Apple silicon and Intel, macOS 11 or newer.</td></tr></tbody></table></div>
 <p>lwnchr is built with <a href="https://tauri.app">Tauri</a>. It uses the web view your system already has instead of shipping its own browser, so the download is only a few megabytes.</p>
 
 <h2 id="windows">Windows</h2>
@@ -45,6 +45,11 @@
 ./lwnchr_&lt;version&gt;_amd64.AppImage</code></pre>
 <h3>.deb</h3>
 <pre><code>sudo apt install ./lwnchr_&lt;version&gt;_amd64.deb</code></pre>
+<h3>.rpm</h3>
+<pre><code>sudo dnf install ./lwnchr-&lt;version&gt;-1.x86_64.rpm</code></pre>
+<h3>Portable</h3>
+<pre><code>tar -xzf lwnchr_&lt;version&gt;_amd64_portable.tar.gz
+./lwnchr</code></pre>
 <p>lwnchr needs <strong>WebKitGTK 4.1</strong>, which most desktops already have. If lwnchr doesn't start, install your distribution's <code>webkit2gtk-4.1</code> package (<code>libwebkit2gtk-4.1-0</code> on Debian and Ubuntu).</p>
 
 <h2 id="macos">macOS</h2>

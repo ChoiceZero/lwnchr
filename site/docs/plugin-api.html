@@ -87,6 +87,15 @@ lwnchr.register({
 </ul>
 <p>Every apps plugin's list is shown. <code>LW.parseDesktopEntry</code>, <code>LW.desktopExec</code>, <code>LW.appCategory</code>, <code>LW.parseIconTheme</code> and <code>LW.iniValue</code> help read the Linux menu and icon themes.</p>
 
+<h2 id="emulators">Emulators hook</h2>
+<p>An <code>emulators</code> plugin lists emulators for <strong>Settings → Emulators</strong> and a shortcut's <strong>Run with</strong>. <code>emulators</code> returns a list of <code>{ id, name, path?, args?, needsSetup? }</code>:</p>
+<ul>
+  <li><code>path</code> is the program, when the plugin finds it on this computer. <strong>Run with</strong> offers only those. Leave it out otherwise, and the user browses to it.</li>
+  <li><code>args</code> are the arguments as one line. <code>{rom}</code> is replaced by the shortcut's path. The default is <code>"{rom}"</code>, and the quotes keep a path with spaces in one piece.</li>
+  <li><code>needsSetup: true</code> means the user has to complete the arguments first, as with RetroArch without a core. <strong>Run with</strong> leaves it out.</li>
+</ul>
+<p>Adding an emulator copies these values to the user's settings, so a later version of the plugin doesn't change it.</p>
+
 <h2 id="stats">Stats hook</h2>
 <p>A <code>stats</code> plugin fills the <strong>Statistics</strong> tab. lwnchr runs it when it starts, when the tab opens and once a day. <code>stats</code> returns <code>{ save, pages, wrapped }</code>:</p>
 <pre><code>lwnchr.register({

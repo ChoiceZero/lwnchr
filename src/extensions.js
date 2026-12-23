@@ -1,5 +1,5 @@
 'use strict';
-/* global Stats, Db, S, t, esc, svg, $, save, saveSoon, render, renderPanel, renderStore, refreshStore, loadApps, renderSide, platIcon, platLabel, flash, chipBtn, applyAccent, LW, api, STR, PAGE, DEV */
+/* global Stats, Db, S, t, esc, svg, $, save, saveSoon, render, renderPanel, renderStore, refreshStore, loadApps, renderSide, platIcon, platLabel, flash, chipBtn, applyAccent, LW, api, STR, PAGE, DEV, setPage, setting, setOpt */
 // Plugins, themes, language packs and galleries.
 //
 // Plugin: a folder with plugin.json (manifest) and a JS entry file. Plugins call lwnchr.register({ scan, owned, achievements })
@@ -18,12 +18,12 @@
 const DEFAULT_GALLERY = 'https://github.com/ChoiceZero/lwnchr-plugins';
 const GALLERY_SITE = 'https://choicezero.github.io/lwnchr-plugins/';
 const PERMS = ['fs', 'registry', 'network', 'library'];
-const Ext = { plugins: [], themes: [], langs: [], galleries: {}, ui: { open: null, edit: null, gal: 'plugins', link: null } };
+const Ext = { plugins: [], themes: [], langs: [], galleries: {}, ui: { open: null, edit: null, gal: 'plugins', repos: { text: '', bad: false }, link: null } };
 
 const XS = {
   en: {
     title: 'Plugins, themes and languages', plugins: 'Plugins', themes: 'Themes', langs: 'Languages', gallery: 'Gallery', plugin: 'Plugin', theme: 'Theme', lang: 'Language',
-    newLang: 'New language', coverage: '{0}% translated', achievementsTag: 'Achievements', metadataTag: 'Metadata', appsTag: 'Apps', statsTag: 'Statistics', databaseTag: 'Database',
+    newLang: 'New language', coverage: '{0}% translated', achievementsTag: 'Achievements', metadataTag: 'Metadata', appsTag: 'Apps', emulatorsTag: 'Emulators', statsTag: 'Statistics', databaseTag: 'Database',
     policy: 'Data usage policy', policyAccept: 'I accept the data usage policy', policyNeeded: 'Off until you accept its data usage policy.', policyReview: 'Review the policy', acceptBtn: 'Accept',
     policyBy: 'Written by {0}. lwnchr enforces the access listed above.', policyCollects: 'What it collects', policyPurpose: 'What for', policyStorage: 'Where it is kept', policySharing: 'Who it is shared with', policyRetention: 'How long it is kept', policyControl: 'How to stop it and delete the data',
     policyOffline: 'It has no network access, so lwnchr\'s sandbox stops it from sending anything.', policyOnline: 'It can send data to: {0}.', policyChanged: 'the plugin changed its data usage policy; open the link again',
@@ -35,11 +35,11 @@ const XS = {
     builtin: 'Built-in', userItem: 'Installed', overrides: 'Replaces built-in', off: 'Off',
     configure: 'Configure', edit: 'Edit', remove: 'Remove', reset: 'Reset to built-in', update: 'Update to {0}', install: 'Install', installed: 'Installed',
     newPlugin: 'New plugin', newTheme: 'New theme', duplicate: 'Duplicate', use: 'Use', inUse: 'In use', repository: 'Repository', by: 'by {0}',
-    permFs: 'Reads files', permRegistry: 'Reads the Windows registry', permNetwork: 'Network: {0}', permLibrary: 'Reads your library, playtime and sessions', permApps: 'Chooses the programs the Apps tab starts', noPerms: 'No special access',
+    permFs: 'Reads files', permRegistry: 'Reads the Windows registry', permNetwork: 'Network: {0}', permLibrary: 'Reads your library, playtime and sessions', permApps: 'Chooses the programs the Apps tab starts', permEmulators: 'Suggests the programs that start your games', noPerms: 'No special access',
     sandboxNote: 'Plugins run in a sandbox and can only use the access listed on their card. Install plugins only from galleries you trust.',
     themeNote: 'Themes set colors, fonts, corners, the wallpaper, big screen and the layout: where the sidebar, details panel and toolbar go, and how dense lists are. If a theme breaks the window, press Ctrl+Shift+D to go back to Dark.',
-    galleries: 'Gallery links', addGallery: 'Add', galleryPh: 'https://github.com/owner/repo', badGallery: 'Use a GitHub repository link, like https://github.com/owner/repo, or an https link to a folder with a gallery.json file.',
-    galleryEmpty: 'This gallery lists nothing yet.', galleryError: "Couldn't load this gallery: {0}", galleryNote: 'A gallery is a GitHub repository or a web folder with a gallery.json file. The format is described in the default gallery\'s README.',
+    galleries: 'Plugin repositories', repoCounts: '{0} plugins, {1} themes, {2} languages', addGallery: 'Add', galleryPh: 'https://github.com/owner/repo', badGallery: 'Use a GitHub repository link, like https://github.com/owner/repo, or an https link to a folder with a gallery.json file.',
+    galleryEmpty: 'This gallery lists nothing yet.', galleryError: "Couldn't load this gallery: {0}", galleryNote: 'Add as many as you like: paste one link per line. A gallery is a GitHub repository or a web folder with a gallery.json file. The format is described in the default gallery\'s README.',
     editTitle: 'Edit {0}', newTitle: 'New {0}', save: 'Save', cancel: 'Cancel', saved: 'Saved {0}', installedMsg: 'Installed {0}', newPermsOff: 'Installed {0}. It asks for new access ({1}), so it is off until you turn it on.', removed: 'Removed {0}',
     notOnSystem: 'Not available on this system', needsApp: 'Needs lwnchr {0} or newer', broken: 'Unsupported: {0}', idTaken: 'Something else already uses the id "{0}".',
     idChanged: 'The id can\'t change while editing. Duplicate it to make a copy with a new id.', loading: 'Loading…', reloadNote: 'Changes apply to the next library scan or achievements sync.',
@@ -83,7 +83,7 @@ const XS = {
   },
   es: {
     title: 'Plugins, temas e idiomas', plugins: 'Plugins', themes: 'Temas', langs: 'Idiomas', gallery: 'Galería', plugin: 'Plugin', theme: 'Tema', lang: 'Idioma',
-    newLang: 'Nuevo idioma', coverage: '{0}% traducido', achievementsTag: 'Logros', metadataTag: 'Metadatos', appsTag: 'Aplicaciones', statsTag: 'Estadísticas', databaseTag: 'Base de datos',
+    newLang: 'Nuevo idioma', coverage: '{0}% traducido', achievementsTag: 'Logros', metadataTag: 'Metadatos', appsTag: 'Aplicaciones', emulatorsTag: 'Emuladores', statsTag: 'Estadísticas', databaseTag: 'Base de datos',
     policy: 'Política de uso de datos', policyAccept: 'Acepto la política de uso de datos', policyNeeded: 'Desactivado hasta que aceptes su política de uso de datos.', policyReview: 'Ver la política', acceptBtn: 'Aceptar',
     policyBy: 'La escribe {0}. lwnchr hace cumplir los accesos de arriba.', policyCollects: 'Qué recopila', policyPurpose: 'Para qué', policyStorage: 'Dónde se guarda', policySharing: 'Con quién se comparte', policyRetention: 'Cuánto tiempo se guarda', policyControl: 'Cómo pararlo y borrar los datos',
     policyOffline: 'No tiene acceso a la red, así que el sandbox de lwnchr le impide enviar nada.', policyOnline: 'Puede enviar datos a: {0}.', policyChanged: 'el plugin cambió su política de uso de datos; vuelve a abrir el enlace',
@@ -95,11 +95,11 @@ const XS = {
     builtin: 'Incluido', userItem: 'Instalado', overrides: 'Sustituye al incluido', off: 'Desactivado',
     configure: 'Configurar', edit: 'Editar', remove: 'Quitar', reset: 'Volver al incluido', update: 'Actualizar a {0}', install: 'Instalar', installed: 'Instalado',
     newPlugin: 'Nuevo plugin', newTheme: 'Nuevo tema', duplicate: 'Duplicar', use: 'Usar', inUse: 'En uso', repository: 'Repositorio', by: 'de {0}',
-    permFs: 'Lee archivos', permRegistry: 'Lee el registro de Windows', permNetwork: 'Red: {0}', permLibrary: 'Lee tu biblioteca, tiempo de juego y sesiones', permApps: 'Elige los programas que abre la pestaña Aplicaciones', noPerms: 'Sin accesos especiales',
+    permFs: 'Lee archivos', permRegistry: 'Lee el registro de Windows', permNetwork: 'Red: {0}', permLibrary: 'Lee tu biblioteca, tiempo de juego y sesiones', permApps: 'Elige los programas que abre la pestaña Aplicaciones', permEmulators: 'Sugiere los programas que inician tus juegos', noPerms: 'Sin accesos especiales',
     sandboxNote: 'Los plugins se ejecutan aislados y solo pueden usar los accesos que muestra su tarjeta. Instala plugins solo de galerías de confianza.',
     themeNote: 'Los temas definen colores, fuentes, esquinas, el fondo, la pantalla grande y la disposición: dónde van la barra lateral, el panel de detalles y la barra de herramientas, y la densidad de las listas. Si un tema rompe la ventana, pulsa Ctrl+Mayús+D para volver al tema Dark.',
-    galleries: 'Enlaces de galerías', addGallery: 'Añadir', galleryPh: 'https://github.com/usuario/repo', badGallery: 'Usa un enlace a un repositorio de GitHub, como https://github.com/usuario/repo, o un enlace https a una carpeta con un archivo gallery.json.',
-    galleryEmpty: 'Esta galería aún no tiene nada.', galleryError: 'No se pudo cargar esta galería: {0}', galleryNote: 'Una galería es un repositorio de GitHub o una carpeta web con un archivo gallery.json. El formato está descrito en el README de la galería predeterminada.',
+    galleries: 'Repositorios de plugins', repoCounts: '{0} plugins, {1} temas, {2} idiomas', addGallery: 'Añadir', galleryPh: 'https://github.com/usuario/repo', badGallery: 'Usa un enlace a un repositorio de GitHub, como https://github.com/usuario/repo, o un enlace https a una carpeta con un archivo gallery.json.',
+    galleryEmpty: 'Esta galería aún no tiene nada.', galleryError: 'No se pudo cargar esta galería: {0}', galleryNote: 'Añade todos los que quieras: pega un enlace por línea. Una galería es un repositorio de GitHub o una carpeta web con un archivo gallery.json. El formato está descrito en el README de la galería predeterminada.',
     editTitle: 'Editar {0}', newTitle: 'Nuevo: {0}', save: 'Guardar', cancel: 'Cancelar', saved: 'Guardado: {0}', installedMsg: 'Instalado: {0}', newPermsOff: 'Instalado: {0}. Pide accesos nuevos ({1}), así que queda apagado hasta que lo actives.', removed: 'Quitado: {0}',
     notOnSystem: 'No disponible en este sistema', needsApp: 'Requiere lwnchr {0} o posterior', broken: 'No compatible: {0}', idTaken: 'Otro elemento ya usa el id "{0}".',
     idChanged: 'El id no puede cambiar al editar. Duplícalo para hacer una copia con otro id.', loading: 'Cargando…', reloadNote: 'Los cambios se aplican en el próximo escaneo de la biblioteca o sincronización de logros.',
@@ -147,7 +147,7 @@ const xt = (k, ...a) => (XS[S.settings.lang]?.[k] ?? XS.en[k]).replace(/\{(\d)\}
 /* ---------- validation ---------- */
 const ID_RE = /^[a-z0-9][a-z0-9-]{0,40}$/;
 const LANG_ID = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/;
-const TYPES = ['library', 'achievements', 'metadata', 'apps', 'stats', 'database'];
+const TYPES = ['library', 'achievements', 'metadata', 'apps', 'emulators', 'stats', 'database'];
 // A data usage policy: one object of these texts per language, English at least. "collects" is a list.
 const POLICY_KEYS = ['collects', 'purpose', 'storage', 'sharing', 'retention', 'control'];
 const META_HOOKS = ['details', 'trending', 'search', 'items', 'live'];
@@ -436,7 +436,14 @@ const mayRun = p => Ext.plugins.includes(p) && pluginEnabled(p) && !pluginBlocke
 const activePlugins = () => Ext.plugins.filter(p => p.manifest && pluginEnabled(p) && !pluginBlocked(p));
 
 // Library scan for the Libraries page: one entry per enabled library plugin.
-Ext.scan = () => Promise.all(Ext.plugins.filter(p => p.manifest?.type === 'library' && pluginEnabled(p) && !pluginBlocked(p)).map(async p => {
+// step(done, total) is called when the scan starts and as each plugin finishes.
+Ext.scan = (step = () => {}) => {
+  const ps = activePlugins().filter(p => p.manifest.type === 'library');
+  let done = 0;
+  step(0, ps.length);
+  return Promise.all(ps.map(p => scanPlugin(p).finally(() => step(++done, ps.length))));
+};
+async function scanPlugin(p) {
   const base = { id: p.id, name: p.manifest.name, platform: p.manifest.platform || p.id, games: [] };
   const blocked = pluginBlocked(p);
   if (blocked) return { ...base, unsupported: blocked };
@@ -449,7 +456,14 @@ Ext.scan = () => Promise.all(Ext.plugins.filter(p => p.manifest?.type === 'libra
   } catch (e) {
     return { ...base, error: String(e?.message || e) };
   }
-}));
+}
+
+/* ---------- emulators plugins (Settings → Emulators and "Run with") ---------- */
+const emulatorPlugins = () => activePlugins().filter(p => p.manifest.type === 'emulators');
+Ext.hasEmulators = () => emulatorPlugins().length > 0;
+// The emulators each plugin supports: [{ id, name, list }]. A plugin that fails lists none; its card shows why.
+Ext.emulators = () => Promise.all(emulatorPlugins().map(async p => ({ id: p.id, name: p.manifest.name,
+  list: validList(p, 'emulators', await runPlugin(p, 'emulators').catch(() => null), LW.cleanEmulator, 500) })));
 
 /* ---------- apps plugins (the Apps tab) ---------- */
 // An app: { id, name, category, path, args, icon }. icon is a file path or an inline image (data: URL).
@@ -495,6 +509,9 @@ async function storeList(hook, extra) {
   return rs.flatMap((r, i) => r.status === 'fulfilled' ? validList(ps[i], hook, r.value, x => storeItem(x, ps[i]), 2000) : [])
     .filter(g => !seen.has(g.key) && seen.add(g.key));
 }
+// Covers for Steam games by app id, from the "items" providers; none when they are off or fail.
+Ext.steamArt = async ids => ids.length && Ext.hasProvider('items')
+  ? Object.fromEntries((await storeList('items', { steamAppIds: [...new Set(ids)] }).catch(() => [])).filter(g => g.steamAppId && g.image).map(g => [g.steamAppId, g.image])) : {};
 Ext.trending = kind => storeList('trending', { kind: kind === 'popular' ? 'popular' : 'trending' });
 Ext.search = query => storeList('search', { query: str(query, 200) });
 
@@ -678,13 +695,11 @@ function setWallpaper(change) {
 }
 Ext.wallpaperForm = () => {
   const own = S.settings.wallpaper || {}, mode = own.mode || 'theme', w = currentWallpaper();
-  return `<label for="wp-mode">${esc(xt('wallpaper'))}</label>
-    <div><select class="input" id="wp-mode">${[['theme', 'wpTheme'], ['image', 'wpImage'], ['none', 'wpNone']].map(([k, l]) => `<option value="${k}" ${mode === k ? 'selected' : ''}>${esc(xt(l))}</option>`).join('')}</select>
-      <div class="note">${esc(xt(mode === 'theme' && !w ? 'wpNoTheme' : 'wpNote'))}</div></div>
-    ${mode === 'image' ? `<label for="wp-image">${esc(xt('wpPath'))}</label>
-    <div class="field"><input class="input" id="wp-image" value="${esc(own.image)}" placeholder="https://… or /path/to/image.jpg"><button class="btn" data-act="ext-wp-pick" aria-label="${esc(t('browse'))}">${svg('folder')}</button></div>` : ''}
-    ${w ? LW.WALLPAPER.map(([k, name, min, max]) => `<label for="wp-${k}">${esc(xt(`wp${k[0].toUpperCase()}${k.slice(1)}`))}</label>
-    <input type="range" id="wp-${k}" data-wp="${k}" min="${min}" max="${max}" value="${parseFloat(w.vars[name])}">`).join('') : ''}`;
+  return `<select class="input" id="wp-mode">${[['theme', 'wpTheme'], ['image', 'wpImage'], ['none', 'wpNone']].map(([k, l]) => `<option value="${k}" ${mode === k ? 'selected' : ''}>${esc(xt(l))}</option>`).join('')}</select>
+    <p class="note">${esc(xt(mode === 'theme' && !w ? 'wpNoTheme' : 'wpNote'))}</p>
+    ${mode === 'image' ? setOpt(xt('wpPath'), `<div class="field"><input class="input" id="wp-image" value="${esc(own.image)}" placeholder="https://… or /path/to/image.jpg"><button class="btn" data-act="ext-wp-pick" aria-label="${esc(t('browse'))}">${svg('folder')}</button></div>`, 'wp-image') : ''}
+    ${w ? `<div class="opt-row">${LW.WALLPAPER.map(([k, name, min, max]) => setOpt(xt(`wp${k[0].toUpperCase()}${k.slice(1)}`),
+      `<input type="range" id="wp-${k}" data-wp="${k}" min="${min}" max="${max}" value="${parseFloat(w.vars[name])}">`, `wp-${k}`)).join('')}</div>` : ''}`;
 };
 document.addEventListener('input', e => { if (e.target.dataset.wp) setWallpaper({ [e.target.dataset.wp]: +e.target.value }); });
 document.addEventListener('change', e => {
@@ -787,6 +802,13 @@ Ext.achievements = async g => {
 /* ---------- galleries ---------- */
 const galleries = () => S.settings.galleries ??= [DEFAULT_GALLERY];
 
+// Adds every usable link in the text (one per line); the others stay in the field, marked.
+function addRepos(text) {
+  const links = text.split(/[\s,]+/).filter(Boolean), bad = links.filter(v => !LW.galleryBase(v));
+  for (const v of links) if (LW.galleryBase(v) && !galleries().some(u => LW.galleryBase(u) === LW.galleryBase(v))) galleries().push(v);
+  Ext.ui.repos = { text: bad.join('\n'), bad: bad.length > 0 || !links.length };
+}
+
 async function loadGallery(url, force) {
   if (Ext.galleries[url] && !force) return;
   Ext.galleries[url] = { loading: true };
@@ -858,7 +880,7 @@ async function installItem(url, kind, id, shown, policy) {
       // An update that asks for access the old version didn't have (files, registry, network) stays off until the user
       // turns it on.
       const added = old ? (manifest.permissions || []).filter(x => !(old.permissions || []).includes(x)) : [];
-      if (old && manifest.type === 'apps' && old.type !== 'apps') added.push('apps'); // it picks programs to start
+      if (old && ['apps', 'emulators'].includes(manifest.type) && old.type !== manifest.type) added.push(manifest.type); // it picks programs to start
       const wasOn = st.enabled;
       const isUser = rec?.source === 'user', oldJson = isUser ? await api.user.read('plugins', `${id}/plugin.json`) : null;
       const oldCode = isUser && old?.entry ? await api.user.read('plugins', `${id}/${old.entry}`) : null;
@@ -899,7 +921,7 @@ async function installItem(url, kind, id, shown, policy) {
       try { await loadPlugins(); if (!failed && !added.length) st.enabled = true; } finally { codeGen[id]++; replacing.delete(id); }
       if (failed) throw failed;
       invalidateScans();
-      const perms = added.map(x => ({ fs: xt('permFs'), registry: xt('permRegistry'), network: xt('permNetwork', (manifest.hosts || []).join(', ') || '—'), library: xt('permLibrary'), apps: xt('permApps') })[x] || x);
+      const perms = added.map(x => ({ fs: xt('permFs'), registry: xt('permRegistry'), network: xt('permNetwork', (manifest.hosts || []).join(', ') || '—'), library: xt('permLibrary'), apps: xt('permApps'), emulators: xt('permEmulators') })[x] || x);
       return done((added.length ? xt('newPermsOff', e.name, perms.join(', ')) : xt('installedMsg', e.name)) + await checkSummary(id));
     } else {
       const data = JSON.parse(await api.getText(`${g.base}${e.path}`));
@@ -1027,7 +1049,7 @@ async function saveFile(kind, data) {
 
 // Results from plugins are cached per session; a plugin change means scanning again.
 function invalidateScans() {
-  S.gen++; S.scan = null; S.apps.list = null;
+  S.gen++; S.scan = null; S.emus = null; S.apps.list = null;
   Object.assign(S.store, { owned: null, trending: null, popular: null, search: null });
   Stats.reset(); Db.reset();
   if (S.main !== 'library') refreshStore();
@@ -1153,7 +1175,7 @@ const metaLine = (m, extra = '') => `<div class="ext-meta">${[
 ].filter(Boolean).join(' · ')}</div>`;
 const permsLine = m => {
   const p = m.permissions || [];
-  const parts = [m.type === 'apps' && xt('permApps'), p.includes('fs') && xt('permFs'), p.includes('registry') && xt('permRegistry'), p.includes('network') && xt('permNetwork', (m.hosts || []).join(', ') || '—'), p.includes('library') && xt('permLibrary')].filter(Boolean);
+  const parts = [m.type === 'apps' && xt('permApps'), m.type === 'emulators' && xt('permEmulators'), p.includes('fs') && xt('permFs'), p.includes('registry') && xt('permRegistry'), p.includes('network') && xt('permNetwork', (m.hosts || []).join(', ') || '—'), p.includes('library') && xt('permLibrary')].filter(Boolean);
   return `<div class="ext-perms">${svg('legal')}${esc(parts.length ? parts.join(' · ') : xt('noPerms'))}</div>`;
 };
 // The gallery an item updates from: for a plugin, the one it was installed from while that gallery still lists it.
@@ -1167,17 +1189,17 @@ const galleryVersion = (kind, id) => { const u = updateSource(kind, id); return 
 
 function configForm(p) {
   const cfg = pluginConfig(p);
-  return `<div class="form ext-config">${(p.manifest.settings || []).map(f => {
-    const key = str(f.key, 60), label = esc(str(f.label) || key), v = cfg[key];
-    const field = f.type === 'bool' ? `<input type="checkbox" class="switch" data-ext-cfg="${esc(key)}" ${v ? 'checked' : ''}>`
-      : f.type === 'select' ? `<select class="input" data-ext-cfg="${esc(key)}">${(f.options || []).map(o => `<option ${String(o) === String(v) ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`
-      : f.multiline ? `<textarea class="input mono" rows="3" data-ext-cfg="${esc(key)}" placeholder="${esc(str(f.placeholder))}">${esc(v)}</textarea>`
-      : `<input class="input" type="${f.secret ? 'password' : 'text'}" data-ext-cfg="${esc(key)}" value="${esc(v)}" placeholder="${esc(str(f.placeholder))}" autocomplete="off">`;
-    return `<label>${label}</label>${field}`;
+  return `<div class="ext-config">${(p.manifest.settings || []).map((f, i) => {
+    const key = str(f.key, 60), id = `ext-cfg-${i}`, v = cfg[key];
+    const field = f.type === 'bool' ? `<input type="checkbox" class="switch" id="${id}" data-ext-cfg="${esc(key)}" ${v ? 'checked' : ''}>`
+      : f.type === 'select' ? `<select class="input" id="${id}" data-ext-cfg="${esc(key)}">${(f.options || []).map(o => `<option ${String(o) === String(v) ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`
+      : f.multiline ? `<textarea class="input mono" rows="3" id="${id}" data-ext-cfg="${esc(key)}" placeholder="${esc(str(f.placeholder))}">${esc(v)}</textarea>`
+      : `<input class="input" type="${f.secret ? 'password' : 'text'}" id="${id}" data-ext-cfg="${esc(key)}" value="${esc(v)}" placeholder="${esc(str(f.placeholder))}" autocomplete="off">`;
+    return setOpt(str(f.label) || key, field, id);
   }).join('')}</div><p class="note">${esc(xt('reloadNote'))}</p>`;
 }
 
-const TYPE_ICON = { achievements: 'trophy', stats: 'stats', database: 'database' };
+const TYPE_ICON = { achievements: 'trophy', emulators: 'gamepad', stats: 'stats', database: 'database' };
 function pluginCard(p) {
   const m = p.manifest || { name: p.name || p.id };
   const on = pluginEnabled(p), blocked = pluginBlocked(p), open = Ext.ui.open === p.id;
@@ -1242,7 +1264,7 @@ function themeCard(x) {
   return `<div class="ext ${active ? 'active' : ''}">
     ${themeShot(th)}
     <div class="ext-h"><b>${esc(th.name)}</b><span class="tag">${esc(tag)}</span>
-      ${active ? `<span class="tag on">${esc(xt('inUse'))}</span>` : `<button class="btn primary sm" data-act="ext-use" data-id="${esc(x.id)}">${esc(xt('use'))}</button>`}</div>
+      ${active ? `<span class="tag on">${esc(xt('inUse'))}</span>` : `<button class="btn sm" data-act="ext-use" data-id="${esc(x.id)}">${esc(xt('use'))}</button>`}</div>
     ${th.description ? `<p class="ext-d">${esc(th.description)}</p>` : ''}
     ${metaLine(th)}
     <div class="ext-actions">
@@ -1260,7 +1282,7 @@ function langCard(x) {
   const newer = galleryVersion('lang', x.id);
   return `<div class="ext ${active ? 'active' : ''}">
     <div class="ext-h">${svg('globe')}<b>${esc(l.name)}</b><span class="tag">${esc(x.id)}</span><span class="tag">${esc(tag)}</span>
-      ${active ? `<span class="tag on">${esc(xt('inUse'))}</span>` : `<button class="btn primary sm" data-act="ext-use" data-kind="lang" data-id="${esc(x.id)}">${esc(xt('use'))}</button>`}</div>
+      ${active ? `<span class="tag on">${esc(xt('inUse'))}</span>` : `<button class="btn sm" data-act="ext-use" data-kind="lang" data-id="${esc(x.id)}">${esc(xt('use'))}</button>`}</div>
     ${l.description ? `<p class="ext-d">${esc(l.description)}</p>` : ''}
     ${metaLine(l, esc(xt('coverage', coverage(x))))}
     <div class="ext-actions">
@@ -1284,11 +1306,18 @@ function entryState(e) {
   return { mine, have, why, action: !mine ? 'install' : LW.isNewer(e.version, have) ? 'update' : '' };
 }
 
+// The added repositories: name, address, what each one lists, and Remove for all but the default one.
+const reposHtml = () => `<ul class="repos">${galleries().map(url => {
+  const g = Ext.galleries[url];
+  const has = !g || g.loading ? xt('loading') : g.error ? xt('galleryError', g.error) : xt('repoCounts', g.plugins.length, g.themes.length, g.langs.length);
+  return `<li>${svg('github')}<div><b>${esc(g?.name || url)}</b><a href="${esc(url)}">${esc(url.replace(/^https:\/\//, ''))}</a><span class="note ${g?.error ? 'ext-warn' : ''}">${esc(has)}</span></div>
+    ${url === DEFAULT_GALLERY ? `<span class="tag">${esc(xt('builtin'))}</span>` : `<button class="icon-btn" data-act="ext-gal-remove" data-url="${esc(url)}" title="${esc(xt('remove'))}" aria-label="${esc(`${xt('remove')}: ${g?.name || url}`)}">${svg('deleting')}</button>`}</li>`;
+}).join('')}</ul>`;
+
 // One gallery's plugins, themes or languages (Ext.ui.gal).
 function galleryHtml(url) {
   const g = Ext.galleries[url];
-  const head = `<div class="gal-h">${svg('github')}<a href="${esc(url)}">${esc(g?.name || url)}</a>
-    ${url === DEFAULT_GALLERY ? '' : `<button class="icon-btn" data-act="ext-gal-remove" data-url="${esc(url)}" title="${esc(xt('remove'))}" aria-label="${esc(xt('remove'))}">${svg('deleting')}</button>`}</div>`;
+  const head = `<div class="gal-h">${svg('github')}<a href="${esc(url)}">${esc(g?.name || url)}</a></div>`;
   if (!g || g.loading) return `<div class="gal">${head}<p class="note">${esc(xt('loading'))}</p></div>`;
   if (g.error) return `<div class="gal">${head}<p class="note ext-warn">${esc(xt('galleryError', g.error))}</p></div>`;
   const items = g[Ext.ui.gal];
@@ -1307,38 +1336,39 @@ function galleryHtml(url) {
       ${needs.length ? `<p class="note">${esc(xt('galRequires', needs.join(', ')))}</p>` : ''}
     </div>`;
   };
-  return `<div class="gal">${head}${g.description ? `<p class="note">${esc(g.description)}</p>` : ''}${items.length ? items.map(row).join('') : `<p class="note">${esc(xt('galleryEmpty'))}</p>`}</div>`;
+  return `<div class="gal">${head}${g.description ? `<p class="note">${esc(g.description)}</p>` : ''}${items.length ? `<div class="gal-grid">${items.map(row).join('')}</div>` : `<p class="note">${esc(xt('galleryEmpty'))}</p>`}</div>`;
 }
 
 function editorHtml(ed) {
   const name = ed.id ? (ed.kind === 'plugin' ? Ext.plugins.find(p => p.id === ed.id)?.manifest?.name : FILES[ed.kind].list().find(x => x.id === ed.id)?.[ed.kind]?.name) || ed.id
     : xt({ plugin: 'newPlugin', theme: 'newTheme', lang: 'newLang' }[ed.kind]);
-  return `<div class="card page">${pageHead(ed.id ? xt('editTitle', name) : name)}
-    ${ed.files.map((f, i) => `<label class="code-l" for="ext-f${i}">${esc(f.name)}</label>
-      <textarea class="input mono code" id="ext-f${i}" data-ext-file="${i}" spellcheck="false" autocomplete="off">${esc(f.text)}</textarea>`).join('')}
+  return setPage(ed.id ? xt('editTitle', name) : name, `${ed.files.map((f, i) => setting(f.name,
+      `<textarea class="input mono code" id="ext-f${i}" data-ext-file="${i}" spellcheck="false" autocomplete="off">${esc(f.text)}</textarea>`, { id: `ext-f${i}` })).join('')}
     ${ed.error ? `<p class="note ext-warn">${esc(ed.error)}</p>` : ''}
-    <div class="actions"><button class="btn" data-act="ext-edit-cancel">${esc(xt('cancel'))}</button><button class="btn primary" data-act="ext-edit-save">${esc(xt('save'))}</button></div>
-  </div>`;
+    <div class="actions"><button class="btn" data-act="ext-edit-cancel">${esc(xt('cancel'))}</button><button class="btn primary" data-act="ext-edit-save">${esc(xt('save'))}</button></div>`);
 }
 
+// "New plugin", "New theme" or "New language", shown beside that list's title.
+Ext.newButton = tab => {
+  const n = { plugins: ['plugin', 'newPlugin'], themes: ['theme', 'newTheme'], langs: ['lang', 'newLang'] }[tab];
+  return n ? `<button class="btn" data-act="ext-new" data-kind="${n[0]}">${svg('new')}${esc(xt(n[1]))}</button>` : '';
+};
 // One plugins, themes, languages or gallery section of the Settings page (or the editor, while it is open).
 Ext.section = tab => {
   if (Ext.ui.edit) return editorHtml(Ext.ui.edit);
   if (tab === 'gallery') galleries().forEach(u => loadGallery(u));
+  const repos = Ext.ui.repos;
   if (tab === 'plugins') setTimeout(checkAll);
   const disclaimer = `<p class="note warn disclaimer">${svg('warn')}<span>${esc(xt('disclaimer'))}</span></p>`;
-  return tab === 'plugins' ? `<p class="note">${esc(xt('sandboxNote'))}</p>${disclaimer}${Ext.plugins.map(pluginCard).join('')}
-      <div class="field"><button class="btn" data-act="ext-new" data-kind="plugin">${svg('new')}${esc(xt('newPlugin'))}</button></div>`
-    : tab === 'themes' ? `<p class="note">${esc(xt('themeNote'))}</p><div class="theme-grid">${Ext.themes.map(themeCard).join('')}</div>
-      <div class="field"><button class="btn" data-act="ext-new" data-kind="theme">${svg('new')}${esc(xt('newTheme'))}</button></div>`
-    : tab === 'langs' ? `<p class="note">${esc(xt('langNote'))}</p>${languages().map(l => langCard(Ext.langs.find(x => x.id === l.id))).join('')}
-      <div class="field"><button class="btn" data-act="ext-new" data-kind="lang">${svg('new')}${esc(xt('newLang'))}</button></div>`
+  return tab === 'plugins' ? `<p class="set-intro">${esc(xt('sandboxNote'))}</p>${disclaimer}${Ext.plugins.map(pluginCard).join('')}`
+    : tab === 'themes' ? setting(xt('themes'), `<p class="note">${esc(xt('themeNote'))}</p><div class="theme-grid">${Ext.themes.map(themeCard).join('')}</div>`, { acts: Ext.newButton('themes') })
+    : tab === 'langs' ? `<p class="set-intro">${esc(xt('langNote'))}</p>${languages().map(l => langCard(Ext.langs.find(x => x.id === l.id))).join('')}`
     : tab === 'data' ? dataHtml()
-    : `${disclaimer}<h3>${esc(xt('galleries'))}</h3>
-      <div class="field"><input class="input" id="ext-gal-url" placeholder="${esc(xt('galleryPh'))}" aria-label="${esc(xt('galleries'))}">
+    : disclaimer + setting(xt('galleries'), `${reposHtml()}
+      <div class="field"><textarea class="input ${repos.bad ? 'bad' : ''}" id="ext-gal-url" rows="2" placeholder="${esc(xt('galleryPh'))}" spellcheck="false" aria-describedby="ext-gal-note">${esc(repos.text)}</textarea>
         <button class="btn" data-act="ext-gal-add">${svg('new')}${esc(xt('addGallery'))}</button></div>
-      <p class="note" id="ext-gal-note">${esc(xt('galleryNote'))} <a href="${GALLERY_SITE}">${esc(xt('browseSite'))}</a></p>
-      <div class="chips gal-tabs">${['plugins', 'themes', 'langs'].map(k => chipBtn('ext-gal-tab', k, Ext.ui.gal, xt(k))).join('')}</div>
+      <p class="note ${repos.bad ? 'ext-warn' : ''}" id="ext-gal-note" aria-live="polite">${repos.bad ? esc(xt('badGallery')) : `${esc(xt('galleryNote'))} <a href="${GALLERY_SITE}">${esc(xt('browseSite'))}</a>`}</p>`, { id: 'ext-gal-url' })
+      + `<div class="chips gal-tabs">${['plugins', 'themes', 'langs'].map(k => chipBtn('ext-gal-tab', k, Ext.ui.gal, xt(k))).join('')}</div>
       ${galleries().map(galleryHtml).join('')}`;
 };
 
@@ -1471,24 +1501,22 @@ function dataHtml() {
   const count = kind => b ? LW.backupIds(b.files, kind).length : 0;
   const summary = b && xt('importSummary', b.games.length, count('plugins'), count('themes'), count('langs'),
     b.exported ? new Date(b.exported).toLocaleDateString(S.settings.lang, { dateStyle: 'medium' }) : '?', b.app || '?');
-  return `<p class="desc">${esc(xt('dataNote'))}</p>
-    <h3>${esc(xt('exportTitle'))}</h3>
-    <label class="check"><input type="checkbox" id="ext-secrets" ${Ext.ui.secrets ? 'checked' : ''}> ${esc(xt('includeSecrets'))}</label>
-    ${Ext.ui.secrets ? `<p class="note warn">${svg('warn')}<span>${esc(xt('secretsWarn'))}</span></p>` : ''}
-    <div class="field"><button class="btn primary" data-act="ext-export">${svg('external')}${esc(xt('exportBtn'))}</button></div>
-    <h3>${esc(xt('importTitle'))}</h3>
-    <div class="field"><button class="btn" data-act="ext-import">${svg('folder')}${esc(xt('importBtn'))}</button></div>
-    ${imp?.error ? `<p class="note ext-warn">${esc(imp.error)}</p>` : ''}
-    ${b ? `<div class="ext import-box">
-      <p>${esc(summary)}</p>
-      ${b.secrets ? '' : `<p class="note">${esc(xt('importNoSecrets'))}</p>`}
-      <p class="note">${esc(xt('importMergeNote'))}</p>
-      <p class="note">${esc(xt('importReplaceNote'))}</p>
-      ${imp.failed ? `<p class="note ext-warn">${esc(xt('importFailed', imp.failed))}</p>` : ''}
-      <div class="ext-actions"><button class="btn" data-act="ext-import-cancel">${esc(xt('cancel'))}</button>
-        <button class="btn" data-act="ext-import-apply" data-mode="merge">${esc(xt('importMerge'))}</button>
-        <button class="btn primary" data-act="ext-import-apply" data-mode="replace">${esc(xt('importReplace'))}</button></div>
-    </div>` : ''}`;
+  return `<p class="set-intro">${esc(xt('dataNote'))}</p>
+    ${setting(xt('exportTitle'), `<label class="check"><input type="checkbox" id="ext-secrets" ${Ext.ui.secrets ? 'checked' : ''}> ${esc(xt('includeSecrets'))}</label>
+      ${Ext.ui.secrets ? `<p class="note warn">${svg('warn')}<span>${esc(xt('secretsWarn'))}</span></p>` : ''}
+      <div class="field"><button class="btn primary" data-act="ext-export">${svg('external')}${esc(xt('exportBtn'))}</button></div>`)}
+    ${setting(xt('importTitle'), `<div class="field"><button class="btn" data-act="ext-import">${svg('folder')}${esc(xt('importBtn'))}</button></div>
+      ${imp?.error ? `<p class="note ext-warn">${esc(imp.error)}</p>` : ''}
+      ${b ? `<div class="import-box">
+        <p>${esc(summary)}</p>
+        ${b.secrets ? '' : `<p class="note">${esc(xt('importNoSecrets'))}</p>`}
+        <p class="note">${esc(xt('importMergeNote'))}</p>
+        <p class="note">${esc(xt('importReplaceNote'))}</p>
+        ${imp.failed ? `<p class="note ext-warn">${esc(xt('importFailed', imp.failed))}</p>` : ''}
+        <div class="ext-actions"><button class="btn" data-act="ext-import-cancel">${esc(xt('cancel'))}</button>
+          <button class="btn" data-act="ext-import-apply" data-mode="merge">${esc(xt('importMerge'))}</button>
+          <button class="btn primary" data-act="ext-import-apply" data-mode="replace">${esc(xt('importReplace'))}</button></div>
+      </div>` : ''}`)}`;
 }
 
 /* ---------- events ---------- */
@@ -1537,12 +1565,7 @@ document.addEventListener('click', async e => {
       const src = updateSource(kind, id);
       return src && install(src, kind, id);
     }
-    case 'ext-gal-add': {
-      const v = $('#ext-gal-url').value.trim();
-      if (!LW.galleryBase(v)) { $('#ext-gal-url').classList.add('bad'); $('#ext-gal-note').textContent = xt('badGallery'); return; }
-      if (!galleries().includes(v)) galleries().push(v);
-      save(); renderPanel(); return loadGallery(v, true);
-    }
+    case 'ext-gal-add': addRepos(Ext.ui.repos.text); save(); return renderPanel(); // which loads the new ones
     case 'ext-gal-remove': S.settings.galleries = galleries().filter(u => u !== url); delete Ext.galleries[url]; save(); return renderPanel();
   }
 });
@@ -1550,7 +1573,7 @@ document.addEventListener('click', async e => {
 document.addEventListener('input', e => {
   const el = e.target;
   if (el.dataset.extFile && Ext.ui.edit) Ext.ui.edit.files[+el.dataset.extFile].text = el.value;
-  if (el.id === 'ext-gal-url') el.classList.remove('bad');
+  if (el.id === 'ext-gal-url') { Ext.ui.repos = { text: el.value, bad: false }; el.classList.remove('bad'); }
   if (el.dataset.extCfg) {
     const id = el.closest('[data-ext-id]').dataset.extId, st = pluginState(id);
     (st.config ??= {})[el.dataset.extCfg] = el.type === 'checkbox' ? el.checked : el.value;

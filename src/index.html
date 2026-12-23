@@ -13,6 +13,7 @@
     <span class="sep"></span>
     <button class="icon-btn" data-act="settings" data-i18n-title="settings"></button>
     <div id="status" class="status" aria-live="polite" data-tauri-drag-region></div>
+    <button class="icon-btn" data-act="details" data-i18n-title="hideDetails"></button>
     <button class="icon-btn" data-act="big" data-i18n-title="bigScreen"></button>
     <button class="icon-btn" data-act="help" data-i18n-title="help"></button>
     <button class="icon-btn" data-act="about" data-i18n-title="aboutApp"></button>
@@ -26,9 +27,9 @@
     <nav id="side" class="side"></nav>
     <section class="col">
       <div id="tabs" class="mtabs" role="tablist"></div>
-      <div id="lib-panel" class="lib-panel" role="tabpanel" aria-labelledby="tab-library">
+      <div id="lib-tabs" class="mtabs" role="tablist"></div>
+      <div id="lib-panel" class="lib-panel" role="tabpanel">
       <div class="list-head">
-        <div id="fav-tabs" class="chips" role="group"></div>
         <label class="search"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
           <input id="q" type="search" autocomplete="off" spellcheck="false"><kbd>/</kbd></label>
         <select id="group" class="input"></select>

@@ -13,7 +13,7 @@
 [![License: GPL v3+](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-ffdd00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/choicezero)
 
-<img src="site/assets/screenshot.webp" width="820" alt="The lwnchr window: platforms and collections in the sidebar, a list of games with artwork, and a panel with playtime stats for the selected game.">
+<img src="site/assets/screenshot.webp" width="820" alt="The lwnchr window: platforms in the sidebar, tabs for favorites, collections and hidden games, a list of games with artwork, and a panel with playtime stats for the selected game.">
 
 <table>
 <tr>
@@ -42,13 +42,14 @@
 - **Platform libraries:** scan for installed games from Steam, Epic, GOG, Heroic (including Amazon and sideloaded apps), Lutris, itch.io, Battle.net (Windows) and Xbox (Windows), and import them in one go. A sidebar filters your list by platform. Each platform is a plugin, so you can add more.
 - **Not installed:** an app-store view of the games you own but haven't installed. It covers Steam on this computer, plus Epic and GOG through Heroic. It has a trending banner, search, a store filter and a grid. Click a game to open its store page, or the **ⓘ** button for details in the side panel.
 - **Explore:** the same store view for trending and most-played games, whether you own them or not. It uses Steam's weekly top sellers and most-played charts, GOG's catalog and Epic's free games. Search reaches the whole Steam and GOG stores, and games you own are marked.
-- **Emulators:** set up emulator profiles (RetroArch, Dolphin, PCSX2, DuckStation, RPCS3, Ryujinx, Cemu and more), then launch ROMs with them.
+- **Emulators:** launch ROMs with RetroArch and its cores, Dolphin, PCSX2, DuckStation, RPCS3, Ryujinx, Cemu and more. lwnchr finds the installed ones, and plugins can add others.
 - **Proton and Wine on Linux:** run Windows programs with Wine, Steam's Proton, or GE-Proton. Set a default, or choose per shortcut. lwnchr uses `umu-run` when it's installed.
 - **Search, filter and sort:** search with <kbd>/</kbd>, filter by platform in the sidebar, and sort by name, recently played or most played.
-- **Add anything by hand:** pick a program with **Add program**, or drop files on the window.
-- **Hide what you don't want to see:** hidden games move to their own **Hidden** section, and recommendations you hide go under a **Hidden** chip. Adult games stay out of recommendations unless you turn on **Adult content**.
-- **List or grid, grouped your way:** switch views, tag games into collections, and group by platform or collection.
-- **Favorites:** star games and open the **Favorites** tab for all games, one platform or one collection. Favorites you set in Steam, Heroic and Lutris are starred for you.
+- **Add anything by hand:** press <kbd>N</kbd> and pick a program, or drop files on the window.
+- **Hide what you don't want to see:** hidden games move to the **Hidden** tab, and recommendations you hide go under a **Hidden** chip. Adult games stay out of recommendations unless you turn on **Adult content**.
+- **List or grid, grouped your way:** switch views and group by platform.
+- **Collections:** press **Add to collection** in a game's details, and see your games by collection in the **Collections** tab.
+- **Favorites:** star games and open the **Favorites** tab for all games or one platform. Favorites you set in Steam, Heroic and Lutris are starred for you.
 - **Database:** Steam's trending, most-played, top-selling, new and discounted games, and a page for any Steam app: players, prices by region, DLC, depots, branches, achievements and updates. The main facts also show with each game's description.
 - **Big screen:** your library in large type for a TV or handheld, with a controller, the arrow keys or the mouse. Themes can style it.
 - **Store pages one click away:** open any game on Steam, Epic, GOG or the Microsoft Store.
@@ -71,6 +72,8 @@ Get the latest build from [**Releases**](https://github.com/ChoiceZero/lwnchr/re
 | Windows | `lwnchr_<version>_x64_portable.exe` | Runs without installing |
 | Linux | `lwnchr_<version>_amd64.AppImage` | Run `chmod +x` on it, then run it |
 | Linux | `lwnchr_<version>_amd64.deb` | Debian, Ubuntu and derivatives |
+| Linux | `lwnchr-<version>-1.x86_64.rpm` | Fedora and derivatives |
+| Linux | `lwnchr_<version>_amd64_portable.tar.gz` | Unpack it, then run `lwnchr` |
 | macOS | `lwnchr_<version>_universal.dmg` | Apple silicon and Intel, macOS 11 or newer |
 
 lwnchr is built with [Tauri](https://tauri.app), so it uses your system's web view instead of shipping a browser. The download is a few megabytes. On Windows it needs the WebView2 runtime, which Windows 10 and 11 already include. On Linux it needs WebKitGTK 4.1, which most desktops already have.
@@ -103,6 +106,7 @@ Press <kbd>N</kbd> or **+** to add a shortcut. Give it a name and a path. If you
 | <kbd>N</kbd> | New shortcut |
 | <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>F</kbd> | Search |
 | <kbd>F</kbd> | Add the selected game to favorites, or remove it |
+| <kbd>D</kbd> | Close or open the details panel |
 | <kbd>B</kbd> | Big screen |
 | <kbd>F11</kbd> | Fullscreen |
 | <kbd>Esc</kbd> | Cancel a launch, close the panel, or leave delete mode |
@@ -122,17 +126,19 @@ Click **Scan libraries** in the sidebar. Each enabled library plugin looks in th
 | Battle.net | Blizzard games, from their uninstall entries (Windows only). |
 | Xbox | PC Game Pass and Microsoft Store games: GDK games and older UWP games with Xbox services (Windows only). |
 
-Tick the games you want and press **Import**. Artwork is fetched for each one. Use a plugin's **Configure** button to add folders it should also search.
+The games it found show in a grid for each platform. Select the ones you want and press **Import**. Artwork is fetched for each one. Use a plugin's **Configure** button to add folders it should also search.
 
 The **Stats** tab shows the playtime lwnchr tracked and, next to it, the playtime Steam, Heroic, Lutris or the itch app recorded for the game.
 
 ### Emulators
 
-1. In **Settings → Emulators**, pick a preset and click **Add**.
-2. Browse to the emulator's executable and adjust the arguments. `{rom}` is replaced by the shortcut's path.
+The built-in **Emulators** plugin lists the emulators lwnchr supports and finds the installed ones, Flatpaks and RetroArch cores included. Another emulators plugin adds its own to the same lists.
+
+1. In **Settings → Emulators**, pick an emulator and click **Add**. Installed ones already have their path, and also show under a shortcut's **Run with**, so you can skip this step for them.
+2. Browse to the executable if lwnchr didn't find it, and adjust the arguments. `{rom}` is replaced by the shortcut's path.
 3. Create a shortcut whose path is the ROM or disc image, and choose the emulator under **Run with**.
 
-For a Flatpak emulator, set the executable to `flatpak` and put `run <app id>` before the arguments. For example: `run org.DolphinEmu.dolphin-emu -b -e "{rom}"`.
+To enter a Flatpak emulator by hand, set the executable to `flatpak` and put `run <app id>` before the arguments. For example: `run org.DolphinEmu.dolphin-emu -b -e "{rom}"`.
 
 ### Proton and Wine (Linux)
 
@@ -186,6 +192,7 @@ Open **Settings** from the sliders button in the toolbar. It fills the window; <
 - **Languages:** see above.
 - **Metadata providers:** Steam Store, Epic Games Store, GOG catalog, CheapShark and Wikipedia are plugins too, and SteamGridDB, IGDB and RAWG add artwork and details for any game once you enter a free API key. Pick the store region for prices in **Settings**. They fetch artwork, descriptions, the Explore charts and search, the Steam games in **Not installed**, player counts and prices. Turn one off and lwnchr stops asking that service for anything new (artwork it saved before still loads from its image host). When none is on, **Explore** and **Not installed** show a warning, and **Not installed** also warns when no game service is on.
 - **Steam data:** the plugin behind the **Database** tab and the Steam facts next to a game's description. It isn't affiliated with SteamDB, and reads the same kind of data from Steam, the SteamCMD API and SteamSpy. **Configure** turns the last two off.
+- **Emulators:** the plugin behind **Settings → Emulators** and **Run with**. It looks for emulators in the usual folders and reads nothing else.
 - **Installed apps:** the plugin behind the **Apps** tab and its sidebar section. It lists the apps in the Linux application menu, the Windows Start menu or the macOS Applications folders, with categories, and shows icons from your icon theme on any Linux desktop or the programs' own icons on Windows. Its settings name another icon theme or an icon pack folder.
 - **Advanced statistics:** a plugin you can add from the gallery; it doesn't ship with lwnchr, because recording what you play should be your choice. It adds a **Statistics** tab (playtime by day, game, genre and platform, habits, streaks, new games in your store libraries) and a **Wrapped** of your year every 1 December. Before it installs, lwnchr shows its data usage policy and asks you to accept it. Everything stays on your computer, and **Delete its data** on its card erases it.
 - **Gallery:** browse and install plugins, themes and languages from galleries. The [default gallery](https://github.com/ChoiceZero/lwnchr-plugins) is listed out of the box. Paste a GitHub repository link, or an https link to a web folder with a `gallery.json`, to add another one. Plugins, themes and languages each have their own tab.
@@ -238,7 +245,7 @@ npm test        # run the tests
 npm run build   # package into src-tauri/target/release/bundle/
 ```
 
-`npm run build` makes an AppImage and a .deb on Linux, an NSIS installer on Windows, and an .app and .dmg on macOS (needs the Xcode command line tools).
+`npm run build` makes an AppImage, a .deb and an .rpm on Linux, an NSIS installer on Windows, and an .app and .dmg on macOS (needs the Xcode command line tools).
 
 ## Releasing
 
@@ -253,7 +260,7 @@ The workflow then does four things in order:
 
 1. Sets the app version from the tag.
 2. Runs the tests.
-3. Packages the app for Windows (installer and portable .exe), Linux (AppImage and .deb) and macOS (universal .dmg).
+3. Packages the app for Windows (installer and portable .exe), Linux (AppImage, .deb, .rpm and portable .tar.gz) and macOS (universal .dmg).
 4. Publishes a GitHub release with generated notes. Tags with a `-` suffix are marked as prereleases.
 
 To test the packages without publishing, run the **Release** workflow by hand from the Actions tab. It uploads every package as a build artifact and skips the release.
