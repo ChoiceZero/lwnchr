@@ -1,5 +1,5 @@
 'use strict';
-/* global Stats, Db, S, t, esc, svg, $, save, saveSoon, render, renderPanel, renderStore, refreshStore, loadApps, renderSide, platIcon, platLabel, flash, chipBtn, applyAccent, LW, api, STR, PAGE, DEV, setPage, setting, setOpt */
+/* global Stats, Db, S, t, esc, svg, $, save, saveSoon, render, renderPanel, renderStore, refreshStore, loadApps, loadOwnedPlats, updateChannel, renderSide, platIcon, platLabel, flash, chipBtn, applyAccent, LW, api, STR, PAGE, DEV, setPage, setting, setOpt */
 // Plugins, themes, language packs and galleries.
 //
 // Plugin: a folder with plugin.json (manifest) and a JS entry file. Plugins call lwnchr.register({ scan, owned, achievements })
@@ -39,7 +39,7 @@ const XS = {
     wrapped: 'Wrapped {0}', wrappedReady: 'Wrapped is ready', wrapNext: 'Next', wrapBack: 'Back', wrapDone: 'Done', wrapSlide: 'Part {0} of {1}',
     langNote: 'Language packs translate lwnchr. Strings a pack leaves out show in English, and its text may only use simple formatting. Each game can also have its own language, in its editor.',
     builtin: 'Built-in', userItem: 'Installed', overrides: 'Replaces built-in', off: 'Off',
-    configure: 'Settings', edit: 'Edit', remove: 'Remove', reset: 'Reset to built-in', update: 'Update to {0}', install: 'Install', installed: 'Installed',
+    configure: 'Settings', edit: 'Edit', remove: 'Remove', reset: 'Reset to built-in', update: 'Update to {0}', plugUpdates: 'Plugin updates', install: 'Install', installed: 'Installed',
     newPlugin: 'New plugin', newTheme: 'New theme', duplicate: 'Duplicate', use: 'Use', inUse: 'In use', repository: 'Repository', by: 'by {0}',
     permFs: 'Reads files', permRegistry: 'Reads the Windows registry', permNetwork: 'Network: {0}', permLibrary: 'Reads your library, playtime and sessions', permApps: 'Chooses the programs the Apps tab starts', permEmulators: 'Suggests the programs that start your games', noPerms: 'No special access',
     sandboxNote: 'Plugins run in a sandbox and can only use the access listed on their card. Install plugins only from galleries you trust.',
@@ -105,7 +105,7 @@ const XS = {
     wrapped: 'Resumen {0}', wrappedReady: 'Resumen listo', wrapNext: 'Siguiente', wrapBack: 'Atrás', wrapDone: 'Hecho', wrapSlide: 'Parte {0} de {1}',
     langNote: 'Los paquetes de idioma traducen lwnchr. Los textos que falten se muestran en inglés, y solo pueden usar formato sencillo. Cada juego también puede tener su propio idioma, en su editor.',
     builtin: 'Incluido', userItem: 'Instalado', overrides: 'Sustituye al incluido', off: 'Desactivado',
-    configure: 'Ajustes', edit: 'Editar', remove: 'Quitar', reset: 'Volver al incluido', update: 'Actualizar a {0}', install: 'Instalar', installed: 'Instalado',
+    configure: 'Ajustes', edit: 'Editar', remove: 'Quitar', reset: 'Volver al incluido', update: 'Actualizar a {0}', plugUpdates: 'Actualizaciones de plugins', install: 'Instalar', installed: 'Instalado',
     newPlugin: 'Nuevo plugin', newTheme: 'Nuevo tema', duplicate: 'Duplicar', use: 'Usar', inUse: 'En uso', repository: 'Repositorio', by: 'de {0}',
     permFs: 'Lee archivos', permRegistry: 'Lee el registro de Windows', permNetwork: 'Red: {0}', permLibrary: 'Lee tu biblioteca, tiempo de juego y sesiones', permApps: 'Elige los programas que abre la pestaña Aplicaciones', permEmulators: 'Sugiere los programas que inician tus juegos', noPerms: 'Sin accesos especiales',
     sandboxNote: 'Los plugins se ejecutan aislados y solo pueden usar los accesos que muestra su tarjeta. Instala plugins solo de galerías de confianza.',
@@ -598,20 +598,27 @@ Ext.prices = async steamAppIds => {
   return Object.fromEntries(steamAppIds.map(id => [id, rs.map(r => LW.cleanPrice(r?.[id])).find(Boolean)]).filter(([, p]) => p));
 };
 
+// What each library plugin's "owned" hook returns. dlc: DLC too, marked as such; a plugin leaves it out unless asked.
+const ownedLists = dlc => Promise.all(activePlugins().filter(p => p.manifest.type === 'library').map(p => runPlugin(p, 'owned', { dlc }).then(r => ({ p, r }), () => ({ p, r: [] }))));
+// Platforms with owned games that aren't installed, for the sidebar. Looks nothing up online, so it can run at every start.
+Ext.ownedPlats = async () => [...new Set((await ownedLists(false)).flatMap(({ p, r }) => (Array.isArray(r) ? r : []).slice(0, 10000)
+  .map(g => !g?.installed && (storeItem({ ...g, service: g?.platform }, p)?.service || (LW.appId(g?.steamAppId) && 'steam')))).filter(Boolean))];
+
 // Owned games for the Not installed tab, as store items. Steam entries may carry only an app id; an "items" provider fills in the rest.
+// heroic: the link that starts or installs the game there. The built-in plugins read Epic, GOG and Amazon libraries from Heroic.
 Ext.owned = async () => {
-  const results = await Promise.all(activePlugins().filter(p => p.manifest.type === 'library').map(p => runPlugin(p, 'owned').then(r => ({ p, r }), () => ({ p, r: [] }))));
+  const results = await ownedLists(true);
   const steamIds = new Map(), items = [];
   for (const { p, r } of results) {
     for (const g of (Array.isArray(r) ? r : []).slice(0, 10000)) {
       const id = LW.appId(g?.steamAppId);
       if (id && !str(g.name)) { steamIds.set(id, steamIds.get(id) || !!g.installed); continue; }
       const item = storeItem({ ...g, service: g?.platform, meta: { developer: g?.developer } }, p);
-      if (item) items.push({ ...item, owned: true, installed: !!g.installed });
+      if (item) items.push({ ...item, owned: true, installed: !!g.installed, heroic: item.dlc ? null : LW.heroicUri(item.key) });
     }
   }
   const steam = steamIds.size && Ext.hasProvider('items')
-    ? (await storeList('items', { steamAppIds: [...steamIds.keys()] }).catch(() => [])).filter(g => g.steamAppId && steamIds.has(g.steamAppId) && !LW.isSteamTool(g.name))
+    ? (await storeList('items', { steamAppIds: [...steamIds.keys()], dlc: true }).catch(() => [])).filter(g => g.steamAppId && steamIds.has(g.steamAppId) && !LW.isSteamTool(g.name))
       .map(g => ({ ...g, owned: true, installed: steamIds.get(g.steamAppId) }))
     : [];
   const seen = new Set();
@@ -1106,6 +1113,7 @@ function invalidateScans() {
   Stats.reset(); Db.reset();
   if (S.main !== 'library') refreshStore();
   if (S.main !== 'apps') { if (Ext.hasApps()) loadApps(); else renderSide(); }
+  loadOwnedPlats();
 }
 
 /* ---------- editor ---------- */
@@ -1238,6 +1246,12 @@ const updateSource = (kind, id) => {
   return from.find(u => u && Ext.galleries[u]?.[kind + 's']?.some(x => x.id === id));
 };
 const galleryVersion = (kind, id) => { const u = updateSource(kind, id); return u && Ext.galleries[u][kind + 's'].find(e => e.id === id); };
+// The gallery entry with a newer version of a plugin that can run here, if any.
+const pluginUpdate = p => { const e = p.manifest && galleryVersion('plugin', p.id); return e && LW.isNewer(e.version, p.manifest.version) && !entryState(e).why ? e : null; };
+// Plugins with an update, for the notice in the sidebar.
+Ext.updates = () => Ext.plugins.filter(pluginUpdate);
+// Reads the galleries again, to see which plugins have updates.
+Ext.checkUpdates = () => Promise.all(galleries().map(u => loadGallery(u, true)));
 
 function configForm(p) {
   const cfg = pluginConfig(p);
@@ -1259,7 +1273,7 @@ function pluginCard(p) {
   const m = p.manifest || { name: p.name || p.id };
   const on = pluginEnabled(p), blocked = pluginBlocked(p), open = Ext.ui.open === p.id;
   const tag = p.source === 'builtin' ? xt('builtin') : p.overrides ? xt('overrides') : xt('userItem');
-  const newer = galleryVersion('plugin', p.id);
+  const newer = pluginUpdate(p);
   return `<div class="ext ${on && !blocked ? '' : 'off'}" data-ext-id="${esc(p.id)}">
     <div class="ext-h">${platIcon(m.platform) || svg(TYPE_ICON[m.type] || 'plugins')}<b>${esc(m.name)}</b><span class="tag">${esc(tag)}</span>${p.error ? `<span class="tag bad">${esc(xt('unsupported'))}</span>` : ''}${m.type !== 'library' && TYPES.includes(m.type) ? `<span class="tag">${esc(xt(m.type + 'Tag'))}</span>` : ''}
       <input type="checkbox" class="switch" data-ext-toggle="${esc(p.id)}" ${on ? 'checked' : ''} aria-label="${esc(m.name)}"></div>
@@ -1273,13 +1287,13 @@ function pluginCard(p) {
       <button class="btn sm" data-act="ext-wipe-no">${esc(xt('cancel'))}</button></div></div>` : ''}
     ${p.manifest ? issuesHtml(p) : ''}
     <div class="ext-actions">
+      ${newer ? `<button class="btn primary" data-act="ext-update" data-kind="plugin" data-id="${esc(p.id)}">${svg('fetch')}${esc(xt('update', newer.version))}</button>` : ''}
       <button class="btn" data-act="ext-config" data-id="${esc(p.id)}" aria-expanded="${open}">${svg('settings')}${esc(xt('configure'))}</button>
       ${p.manifest?.dataPolicy ? `<button class="btn ${needsPolicy(p) ? 'primary' : ''}" data-act="ext-policy" data-id="${esc(p.id)}">${svg('legal')}${esc(xt(needsPolicy(p) ? 'policyReview' : 'policy'))}</button>` : ''}
       ${pluginState(p.id).data ? `<button class="btn" data-act="ext-wipe" data-id="${esc(p.id)}">${svg('deleting')}${esc(xt('dataDelete'))}</button>` : ''}
       ${p.manifest ? `<button class="btn" data-act="ext-check" data-id="${esc(p.id)}">${svg('refresh')}${esc(xt('check'))}</button>` : ''}
       ${p.manifest ? `<button class="btn" data-act="ext-edit" data-kind="plugin" data-id="${esc(p.id)}">${svg('edit')}${esc(xt('edit'))}</button>
         <button class="btn" data-act="ext-dup" data-kind="plugin" data-id="${esc(p.id)}">${svg('copy')}${esc(xt('duplicate'))}</button>` : ''}
-      ${newer && p.manifest && LW.isNewer(newer.version, m.version) ? `<button class="btn primary" data-act="ext-update" data-kind="plugin" data-id="${esc(p.id)}">${esc(xt('update', newer.version))}</button>` : ''}
       ${p.source === 'user' ? `<button class="btn" data-act="ext-remove" data-kind="plugin" data-id="${esc(p.id)}">${svg('deleting')}${esc(p.overrides ? xt('reset') : xt('remove'))}</button>` : ''}
     </div>
     ${open ? cardSettings(p) : ''}
@@ -1411,11 +1425,11 @@ Ext.newButton = tab => {
 // One plugins, themes, languages or gallery section of the Settings page (or the editor, while it is open).
 Ext.section = tab => {
   if (Ext.ui.edit) return editorHtml(Ext.ui.edit);
-  if (tab === 'gallery') galleries().forEach(u => loadGallery(u));
+  if (tab === 'gallery' || (tab === 'plugins' && updateChannel() !== 'off')) galleries().forEach(u => loadGallery(u));
   const repos = Ext.ui.repos;
   if (tab === 'plugins') setTimeout(checkAll);
   const disclaimer = `<p class="note warn disclaimer">${svg('warn')}<span>${esc(xt('disclaimer'))}</span></p>`;
-  return tab === 'plugins' ? `<p class="set-intro">${esc(xt('sandboxNote'))}</p>${disclaimer}${Ext.plugins.map(pluginCard).join('')}`
+  return tab === 'plugins' ? `<p class="set-intro">${esc(xt('sandboxNote'))}</p>${disclaimer}${[...Ext.plugins].sort((a, b) => !!pluginUpdate(b) - !!pluginUpdate(a)).map(pluginCard).join('')}`
     : tab === 'themes' ? setting(xt('themes'), `<p class="note">${esc(xt('themeNote'))}</p><div class="theme-grid">${Ext.themes.map(themeCard).join('')}</div>`, { acts: Ext.newButton('themes') })
     : tab === 'langs' ? `<p class="set-intro">${esc(xt('langNote'))}</p>${languages().map(l => langCard(Ext.langs.find(x => x.id === l.id))).join('')}`
     : tab === 'data' ? dataHtml()

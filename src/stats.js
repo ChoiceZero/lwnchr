@@ -21,7 +21,7 @@ Stats.library = () => ({
       achievements: list.length ? { total: list.length, done: list.filter(a => a.unlocked).length, unlockedAt: list.filter(a => a.unlocked && a.unlockedAt).map(a => a.unlockedAt) } : null,
     };
   }),
-  owned: Array.isArray(S.store.owned) ? S.store.owned.map(g => ({ key: g.key, service: g.service, name: g.name })) : null,
+  owned: Array.isArray(S.store.owned) ? S.store.owned.filter(g => !g.dlc).map(g => ({ key: g.key, service: g.service, name: g.name })) : null,
 });
 
 // Loads the owned games and asks each game's platform for its playtime, a few at a time. False if the plugins changed meanwhile.

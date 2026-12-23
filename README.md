@@ -40,7 +40,7 @@
   - **Price:** current price, lowest price ever, price history and prices by store, for Steam titles.
   - **Achievements / Trophies:** synced from Steam, RetroAchievements, RPCS3 or the Xbox network, or set by hand with a **Manually set** label.
 - **Platform libraries:** scan for installed games from Steam, Epic, GOG, Heroic (including Amazon and sideloaded apps), Lutris, itch.io, Battle.net (Windows) and Xbox (Windows), and import them in one go. A sidebar filters your list by platform. Each platform is a plugin, so you can add more.
-- **Not installed:** an app-store view of the games you own but haven't installed. It covers Steam on this computer, plus Epic and GOG through Heroic. It has a trending banner, search, a store filter and a grid. Click a game to open its store page, or the **ⓘ** button for details in the side panel.
+- **Not installed:** an app-store view of the games you own but haven't installed. It covers Steam on this computer, plus Epic and GOG through Heroic. It has search, a store filter, a grid and a separate tab for DLC. Click a game to open its store page, or the **ⓘ** button for details in the side panel. **Install with Heroic** there asks Heroic to install an Epic, GOG or Amazon game.
 - **Explore:** the same store view for trending and most-played games, whether you own them or not. It uses Steam's weekly top sellers and most-played charts, and Epic's free games and best discounts. Search reaches the whole Steam store and the Epic games [CheapShark](https://www.cheapshark.com/) lists, and games you own are marked. **Add to library** in a game's details opens a new shortcut with its artwork filled in. Choose the store you own it in, such as GOG, and the program that starts it.
 - **Emulators:** launch ROMs with RetroArch and its cores, Dolphin, PCSX2, DuckStation, RPCS3, Ryujinx, Cemu and more. lwnchr finds the installed ones, and plugins can add others.
 - **Proton and Wine on Linux:** run Windows programs with Wine, Steam's Proton, or GE-Proton. Set a default, or choose per shortcut. lwnchr uses `umu-run` when it's installed.
@@ -83,7 +83,7 @@ Builds are not code-signed yet. Windows SmartScreen may warn you the first time:
 
 Releases whose version has a suffix, such as `v1.1.0-beta.1`, are **prereleases**. They are for testing and may be unstable. The **nightly** prerelease is rebuilt each night from the newest code.
 
-lwnchr checks GitHub for a newer version and shows a banner at the bottom of the sidebar. Choose stable releases, nightly builds or no checks in **Settings → General**. It links to the download page and never installs anything by itself.
+lwnchr checks GitHub for a newer version and your galleries for plugin updates, and shows a banner at the bottom of the sidebar. Choose stable releases, nightly builds or no checks in **Settings → General**. It links to the download page and never installs anything by itself.
 
 ## Using lwnchr
 
@@ -221,7 +221,7 @@ The in-app **Help** page (the **?** button) covers troubleshooting.
 
 ## Privacy and data sources
 
-lwnchr has no account, analytics or telemetry. The update check asks GitHub which releases exist, unless you turn it off. To fetch artwork and stats, its metadata provider plugins send a shortcut's name or Steam app id to these services. lwnchr asks each one only while its plugin is on; artwork saved earlier keeps loading from where it was found:
+lwnchr has no account, analytics or telemetry. The update check asks GitHub which releases exist and your galleries which plugins have updates, unless you turn it off. To fetch artwork and stats, its metadata provider plugins send a shortcut's name or Steam app id to these services. lwnchr asks each one only while its plugin is on; artwork saved earlier keeps loading from where it was found:
 
 - [Steam Store and Steam Web API](https://store.steampowered.com/) (Valve): artwork, descriptions, prices, player counts.
 - [CheapShark](https://www.cheapshark.com/): prices by store, the lowest recorded price, the PC deals in **Offers**, and the Epic Games Store's games in **Explore**. lwnchr sends what you search for in both. Its prices are in US dollars. Links to its deals go through CheapShark, as it asks.
@@ -230,7 +230,7 @@ lwnchr has no account, analytics or telemetry. The update check asks GitHub whic
 - [Epic Games Store](https://store.epicgames.com/): the week's free games for **Explore**, and the next ones for **Offers**. lwnchr sends your store region.
 - [Wikipedia](https://www.wikipedia.org/): descriptions (CC BY-SA 4.0) and freely licensed images. Each image keeps its own license.
 - [SteamGridDB](https://www.steamgriddb.com/), [IGDB](https://www.igdb.com/) (through Twitch) and [RAWG](https://rawg.io/): artwork and details, only when you turn on their plugin and enter your key. lwnchr sends your key and the game's name.
-- [GitHub](https://github.com/) (`raw.githubusercontent.com`): plugin galleries, when you open the **Gallery** tab or install from it.
+- [GitHub](https://github.com/) (`raw.githubusercontent.com`): plugin galleries, for the update check and when you open the **Gallery** tab or install from it.
 - [Steam Web API](https://steamcommunity.com/dev), [RetroAchievements](https://retroachievements.org/) and [OpenXBL](https://xbl.io/): achievements, only when you turn on their plugin and enter your key or token. lwnchr sends your key, account name and the game you sync.
 - [Epic Games Store](https://store.epicgames.com/): achievements for your Epic games. Opening an Epic game's **Achievements** tab sends the game's store id and your Epic account id (the one Heroic signed in with, or the one you enter); turn off the Epic Games achievements plugin to stop it.
 
