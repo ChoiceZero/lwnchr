@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Runs every built-in library plugin against this computer's real files, registry and Xbox query, the way the app's
+// Runs every built-in library and emulators plugin against this computer's real files, registry and Xbox query, the way the app's
 // sandbox would (without the network), and checks each plugin with LW.pluginIssues. CI runs it on Linux, Windows and macOS.
 // Usage: node scripts/plugin-smoke.mjs
 //        node scripts/plugin-smoke.mjs --live [plugin id...]
-// --live instead asks the real services of the metadata and database plugins that need no key, to notice when one changes.
+// --live instead asks the real services of the metadata, database and offers plugins that need no key, to notice when one changes.
 import fs from 'node:fs';
 import os from 'node:os';
 import { join, dirname } from 'node:path';
@@ -53,9 +53,12 @@ const LIVE_GAME = { name: 'Hades', steamAppId: '1145360', platform: 'steam' };
 // What each live check asks, and whether the answer is what lwnchr can show.
 const LIVE = {
   metadata: { details: [{ game: LIVE_GAME }, r => r?.name || r?.description], trending: [{ kind: 'trending' }, r => r?.some(g => LW.cleanStoreItem(g, 'x'))],
-    search: [{ query: 'Hades' }, r => r?.some(g => LW.cleanStoreItem(g, 'x'))], items: [{ steamAppIds: ['1145360'] }, r => r?.length], live: [{ game: LIVE_GAME }, r => r?.players != null || r?.price || r?.lowest || r?.deals?.length] },
+    search: [{ query: 'Hades' }, r => r?.some(g => LW.cleanStoreItem(g, 'x'))], items: [{ steamAppIds: ['1145360'] }, r => r?.length], live: [{ game: LIVE_GAME }, r => r?.players != null || r?.price || r?.lowest || r?.deals?.length],
+    prices: [{ steamAppIds: ['1145360', '431960'] }, r => LW.cleanPrice(r?.['1145360']) && LW.cleanPrice(r?.['431960'])] },
   database: { charts: [{ chart: '' }, (r, m) => LW.cleanDb('charts', r, m.hosts)?.items.some(i => i.image)], search: [{ query: 'Hades' }, r => LW.cleanDb('search', r)?.items.length],
     summary: [{ game: LIVE_GAME }, r => LW.cleanDb('summary', r)], info: [{ id: '1145360' }, r => LW.cleanDb('info', r)?.pages.every(p => p.blocks.length || p.id === 'dlc')] },
+  offers: { offers: [{}, r => LW.cleanOffers('offers', r)?.items.some(o => !o.page && o.price)], search: [{ query: 'Hades' }, r => LW.cleanOffers('search', r)?.items.length],
+    compare: [{ offer: { id: 'x', title: 'Hades' } }, r => LW.cleanOffers('compare', r)?.deals.length] },
 };
 async function live(id, m, plugin, hooks) {
   const ctx = { ...ctxFor(Object.fromEntries((m.settings || []).map(f => [f.key, f.default ?? '']))),
@@ -94,13 +97,13 @@ for (const id of JSON.parse(fs.readFileSync(join(root, 'src/plugins/index.json')
     if (LIVE[m.type] && (!wanted.length || wanted.includes(id)) && !(m.settings || []).some(f => f.secret)) await live(id, m, plugin, hooks);
     continue;
   }
-  if (m.type !== 'library' || (m.platforms && !m.platforms.includes(platform))) { console.log(`ok   ${id} (checked)`); continue; }
+  if (!['library', 'emulators'].includes(m.type) || (m.platforms && !m.platforms.includes(platform))) { console.log(`ok   ${id} (checked)`); continue; }
   const config = Object.fromEntries((m.settings || []).map(f => [f.key, f.default ?? '']));
-  for (const hook of ['scan', 'owned'].filter(h => hooks.includes(h))) {
+  for (const hook of ['scan', 'owned', 'emulators'].filter(h => hooks.includes(h))) {
     try {
       const list = await plugin[hook](ctxFor(config));
       if (!Array.isArray(list)) throw new Error(`returned ${typeof list}, not a list`);
-      const bad = list.filter(g => hook === 'scan' ? !g?.name || !g?.path : !g?.name && !g?.steamAppId);
+      const bad = list.filter(g => hook === 'emulators' ? !LW.cleanEmulator(g) : hook === 'scan' ? !g?.name || !g?.path : !g?.name && !g?.steamAppId);
       if (bad.length) throw new Error(`${bad.length} entries lack a name or path`);
       console.log(`ok   ${id}.${hook}: ${list.length}`);
     } catch (e) { failed++; console.log(`FAIL ${id}.${hook}: ${e.stack || e}`); }

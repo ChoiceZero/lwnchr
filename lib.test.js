@@ -108,12 +108,6 @@ test('decodeEntities', () => {
   assert.equal(L.decodeEntities('Tom &amp; Jerry&#39;s &quot;game&quot; <b>x</b> &#x263A;'), 'Tom & Jerry\'s "game" x ☺');
 });
 
-test('infoboxImage', () => {
-  assert.equal(L.infoboxImage('{{Infobox video game\n| title = Minecraft\n| image = Minecraft Logo (higher quality).png\n| developer = Mojang'), 'Minecraft Logo (higher quality).png');
-  assert.equal(L.infoboxImage('| logo = [[File:FortniteLogo.svg|250px]]'), 'FortniteLogo.svg');
-  assert.equal(L.infoboxImage('| image = \n| caption = x'), null);
-});
-
 test('fmtDuration', () => {
   assert.equal(L.fmtDuration(0), '0m');
   assert.equal(L.fmtDuration(45 * 6e4), '45m');
@@ -136,6 +130,10 @@ test('appendPrice dedupes same-day points and keeps changes', () => {
   assert.deepEqual(L.appendPrice(live, { t: h + 36e5, cents: 200 }).map(x => x.cents), [100]);
   // An older snapshot from another day keeps its place in the history.
   assert.deepEqual(L.appendPrice(p, { t: d - 864e5, cents: 2500, currency: 'USD' }).map(x => x.cents), [2500, 999, 999]);
+  // Days of the same price keep the first and the last one, in each currency.
+  let run = [];
+  for (const [i, cents] of [999, 999, 999, 999, 499, 999].entries()) for (const currency of ['USD', 'EUR']) run = L.appendPrice(run, { t: d + i * 864e5, cents, currency });
+  assert.deepEqual(run.filter(x => x.currency === 'EUR').map(x => [(x.t - d) / 864e5, x.cents]), [[0, 999], [3, 999], [4, 499], [5, 999]]);
 });
 
 test('dailyTotals buckets sessions by day', () => {
@@ -193,9 +191,9 @@ test('themeStyle validates values and builds the layout grid', () => {
   const r = L.themeStyle({ colors: { a: 'image-set("https://x/y.png" 1x)', b: 'u\\72l(https://x)', c: '-webkit-image-set(x 1x)' }, font: { family: '"Segoe UI", sans-serif' } });
   assert.deepEqual(r.vars, { '--font': '"Segoe UI", sans-serif' });
   assert.deepEqual(s.attrs, { sidebar: 'right', panel: 'bottom', toolbar: 'top', density: 'comfortable' });
-  assert.deepEqual(s.grid, { areas: '"col side" "panel side"', columns: 'minmax(0, 1fr) var(--side-w)', rows: 'minmax(0, 1fr) var(--panel-h)' });
-  assert.equal(L.themeStyle({ layout: { panel: 'left', sidebar: 'hidden' } }).grid.areas, '"panel col"');
-  assert.equal(L.themeStyle(null).grid.areas, '"side col panel"');
+  assert.deepEqual(s.grid, { areas: '"list side" "panel side"', columns: 'minmax(0, 1fr) var(--side-w)', rows: 'minmax(0, 1fr) var(--panel-h)' });
+  assert.equal(L.themeStyle({ layout: { panel: 'left', sidebar: 'hidden' } }).grid.areas, '"nav nav" "panel list"');
+  assert.deepEqual(L.themeStyle(null).grid, { areas: '"side list panel"', columns: 'var(--side-w) minmax(0, 1fr) var(--panel-w)', rows: 'minmax(0, 1fr)' });
   assert.equal(L.themeStyle({ css: '.a{background:url("https://t.co/p.gif")} .b{background:url(data:image/png;base64,AA)}' }).css,
     '.a{background:none} .b{background:url(data:image/png;base64,AA)}');
   assert.equal(L.themeStyle({ css: '@import "https://x/a.css"; .a{background:u\\72l(https://x/p.gif)} .b{background:image-set("//x/p.png" 1x)} .c{content:"Note: hi"}' }).css,
@@ -307,6 +305,13 @@ test('steamAchievements reads a real Steam cache when one is present', { skip: !
   // Only parsing: whether anything is unlocked depends on whoever runs the test.
   assert.ok(list.every(a => typeof a.unlocked === 'boolean' && (a.unlockedAt === undefined || a.unlockedAt > 1e12)));
   assert.equal(list[0].name, 'Hell Dive');
+});
+
+test('draftFromStore opens an owned Steam game through Steam, and leaves the store and path of others empty', () => {
+  const g = L.cleanStoreItem({ name: 'Portal', steamAppId: 400, image: 'https://x/a.jpg' }, 'steam');
+  assert.deepEqual([L.draftFromStore(g, true).path, L.draftFromStore(g, true).platform], ['steam://rungameid/400', 'steam']);
+  const other = L.draftFromStore(g, false);
+  assert.deepEqual([other.name, other.image, other.path, L.platformOf(other)], ['Portal', 'https://x/a.jpg', '', '']);
 });
 
 test('cleanStoreItem keeps known fields and drops unsafe values', () => {
@@ -638,6 +643,44 @@ test('padPress fires buttons once and repeats held directions', () => {
   assert.deepEqual(L.padPress({}, pad([], [.2, -.9]), 0).press, ['up']);
 });
 
+test('themeStyle lays out the window for a theme, the navigation the user chose and a closed panel', () => {
+  const grid = (areas, o) => L.themeStyle({ layout: { areas } }, o).grid.areas;
+  const T = ['nav nav nav', 'panel list side'];
+  assert.equal(grid(T), '"panel list side"'); // the sidebar shows, so the bar's row goes
+  assert.equal(grid(T, { nav: 'bar' }), '"nav nav" "panel list"');
+  assert.equal(grid(T, { nav: 'bar', noPanel: true }), '"nav" "list"');
+  assert.deepEqual(L.themeStyle({ layout: { areas: T } }, { nav: 'bar' }).grid, { areas: '"nav nav" "panel list"', columns: 'var(--panel-w) minmax(0, 1fr)', rows: 'auto minmax(0, 1fr)' });
+  // An area the layout doesn't place gets the usual one.
+  assert.equal(grid(['list panel']), '"side list panel"');
+  assert.equal(grid(['list panel'], { nav: 'bar' }), '"nav panel" "list panel"');
+  assert.deepEqual([L.themeStyle({ layout: { areas: T } }).attrs.panel, L.themeStyle({ layout: { areas: T } }).attrs.sidebar], ['left', 'right']);
+  // The sidebar above the details, and as a row.
+  assert.equal(grid(['list side', 'list panel'], { nav: 'bar' }), '"nav panel" "list panel"');
+  assert.deepEqual(L.themeStyle({ layout: { areas: ['side side', 'list panel'] } }).grid, { areas: '"side side" "list panel"', columns: 'minmax(0, 1fr) var(--panel-w)', rows: 'auto minmax(0, 1fr)' });
+  // Something always takes the space that is left.
+  assert.equal(L.themeStyle({ layout: { areas: ['list list', 'side panel'] } }).grid.columns, 'var(--side-w) minmax(0, 1fr)');
+  // Layouts CSS would refuse, or that lose the page or the details, are ignored.
+  for (const bad of [['list'], ['side panel'], ['list panel', 'list'], ['list panel', 'panel list'], ['list panel evil'], [], 'list panel', [7]]) assert.equal(grid(bad), '"side list panel"');
+  assert.equal(L.themeStyle({ layout: { sidebar: 'hidden' } }, { nav: 'sidebar' }).attrs.sidebar, 'left');
+  assert.equal(L.themeStyle({ layout: { sidebar: 'right' } }, { nav: 'x' }).attrs.sidebar, 'right');
+});
+
+test('themes and plugins change the tabs, and the library always has one', () => {
+  const on = ['library', 'apps', 'explore'], names = (...a) => L.navTabs(...a).map(x => x.open + (x.platform || x.list ? `/${x.platform || x.list}` : ''));
+  assert.deepEqual(names(on, [], null), on);
+  const plugins = [{ id: 'news', before: 'explore', auto: true }, { id: 'deals', auto: false }, { id: 'last', auto: true }];
+  assert.deepEqual(names(on, plugins, null), ['library', 'apps', 'plugin:news', 'explore', 'plugin:last']);
+  const tabs = L.themeStyle({ layout: { tabs: ['explore', 'stats', { open: 'library', platform: 'steam', label: 'Steam' }, { open: 'library', platform: 'gog' }, { open: 'library', list: 'favs' }, 'plugin:deals', 'plugin:gone', { open: 'https://x' }, 7, null] } }).tabs;
+  assert.deepEqual(names(on, plugins, tabs, ['steam']), ['library', 'plugin:news', 'explore', 'library/steam', 'library/favs', 'plugin:deals', 'plugin:last']);
+  assert.deepEqual(L.cleanTabs([{ open: 'apps', platform: 'steam', list: 'favs', icon: '"><img', label: 'x'.repeat(90) }]), [{ open: 'apps', label: 'x'.repeat(40), icon: '', platform: '', list: '' }]);
+  assert.equal(L.themeStyle({}).tabs, null);
+});
+
+test('themeStyle takes any CSS variable and icons as path data only', () => {
+  const s = L.themeStyle({ vars: { 'row-h': '72px', x: 'url(https://x)' }, icons: { play: 'M7 4.5v15l12.5-7.5z', star: 'M0 0"/><script>', edit: 'url(x)', gear: 7 } });
+  assert.deepEqual([s.vars, s.icons], [{ '--row-h': '72px' }, { play: 'M7 4.5v15l12.5-7.5z' }]);
+});
+
 test('themeStyle reads wallpapers and bigScreen, and refuses pictures from the network', () => {
   const g = 'radial-gradient(at 20% 0%, rgba(1, 2, 3, .5), transparent 60%), linear-gradient(#000, #111)';
   const s = L.themeStyle({ wallpaper: { image: g, dim: 500, blur: '8' }, bigScreen: { colors: { bg: '#000', accent: 'url(https://x)' }, tiles: 'square', background: 'nope', tileSize: 9000, wallpaper: { image: 'data:image/png;base64,AA==' } } });
@@ -673,6 +716,35 @@ test('library plugins report favorites from Steam and Heroic files', async () =>
   assert.deepEqual(await favs('gog'), [['G One', true], ['G Two', false]]);
   files['/h/.config/heroic/store/config.json'] = '{"games":{"favourites":{}}}';
   assert.deepEqual(await favs('gog'), [['G One', false], ['G Two', false]]);
+});
+
+// Runs a built-in plugin's code with a stand-in ctx.
+const plugin = id => { let p; new Function('lwnchr', 'LW', require('node:fs').readFileSync(`src/plugins/${id}/main.js`, 'utf8'))({ register: x => { p = x; } }, L); return p; };
+
+test('the GOG plugin gives the Steam id Heroic saved, never the cover on GOG servers', async () => {
+  const files = {
+    '/h/.config/heroic/store_cache/gog_library.json': { games: [{ app_name: '1', title: 'One', art_cover: 'https://images.gog.com/1.jpg' }, { app_name: '2', title: 'Two', art_cover: 'https://images.gog.com/2.jpg' }] },
+    '/h/.config/heroic/store_cache/gog_api_info.json': { gog_1: { game: { releases: [{ platform_id: 'gog', external_id: '1' }, { platform_id: 'steam', external_id: '400' }] } } },
+  };
+  const got = await plugin('gog').owned({ platform: 'linux', home: '/h', config: {}, join: (...p) => p.join('/'), lines: () => [], fs: { readJSON: async p => files[p] ?? null } });
+  assert.deepEqual(got.map(g => [g.name, g.steamAppId, g.image]), [['One', '400', undefined], ['Two', undefined, undefined]]);
+});
+
+test('Wikipedia only describes a game with an article of its own name', async () => {
+  const titles = ['Control downloadable content', 'Hades', 'Hades (video game)', 'Pokémon Red'];
+  const fetchJSON = async u => u.includes('list=search') ? { query: { search: titles.map(title => ({ title })) } } : { extract: decodeURIComponent(u.split('/').pop()) };
+  const about = async name => (await plugin('wikipedia').details({ game: { name }, fetchJSON }))?.description;
+  assert.deepEqual([await about('Alan Wake 2 Deluxe Upgrade'), await about('HADES™'), await about('Pokemon Red')], [undefined, 'Hades_(video_game)', 'Pokémon_Red']);
+});
+
+test('CheapShark lists Epic games with its own links and US dollar prices', async () => {
+  const asked = [], deal = { gameID: '7', title: 'Portal', steamAppID: '400', thumb: 'https://x/s.jpg', dealID: 'a%3D', salePrice: '5.00', normalPrice: '10.00' };
+  const ctx = { query: 'a&b', fetchJSON: async u => { asked.push(u); return [deal, { ...deal, gameID: '8', steamAppID: null }]; } };
+  const [a, b] = (await plugin('cheapshark').search(ctx)).map(g => L.cleanStoreItem(g, 'cheapshark'));
+  assert.match(asked[0], /storeID=25&.*title=a%26b$/);
+  assert.deepEqual([a.key, a.url, a.image, a.steamAppId, b.image], ['epic:cs-7', 'https://www.cheapshark.com/redirect?dealID=a%3D', '', '400', 'https://x/s.jpg']);
+  assert.deepEqual([a.price.cents, a.price.discount, a.price.currency], [500, 50, 'USD']);
+  assert.deepEqual(await plugin('cheapshark').trending({ ...ctx, kind: 'popular' }), []);
 });
 
 test('pickUpdate follows the channel and only offers newer versions', () => {
@@ -731,4 +803,125 @@ test('steam-data leaves out a page whose data is malformed and keeps the rest', 
   assert.equal(r.name, 'Ten');
   assert.equal(blocks('depots'), 0);
   assert.equal(blocks('config'), 1);
+});
+
+test('cleanEmulator keeps the known fields as single lines and needs an id and a name', () => {
+  assert.deepEqual(L.cleanEmulator({ id: 'x', name: 'X\nemu', path: 7, extra: 1 }), { id: 'x', name: 'X emu', path: '', args: '"{rom}"', needsSetup: false });
+  assert.equal(L.cleanEmulator({ id: 'x' }), null);
+  assert.equal(L.cleanEmulator(null), null);
+});
+
+// The built-in emulators plugin on a made-up computer: paths is every file and folder that exists.
+async function emulatorsOn(platform, home, paths) {
+  let plugin;
+  new Function('lwnchr', require('node:fs').readFileSync('src/plugins/emulators/main.js', 'utf8'))({ register: p => { plugin = p; } });
+  const sep = platform === 'windows' ? '\\' : '/', under = p => p + sep;
+  const list = await plugin.emulators({ platform, home, join: (...p) => p.join(sep), fs: {
+    exists: async p => paths.some(x => x === p || x.startsWith(under(p))),
+    list: async p => [...new Set(paths.filter(x => x.startsWith(under(p))).map(x => x.slice(under(p).length).split(sep)[0]))],
+  } });
+  assert.ok(list.every(L.cleanEmulator));
+  assert.equal(new Set(list.map(e => e.id)).size, list.length);
+  return id => list.find(e => e.id === id);
+}
+
+test('the emulators plugin finds programs, Flatpaks, AppImages and RetroArch cores', async () => {
+  const linux = await emulatorsOn('linux', '/home/u', ['/usr/bin/dolphin-emu', '/var/lib/flatpak/app/net.pcsx2.PCSX2', '/home/u/Applications/rpcs3-v0.1.AppImage',
+    '/home/u/.local/share/flatpak/app/org.libretro.RetroArch', '/home/u/.var/app/org.libretro.RetroArch/config/retroarch/cores/snes9x_libretro.so']);
+  assert.equal(linux('dolphin').path, '/usr/bin/dolphin-emu');
+  assert.deepEqual([linux('pcsx2').path, linux('pcsx2').args], ['flatpak', 'run --filesystem=host:ro net.pcsx2.PCSX2 -batch -- "{rom}"']);
+  assert.equal(linux('rpcs3').path, '/home/u/Applications/rpcs3-v0.1.AppImage');
+  assert.equal(linux('retroarch').needsSetup, true);
+  assert.equal(linux('retroarch-snes9x').args, 'run org.libretro.RetroArch -L "/home/u/.var/app/org.libretro.RetroArch/config/retroarch/cores/snes9x_libretro.so" "{rom}"');
+  assert.equal(linux('cemu').path, undefined);
+  const win = await emulatorsOn('windows', 'C:\\Users\\u', ['C:\\RetroArch-Win64\\retroarch.exe', 'C:\\RetroArch-Win64\\cores\\mgba_libretro.dll', 'C:\\Program Files\\PCSX2\\pcsx2-qt.exe']);
+  assert.equal(win('pcsx2').path, 'C:\\Program Files\\PCSX2\\pcsx2-qt.exe');
+  assert.equal(win('retroarch-mgba').args, '-L "C:\\RetroArch-Win64\\cores\\mgba_libretro.dll" "{rom}"');
+  const mac = await emulatorsOn('macos', '/Users/u', ['/Applications/PPSSPPSDL.app/Contents/MacOS/PPSSPPSDL']);
+  assert.equal(mac('ppsspp').path, '/Applications/PPSSPPSDL.app/Contents/MacOS/PPSSPPSDL');
+});
+
+test('placeMenu keeps a menu inside the window, above its control when there is more room', () => {
+  assert.deepEqual(L.placeMenu(100, 130, 200, 800), { top: 134, height: 200 });
+  assert.deepEqual(L.placeMenu(700, 730, 200, 800), { top: 496, height: 200 });
+  assert.deepEqual(L.placeMenu(300, 330, 900, 600), { top: 8, height: 288 });
+});
+
+test('typeahead finds an option by its start, without accents, and cycles on one letter', () => {
+  const l = ['Spain', 'Sweden', 'Türkiye', 'Switzerland'];
+  assert.equal(L.typeahead(l, 0, 's'), 1);
+  assert.equal(L.typeahead(l, 1, 'ss'), 3);
+  assert.equal(L.typeahead(l, 3, 's'), 0);
+  assert.equal(L.typeahead(l, 1, 'swi'), 3);
+  assert.equal(L.typeahead(l, 0, 'tur'), 2);
+  assert.equal(L.typeahead(l, 0, 'x'), -1);
+});
+
+test('tagChoices lists the last tags used, then what matches, and offers a new tag', () => {
+  const all = ['Audio', 'Dev', 'Music', 'Video', 'Work'];
+  assert.deepEqual(L.tagChoices(all, ['Dev'], ['Work', 'Gone', 'Dev', 'Audio'], ' '), { mine: ['Dev'], recent: ['Work', 'Audio', 'Music'], found: [], create: '' });
+  assert.deepEqual(L.tagChoices(all, ['Dev'], [], 'IO'), { mine: [], recent: [], found: ['Audio'], create: 'IO' });
+  assert.equal(L.tagChoices(all, [], [], 'music').create, '');
+  assert.deepEqual(L.tagChoices([], [], undefined, ''), { mine: [], recent: [], found: [], create: '' });
+});
+
+test('fmtSpan: the two largest units', () => {
+  assert.equal(L.fmtSpan(3 * 864e5 + 4 * 36e5), '3d 4h');
+  assert.equal(L.fmtSpan(864e5), '1d');
+  assert.equal(L.fmtSpan(4 * 36e5 + 12 * 6e4), '4h 12m');
+});
+
+test('offerState: before, during and after', () => {
+  const o = { start: 100, end: 200 };
+  assert.deepEqual([50, 100, 199, 200].map(t => L.offerState(o, t)), ['soon', 'now', 'now', 'over']);
+  assert.equal(L.offerState({}, 50), 'now'); // no dates: it is on
+  assert.equal(L.offerState({ page: true, end: 1 }, 50), 'page');
+});
+
+test('cleanOffers: keeps known fields, https links and one entry per id', () => {
+  const r = L.cleanOffers('offers', {
+    note: 'n', credit: [{ label: 'A', url: 'https://a.example' }, { label: 'B', url: 'javascript:alert(1)' }],
+    items: [
+      { id: 1, title: 'Game', url: 'https://a.example/1', image: 'http://a.example/x.png', start: 5, end: 'soon', mystery: 'yes', price: { cents: 0, base: 999, discount: 100, currency: 'EUR' }, extra: 1 },
+      { id: 1, title: 'Again', url: 'https://a.example/1' }, { id: 2, title: 'No link', url: 'file:///etc/passwd' }, null, { id: 3, url: 'https://a.example/3' },
+    ],
+  });
+  assert.equal(r.credit.length, 1);
+  assert.equal(r.items.length, 1);
+  assert.deepEqual([r.items[0].image, r.items[0].start, r.items[0].end, r.items[0].mystery, r.items[0].price.base, 'extra' in r.items[0]], ['', 5, undefined, false, 999, false]);
+  const c = L.cleanOffers('compare', { deals: [{ store: 'S', url: 'https://s.example', price: { cents: 5 } }, { store: 'T', url: 'https://t.example' }], lowest: { price: { cents: 1 }, t: 9 } });
+  assert.equal(c.deals.length, 1);
+  assert.deepEqual([c.lowest.price.cents, c.lowest.t], [1, 9]);
+  assert.equal(L.cleanOffers('compare', {}).lowest, null);
+  assert.equal(L.cleanOffers('offers', null), null);
+});
+
+test('pluginIssues: a range option needs a minimum below its maximum', () => {
+  const m = { type: 'apps', permissions: [], settings: [{ key: 'tileSize', type: 'range', min: 90, max: 280 }] }, bad = x => L.pluginIssues(x, 'lwnchr.register({})').filter(i => i.key === 'badSetting').length;
+  assert.equal(bad(m), 0);
+  assert.equal(bad({ ...m, settings: [{ key: 'tileSize', type: 'range' }] }), 1);
+});
+
+test('game-giveaways: Epic\'s next mystery game, GamerPower\'s titles, and one entry per game', async () => {
+  let p;
+  new Function('lwnchr', 'LW', require('node:fs').readFileSync('src/plugins/game-giveaways/main.js', 'utf8'))({ register: x => { p = x; } }, L);
+  const promo = (s, e) => [{ promotionalOffers: [{ startDate: s, endDate: e, discountSetting: { discountPercentage: 0 } }] }];
+  const ctx = {
+    lang: 'en', region: 'es', config: { epic: true, gamerpower: true, itch: false },
+    fetchJSON: async () => ({ data: { Catalog: { searchStore: { elements: [
+      { id: 'a', title: 'Known', productSlug: 'known', promotions: { promotionalOffers: promo('2026-12-22T16:00:00Z', '2026-12-23T16:00:00Z'), upcomingPromotionalOffers: [] } },
+      { id: 'b', title: 'Mystery Game 8', productSlug: '[]', promotions: { promotionalOffers: [], upcomingPromotionalOffers: promo('2026-12-23T16:00:00Z', '2026-12-24T16:00:00Z') } },
+      { id: 'c', title: 'Only on sale', promotions: { promotionalOffers: [{ promotionalOffers: [{ startDate: '2026-12-22T16:00:00Z', endDate: '2026-12-23T16:00:00Z', discountSetting: { discountPercentage: 50 } }] }] } },
+    ] } } } }),
+    fetch: async () => ({ status: 200, text: JSON.stringify([
+      { id: 1, title: 'Known (Epic Games) Giveaway', type: 'Game', platforms: 'PC, Epic Games Store', worth: '$1', published_date: '2026-12-22 11:05:02', end_date: '2026-12-23 23:59:00', gamerpower_url: 'https://g.example/1' },
+      { id: 2, title: 'Other (Stove) Steam Key Giveaway', type: 'Game', platforms: 'PC', worth: '$2.99', published_date: '2026-12-22 11:05:02', end_date: 'N/A', gamerpower_url: 'https://g.example/2' },
+      { id: 3, title: 'Loot Giveaway', type: 'DLC', platforms: 'PC', worth: 'N/A', published_date: 'x', end_date: 'N/A', gamerpower_url: 'https://g.example/3' },
+    ]) }),
+  };
+  const { items } = L.cleanOffers('offers', await p.offers(ctx));
+  assert.deepEqual(items.map(o => [o.title, o.shop, o.mystery, o.approx]), [['Known', 'Epic Games Store', false, false], ['Mystery Game 8', 'Epic Games Store', true, false], ['Other', 'Stove', false, true]]);
+  assert.equal(items[1].url, 'https://store.epicgames.com/free-games'); // its own address would be a guess
+  assert.equal(L.offerState(items[1], Date.parse('2026-12-23T15:00:00Z')), 'soon');
+  assert.deepEqual([items[2].price.base, items[2].end], [299, undefined]);
 });

@@ -30,7 +30,7 @@
 
 <div class="callout" role="note"><p><strong>Third-party plugins.</strong> Plugins, themes and language packs that don't ship with lwnchr are made by third parties. The lwnchr developers don't review, control or endorse them. They are not responsible for any damage, data loss, malware, security problem or legal issue that comes from installing or using them. lwnchr does not endorse piracy: don't use lwnchr or its plugins to get, run or share games or software you have no right to use. Install and use third-party plugins at your own risk.</p></div>
 <h2>Use a gallery</h2>
-<p>Open <strong>Settings → Gallery</strong>. The <a href="https://github.com/ChoiceZero/lwnchr-plugins">default gallery</a> is listed out of the box. To add another, paste a GitHub repository link, or an <code>https://</code> link to a web folder with a <code>gallery.json</code>.</p>
+<p>Open <strong>Settings → Gallery</strong>. The <a href="https://github.com/ChoiceZero/lwnchr-plugins">default gallery</a> is listed out of the box. To add others, paste their links under <strong>Plugin repositories</strong>, one per line: GitHub repositories, or <code>https://</code> links to a web folder with a <code>gallery.json</code>. Removing a repository keeps what you installed from it.</p>
 <p>The built-in plugins, themes and languages also live in the default gallery. Installing one from there only matters when the gallery has a newer version.</p>
 
 <h2 id="install-links">Install links</h2>
@@ -42,7 +42,7 @@
 <ul>
   <li><code>kind</code> is <code>plugin</code>, <code>theme</code> or <code>lang</code>, and <code>id</code> is the entry's <code>id</code> in <code>gallery.json</code>.</li>
   <li>For any gallery other than the default one, branches of its repository included, lwnchr warns that the item is third-party. Confirming also adds that gallery to <strong>Settings → Gallery</strong>.</li>
-  <li>The Windows installer, the .deb, the AppImage (once it has run) and the macOS app register <code>lwnchr://</code> links. The portable Windows .exe doesn't, so add the gallery by hand there.</li>
+  <li>The Windows installer, the .deb, the .rpm, the AppImage (once it has run) and the macOS app register <code>lwnchr://</code> links. The portable builds for Windows and Linux don't, so add the gallery by hand there.</li>
 </ul>
 
 <h2>Make a gallery</h2>

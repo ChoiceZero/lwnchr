@@ -43,8 +43,11 @@ There is no framework and no JavaScript build step: `src/` is served as is. The 
 | `src/extensions.js` | Plugins, themes and languages: loading, permission checks, data usage policies, achievements sync, galleries, wallpapers, and their sections of Settings, including export and import |
 | `src/plugin-host.html`, `src/plugin-host.js` | The sandboxed frame each plugin hook runs in |
 | `src/bigscreen.js` | Big screen |
+| `src/dropdown.js` | The menu every `<select>` opens |
+| `src/nav.js` | The sidebar, the bar of tabs that can replace it, and the pages `pages` plugins add |
 | `src/stats.js` | The Statistics tab and Wrapped, filled by `stats` plugins |
 | `src/database.js` | The Database tab and the facts with a game's description, filled by `database` plugins |
+| `src/offers.js` | The Offers page (giveaways, deals and price comparison), filled by `offers` plugins |
 | `src/pages.js` | About, Help, Legal, Setup, Changelog and Report a bug pages, plus their text |
 | `src/logos.js` | Platform logo paths vendored from Simple Icons (CC0) |
 | `src/plugins/`, `src/themes/`, `src/langs/` | Built-in plugins, themes and language packs, each listed in the folder's `index.json` |
@@ -53,7 +56,7 @@ There is no framework and no JavaScript build step: `src/` is served as is. The 
 | `src-tauri/tauri.conf.json` | Window, security policy and installer settings |
 | `src-tauri/capabilities/default.json` | What the page may call |
 | `lib.test.js`, `extensions.test.js` | Tests for `lib.js`, and for installing and updating plugins |
-| `scripts/` | The checks CI runs, the plugin smoke tests and the gallery sync |
+| `scripts/` | The checks CI runs, the plugin smoke tests, the gallery sync and the list of library licenses |
 | `site/` | The [website and documentation](https://choicezero.github.io/lwnchr/). See [site/README.md](site/README.md). |
 
 ## Guidelines

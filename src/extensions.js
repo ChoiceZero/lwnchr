@@ -1,5 +1,5 @@
 'use strict';
-/* global Stats, Db, S, t, esc, svg, $, save, saveSoon, render, renderPanel, renderStore, refreshStore, loadApps, renderSide, platIcon, platLabel, flash, chipBtn, applyAccent, LW, api, STR, PAGE, DEV */
+/* global Stats, Db, S, t, esc, svg, $, save, saveSoon, render, renderPanel, renderStore, refreshStore, loadApps, renderSide, platIcon, platLabel, flash, chipBtn, applyAccent, LW, api, STR, PAGE, DEV, setPage, setting, setOpt */
 // Plugins, themes, language packs and galleries.
 //
 // Plugin: a folder with plugin.json (manifest) and a JS entry file. Plugins call lwnchr.register({ scan, owned, achievements })
@@ -18,28 +18,34 @@
 const DEFAULT_GALLERY = 'https://github.com/ChoiceZero/lwnchr-plugins';
 const GALLERY_SITE = 'https://choicezero.github.io/lwnchr-plugins/';
 const PERMS = ['fs', 'registry', 'network', 'library'];
-const Ext = { plugins: [], themes: [], langs: [], galleries: {}, ui: { open: null, edit: null, gal: 'plugins', link: null } };
+const Ext = { plugins: [], themes: [], langs: [], galleries: {}, ui: { open: null, edit: null, gal: 'plugins', repos: { text: '', bad: false }, link: null } };
 
 const XS = {
   en: {
     title: 'Plugins, themes and languages', plugins: 'Plugins', themes: 'Themes', langs: 'Languages', gallery: 'Gallery', plugin: 'Plugin', theme: 'Theme', lang: 'Language',
-    newLang: 'New language', coverage: '{0}% translated', achievementsTag: 'Achievements', metadataTag: 'Metadata', appsTag: 'Apps', statsTag: 'Statistics', databaseTag: 'Database',
+    newLang: 'New language', coverage: '{0}% translated', achievementsTag: 'Achievements', metadataTag: 'Metadata', appsTag: 'Apps', emulatorsTag: 'Emulators', statsTag: 'Statistics', databaseTag: 'Database',
     policy: 'Data usage policy', policyAccept: 'I accept the data usage policy', policyNeeded: 'Off until you accept its data usage policy.', policyReview: 'Review the policy', acceptBtn: 'Accept',
     policyBy: 'Written by {0}. lwnchr enforces the access listed above.', policyCollects: 'What it collects', policyPurpose: 'What for', policyStorage: 'Where it is kept', policySharing: 'Who it is shared with', policyRetention: 'How long it is kept', policyControl: 'How to stop it and delete the data',
     policyOffline: 'It has no network access, so lwnchr\'s sandbox stops it from sending anything.', policyOnline: 'It can send data to: {0}.', policyChanged: 'the plugin changed its data usage policy; open the link again',
     dataDelete: 'Delete its data', dataDeleteAsk: 'Delete everything this plugin has recorded, for good?', dataDeleteOff: 'Delete and turn off', dataDeleteRemove: 'Delete and remove', dataDeleted: 'Deleted the data of {0}',
+    navTitle: 'Navigation', navBar: 'Bar of tabs instead of the sidebar', navNote: 'The bar has only the main pages: Library, Apps, Not installed, Explore, Database and what your plugins add. Platforms and app categories become filters on their pages.', pagesTag: 'Pages',
+    offersTag: 'Offers', tabOffers: 'Offers', offersAll: 'All', offersNow: 'Available now', offersSoon: 'Coming soon', offersPage: 'Official pages', offersShop: 'Shop', offersShops: 'All shops', offersData: 'Data from',
+    offersNote: 'Deals and giveaways are run by the shops and companies named, not by lwnchr, which isn\'t affiliated with them. Prices, dates and details can be wrong or out of date. Age, country and other limits apply: read the official page before you buy or enter. lwnchr never enters for you or sends them your details.',
+    offerMystery: 'Mystery', offerOver: 'Ended', offerStarts: 'Starts in {0}', offerFrom: 'Starts around {0}', offerEnds: 'Ends in {0}', offerUntil: 'Ends around {0}', offerNoEnd: 'No end date given', offerLasts: 'lasts {0}',
+    offerShop: 'Shop', offerKind: 'Kind', offerPlatforms: 'Platforms', offerStart: 'Starts', offerListed: 'Listed', offerEnd: 'Ends', offerDuration: 'Duration', offerWho: 'Eligibility', offerStatus: 'When', offerNotGiven: 'Not given', offerOpen: 'Open the page', offerCompare: 'Prices by shop', offerElsewhere: 'Check other stores',
+    noOptions: 'This plugin has no options of its own.', optionsOf: 'Settings of {0}',
     tabDb: 'Database', dbSearch: 'Search {0}', dbNone: 'Nothing found.', dbName: 'Name', dbBack: 'Back', dbMore: 'All details',
     tabStats: 'Statistics', statsLoading: 'Working out your statistics…', statsError: '{0} failed: {1}', statsEmpty: 'Nothing recorded yet. Play something and come back.', statsRefresh: 'Refresh', statsLocal: 'Made by {0} on this computer from your library.',
     wrapped: 'Wrapped {0}', wrappedReady: 'Wrapped is ready', wrapNext: 'Next', wrapBack: 'Back', wrapDone: 'Done', wrapSlide: 'Part {0} of {1}',
     langNote: 'Language packs translate lwnchr. Strings a pack leaves out show in English, and its text may only use simple formatting. Each game can also have its own language, in its editor.',
     builtin: 'Built-in', userItem: 'Installed', overrides: 'Replaces built-in', off: 'Off',
-    configure: 'Configure', edit: 'Edit', remove: 'Remove', reset: 'Reset to built-in', update: 'Update to {0}', install: 'Install', installed: 'Installed',
+    configure: 'Settings', edit: 'Edit', remove: 'Remove', reset: 'Reset to built-in', update: 'Update to {0}', install: 'Install', installed: 'Installed',
     newPlugin: 'New plugin', newTheme: 'New theme', duplicate: 'Duplicate', use: 'Use', inUse: 'In use', repository: 'Repository', by: 'by {0}',
-    permFs: 'Reads files', permRegistry: 'Reads the Windows registry', permNetwork: 'Network: {0}', permLibrary: 'Reads your library, playtime and sessions', permApps: 'Chooses the programs the Apps tab starts', noPerms: 'No special access',
+    permFs: 'Reads files', permRegistry: 'Reads the Windows registry', permNetwork: 'Network: {0}', permLibrary: 'Reads your library, playtime and sessions', permApps: 'Chooses the programs the Apps tab starts', permEmulators: 'Suggests the programs that start your games', noPerms: 'No special access',
     sandboxNote: 'Plugins run in a sandbox and can only use the access listed on their card. Install plugins only from galleries you trust.',
-    themeNote: 'Themes set colors, fonts, corners, the wallpaper, big screen and the layout: where the sidebar, details panel and toolbar go, and how dense lists are. If a theme breaks the window, press Ctrl+Shift+D to go back to Dark.',
-    galleries: 'Gallery links', addGallery: 'Add', galleryPh: 'https://github.com/owner/repo', badGallery: 'Use a GitHub repository link, like https://github.com/owner/repo, or an https link to a folder with a gallery.json file.',
-    galleryEmpty: 'This gallery lists nothing yet.', galleryError: "Couldn't load this gallery: {0}", galleryNote: 'A gallery is a GitHub repository or a web folder with a gallery.json file. The format is described in the default gallery\'s README.',
+    themeNote: 'Themes set colors, fonts, corners, the wallpaper, big screen and the layout: where everything goes, which tabs there are, the icons and, with CSS, anything else. If a theme breaks the window, press Ctrl+Shift+D to go back to Dark.',
+    galleries: 'Plugin repositories', repoCounts: '{0} plugins, {1} themes, {2} languages', addGallery: 'Add', galleryPh: 'https://github.com/owner/repo', badGallery: 'Use a GitHub repository link, like https://github.com/owner/repo, or an https link to a folder with a gallery.json file.',
+    galleryEmpty: 'This gallery lists nothing yet.', galleryError: "Couldn't load this gallery: {0}", galleryNote: 'Add as many as you like: paste one link per line. A gallery is a GitHub repository or a web folder with a gallery.json file. The format is described in the default gallery\'s README.',
     editTitle: 'Edit {0}', newTitle: 'New {0}', save: 'Save', cancel: 'Cancel', saved: 'Saved {0}', installedMsg: 'Installed {0}', newPermsOff: 'Installed {0}. It asks for new access ({1}), so it is off until you turn it on.', removed: 'Removed {0}',
     notOnSystem: 'Not available on this system', needsApp: 'Needs lwnchr {0} or newer', broken: 'Unsupported: {0}', idTaken: 'Something else already uses the id "{0}".',
     idChanged: 'The id can\'t change while editing. Duplicate it to make a copy with a new id.', loading: 'Loading…', reloadNote: 'Changes apply to the next library scan or achievements sync.',
@@ -83,23 +89,29 @@ const XS = {
   },
   es: {
     title: 'Plugins, temas e idiomas', plugins: 'Plugins', themes: 'Temas', langs: 'Idiomas', gallery: 'Galería', plugin: 'Plugin', theme: 'Tema', lang: 'Idioma',
-    newLang: 'Nuevo idioma', coverage: '{0}% traducido', achievementsTag: 'Logros', metadataTag: 'Metadatos', appsTag: 'Aplicaciones', statsTag: 'Estadísticas', databaseTag: 'Base de datos',
+    newLang: 'Nuevo idioma', coverage: '{0}% traducido', achievementsTag: 'Logros', metadataTag: 'Metadatos', appsTag: 'Aplicaciones', emulatorsTag: 'Emuladores', statsTag: 'Estadísticas', databaseTag: 'Base de datos',
     policy: 'Política de uso de datos', policyAccept: 'Acepto la política de uso de datos', policyNeeded: 'Desactivado hasta que aceptes su política de uso de datos.', policyReview: 'Ver la política', acceptBtn: 'Aceptar',
     policyBy: 'La escribe {0}. lwnchr hace cumplir los accesos de arriba.', policyCollects: 'Qué recopila', policyPurpose: 'Para qué', policyStorage: 'Dónde se guarda', policySharing: 'Con quién se comparte', policyRetention: 'Cuánto tiempo se guarda', policyControl: 'Cómo pararlo y borrar los datos',
     policyOffline: 'No tiene acceso a la red, así que el sandbox de lwnchr le impide enviar nada.', policyOnline: 'Puede enviar datos a: {0}.', policyChanged: 'el plugin cambió su política de uso de datos; vuelve a abrir el enlace',
     dataDelete: 'Borrar sus datos', dataDeleteAsk: '¿Borrar para siempre todo lo que ha registrado este plugin?', dataDeleteOff: 'Borrar y desactivar', dataDeleteRemove: 'Borrar y quitar', dataDeleted: 'Datos borrados: {0}',
+    navTitle: 'Navegación', navBar: 'Barra de pestañas en lugar de la barra lateral', navNote: 'La barra solo tiene las páginas principales: Biblioteca, Aplicaciones, No instalados, Explorar, Base de datos y las que añadan tus plugins. Las plataformas y las categorías de aplicaciones pasan a ser filtros en sus páginas.', pagesTag: 'Páginas',
+    offersTag: 'Ofertas', tabOffers: 'Ofertas', offersAll: 'Todo', offersNow: 'Disponible ahora', offersSoon: 'Próximamente', offersPage: 'Páginas oficiales', offersShop: 'Tienda', offersShops: 'Todas las tiendas', offersData: 'Datos de',
+    offersNote: 'Las ofertas y los sorteos son de las tiendas y empresas indicadas, no de lwnchr, que no tiene relación con ellas. Los precios, fechas y detalles pueden ser erróneos o estar desfasados. Hay límites de edad, país y otros: lee la página oficial antes de comprar o participar. lwnchr nunca participa por ti ni les envía tus datos.',
+    offerMystery: 'Misterio', offerOver: 'Terminado', offerStarts: 'Empieza en {0}', offerFrom: 'Empieza hacia el {0}', offerEnds: 'Termina en {0}', offerUntil: 'Termina hacia el {0}', offerNoEnd: 'Sin fecha de fin', offerLasts: 'dura {0}',
+    offerShop: 'Tienda', offerKind: 'Tipo', offerPlatforms: 'Plataformas', offerStart: 'Empieza', offerListed: 'Publicado', offerEnd: 'Termina', offerDuration: 'Duración', offerWho: 'Requisitos', offerStatus: 'Cuándo', offerNotGiven: 'No se indica', offerOpen: 'Abrir la página', offerCompare: 'Precios por tienda', offerElsewhere: 'Mira en otras tiendas',
+    noOptions: 'Este plugin no tiene opciones propias.', optionsOf: 'Ajustes de {0}',
     tabDb: 'Base de datos', dbSearch: 'Buscar en {0}', dbNone: 'No se encontró nada.', dbName: 'Nombre', dbBack: 'Volver', dbMore: 'Todos los detalles',
     tabStats: 'Estadísticas', statsLoading: 'Calculando tus estadísticas…', statsError: '{0} falló: {1}', statsEmpty: 'Aún no hay nada registrado. Juega a algo y vuelve.', statsRefresh: 'Actualizar', statsLocal: 'Lo hace {0} en este ordenador a partir de tu biblioteca.',
     wrapped: 'Resumen {0}', wrappedReady: 'Resumen listo', wrapNext: 'Siguiente', wrapBack: 'Atrás', wrapDone: 'Hecho', wrapSlide: 'Parte {0} de {1}',
     langNote: 'Los paquetes de idioma traducen lwnchr. Los textos que falten se muestran en inglés, y solo pueden usar formato sencillo. Cada juego también puede tener su propio idioma, en su editor.',
     builtin: 'Incluido', userItem: 'Instalado', overrides: 'Sustituye al incluido', off: 'Desactivado',
-    configure: 'Configurar', edit: 'Editar', remove: 'Quitar', reset: 'Volver al incluido', update: 'Actualizar a {0}', install: 'Instalar', installed: 'Instalado',
+    configure: 'Ajustes', edit: 'Editar', remove: 'Quitar', reset: 'Volver al incluido', update: 'Actualizar a {0}', install: 'Instalar', installed: 'Instalado',
     newPlugin: 'Nuevo plugin', newTheme: 'Nuevo tema', duplicate: 'Duplicar', use: 'Usar', inUse: 'En uso', repository: 'Repositorio', by: 'de {0}',
-    permFs: 'Lee archivos', permRegistry: 'Lee el registro de Windows', permNetwork: 'Red: {0}', permLibrary: 'Lee tu biblioteca, tiempo de juego y sesiones', permApps: 'Elige los programas que abre la pestaña Aplicaciones', noPerms: 'Sin accesos especiales',
+    permFs: 'Lee archivos', permRegistry: 'Lee el registro de Windows', permNetwork: 'Red: {0}', permLibrary: 'Lee tu biblioteca, tiempo de juego y sesiones', permApps: 'Elige los programas que abre la pestaña Aplicaciones', permEmulators: 'Sugiere los programas que inician tus juegos', noPerms: 'Sin accesos especiales',
     sandboxNote: 'Los plugins se ejecutan aislados y solo pueden usar los accesos que muestra su tarjeta. Instala plugins solo de galerías de confianza.',
-    themeNote: 'Los temas definen colores, fuentes, esquinas, el fondo, la pantalla grande y la disposición: dónde van la barra lateral, el panel de detalles y la barra de herramientas, y la densidad de las listas. Si un tema rompe la ventana, pulsa Ctrl+Mayús+D para volver al tema Dark.',
-    galleries: 'Enlaces de galerías', addGallery: 'Añadir', galleryPh: 'https://github.com/usuario/repo', badGallery: 'Usa un enlace a un repositorio de GitHub, como https://github.com/usuario/repo, o un enlace https a una carpeta con un archivo gallery.json.',
-    galleryEmpty: 'Esta galería aún no tiene nada.', galleryError: 'No se pudo cargar esta galería: {0}', galleryNote: 'Una galería es un repositorio de GitHub o una carpeta web con un archivo gallery.json. El formato está descrito en el README de la galería predeterminada.',
+    themeNote: 'Los temas definen colores, fuentes, esquinas, el fondo, la pantalla grande y la disposición: dónde va cada cosa, qué pestañas hay, los iconos y, con CSS, todo lo demás. Si un tema rompe la ventana, pulsa Ctrl+Mayús+D para volver al tema Dark.',
+    galleries: 'Repositorios de plugins', repoCounts: '{0} plugins, {1} temas, {2} idiomas', addGallery: 'Añadir', galleryPh: 'https://github.com/usuario/repo', badGallery: 'Usa un enlace a un repositorio de GitHub, como https://github.com/usuario/repo, o un enlace https a una carpeta con un archivo gallery.json.',
+    galleryEmpty: 'Esta galería aún no tiene nada.', galleryError: 'No se pudo cargar esta galería: {0}', galleryNote: 'Añade todos los que quieras: pega un enlace por línea. Una galería es un repositorio de GitHub o una carpeta web con un archivo gallery.json. El formato está descrito en el README de la galería predeterminada.',
     editTitle: 'Editar {0}', newTitle: 'Nuevo: {0}', save: 'Guardar', cancel: 'Cancelar', saved: 'Guardado: {0}', installedMsg: 'Instalado: {0}', newPermsOff: 'Instalado: {0}. Pide accesos nuevos ({1}), así que queda apagado hasta que lo actives.', removed: 'Quitado: {0}',
     notOnSystem: 'No disponible en este sistema', needsApp: 'Requiere lwnchr {0} o posterior', broken: 'No compatible: {0}', idTaken: 'Otro elemento ya usa el id "{0}".',
     idChanged: 'El id no puede cambiar al editar. Duplícalo para hacer una copia con otro id.', loading: 'Cargando…', reloadNote: 'Los cambios se aplican en el próximo escaneo de la biblioteca o sincronización de logros.',
@@ -147,10 +159,10 @@ const xt = (k, ...a) => (XS[S.settings.lang]?.[k] ?? XS.en[k]).replace(/\{(\d)\}
 /* ---------- validation ---------- */
 const ID_RE = /^[a-z0-9][a-z0-9-]{0,40}$/;
 const LANG_ID = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/;
-const TYPES = ['library', 'achievements', 'metadata', 'apps', 'stats', 'database'];
+const TYPES = ['library', 'achievements', 'metadata', 'apps', 'emulators', 'stats', 'database', 'offers', 'pages'];
 // A data usage policy: one object of these texts per language, English at least. "collects" is a list.
 const POLICY_KEYS = ['collects', 'purpose', 'storage', 'sharing', 'retention', 'control'];
-const META_HOOKS = ['details', 'trending', 'search', 'items', 'live'];
+const META_HOOKS = LW.TYPE_HOOKS.metadata;
 const LANG_TABLES = ['app', 'pages', 'plugins'];
 const str = (v, n = 500) => typeof v === 'string' ? v.slice(0, n) : '';
 const httpsOnly = v => /^https:\/\//.test(str(v, 2000)) ? str(v, 2000) : '';
@@ -167,9 +179,11 @@ function manifestError(m) {
   if (m.priority != null && !Number.isFinite(m.priority)) return 'priority must be a number';
   for (const k of ['requires', 'conflicts']) if (m[k] != null && (!Array.isArray(m[k]) || m[k].some(v => typeof v !== 'string'))) return `${k} must be a list of plugin ids`;
   if (m.platforms != null && (!Array.isArray(m.platforms) || m.platforms.some(v => typeof v !== 'string'))) return 'platforms must be a list of system names';
+  if (m.tab != null && (typeof m.tab !== 'object' || Array.isArray(m.tab) || (m.tab.label != null && typeof m.tab.label !== 'string') || (m.tab.before != null && !LW.PAGE_IDS.includes(m.tab.before)))) return `tab must be { "label": text, "before": one of ${LW.PAGE_IDS.join(', ')} }`;
   for (const k of ['version', 'minAppVersion', 'platform', 'description']) if (m[k] != null && typeof m[k] !== 'string') return `${k} must be text`;
-  const field = f => f && typeof f === 'object' && typeof f.key === 'string' && f.key && (f.type !== 'select' || (Array.isArray(f.options) && f.options.every(o => typeof o === 'string' || Number.isFinite(o))));
-  if (m.settings != null && (!Array.isArray(m.settings) || !m.settings.every(field))) return 'settings must be a list of fields with a key (and options for a select)';
+  const field = f => f && typeof f === 'object' && typeof f.key === 'string' && f.key && (f.type !== 'select' || (Array.isArray(f.options) && f.options.every(o => typeof o === 'string' || Number.isFinite(o))))
+    && (f.type !== 'range' || (Number.isFinite(f.min) && Number.isFinite(f.max) && f.min < f.max));
+  if (m.settings != null && (!Array.isArray(m.settings) || !m.settings.every(field))) return 'settings must be a list of fields with a key (and options for a select, or min and max for a range)';
   const policy = d => d && typeof d === 'object' && POLICY_KEYS.every(k => k === 'collects' ? Array.isArray(d[k]) && d[k].length && d[k].every(v => str(v).trim()) : str(d[k]).trim());
   if (m.dataPolicy != null && (!policy(m.dataPolicy.en) || !Object.values(m.dataPolicy).every(policy))) return `dataPolicy needs, for "en" and any other language: ${POLICY_KEYS.join(', ')}`;
   if (m.permissions.includes('library') && !m.dataPolicy) return 'a plugin with the "library" permission needs a dataPolicy';
@@ -436,7 +450,14 @@ const mayRun = p => Ext.plugins.includes(p) && pluginEnabled(p) && !pluginBlocke
 const activePlugins = () => Ext.plugins.filter(p => p.manifest && pluginEnabled(p) && !pluginBlocked(p));
 
 // Library scan for the Libraries page: one entry per enabled library plugin.
-Ext.scan = () => Promise.all(Ext.plugins.filter(p => p.manifest?.type === 'library' && pluginEnabled(p) && !pluginBlocked(p)).map(async p => {
+// step(done, total) is called when the scan starts and as each plugin finishes.
+Ext.scan = (step = () => {}) => {
+  const ps = activePlugins().filter(p => p.manifest.type === 'library');
+  let done = 0;
+  step(0, ps.length);
+  return Promise.all(ps.map(p => scanPlugin(p).finally(() => step(++done, ps.length))));
+};
+async function scanPlugin(p) {
   const base = { id: p.id, name: p.manifest.name, platform: p.manifest.platform || p.id, games: [] };
   const blocked = pluginBlocked(p);
   if (blocked) return { ...base, unsupported: blocked };
@@ -449,13 +470,26 @@ Ext.scan = () => Promise.all(Ext.plugins.filter(p => p.manifest?.type === 'libra
   } catch (e) {
     return { ...base, error: String(e?.message || e) };
   }
-}));
+}
+
+/* ---------- emulators plugins (Settings → Emulators and "Run with") ---------- */
+const emulatorPlugins = () => activePlugins().filter(p => p.manifest.type === 'emulators');
+Ext.hasEmulators = () => emulatorPlugins().length > 0;
+// The emulators each plugin supports: [{ id, name, list }]. A plugin that fails lists none; its card shows why.
+Ext.emulators = () => Promise.all(emulatorPlugins().map(async p => ({ id: p.id, name: p.manifest.name,
+  list: validList(p, 'emulators', await runPlugin(p, 'emulators').catch(() => null), LW.cleanEmulator, 500) })));
 
 /* ---------- apps plugins (the Apps tab) ---------- */
 // An app: { id, name, category, path, args, icon }. icon is a file path or an inline image (data: URL).
 const IMG_DATA = /^data:image\/(png|svg\+xml|x-icon|vnd\.microsoft\.icon|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/;
 const appIcon = v => typeof v === 'string' && (v.length < 700000 && IMG_DATA.test(v) ? v : localImage(v));
 Ext.hasApps = () => activePlugins().some(p => p.manifest.type === 'apps');
+// The apps plugin with a "tileSize" option, which sets the size of the tiles in the grid of apps.
+Ext.appTiler = () => activePlugins().find(p => p.manifest.type === 'apps' && p.manifest.settings?.some(f => f.key === 'tileSize'));
+Ext.sizeAppTiles = () => {
+  const p = Ext.appTiler(), px = p ? +pluginConfig(p).tileSize : 0;
+  $('#store').style.setProperty('--app-tile', `${px >= 60 && px <= 600 ? px : 140}px`);
+};
 // Every apps plugin's list, joined; an id seen twice keeps the first. Fails only when all of them fail.
 Ext.apps = async () => {
   const ps = activePlugins().filter(p => p.manifest.type === 'apps');
@@ -471,7 +505,11 @@ Ext.apps = async () => {
 // Plugins for the Statistics tab (stats.js runs them).
 Ext.statsPlugins = () => activePlugins().filter(p => p.manifest.type === 'stats');
 // Plugins for the Database tab and the facts next to a description (database.js runs them).
+// Plugins a tab can open: those of type "pages", and one tab of the Offers or Database page (nav.js).
+Ext.tabPlugins = () => activePlugins().filter(p => ['pages', 'offers', 'database'].includes(p.manifest.type));
 Ext.dbPlugins = () => activePlugins().filter(p => p.manifest.type === 'database');
+// Plugins for the Offers page (offers.js runs them), lowest priority number first.
+Ext.offerPlugins = () => activePlugins().filter(p => p.manifest.type === 'offers').sort((a, b) => (a.manifest.priority ?? 50) - (b.manifest.priority ?? 50));
 
 /* ---------- metadata providers ---------- */
 // Store items share one shape: { key, service, name, image, hero, url, steamAppId?, description, meta, price?, owned?, installed?, players?, badge? }
@@ -486,17 +524,30 @@ Ext.hasServices = () => activePlugins().some(p => p.manifest.type === 'library')
 Ext.providerNames = hook => providers(hook).map(p => p.manifest.name);
 
 // Every provider's list for a hook, joined in priority order. Fails only when all of them fail.
-async function storeList(hook, extra) {
+// onPart gets the list so far each time one answers, so that a slow service doesn't hold up the others.
+async function storeList(hook, extra, onPart) {
   const ps = providers(hook);
   if (!ps.length) throw new Error(t('noMeta'));
-  const rs = await Promise.allSettled(ps.map(p => runPlugin(p, hook, extra)));
+  const lists = [];
+  const joined = () => { const seen = new Set(); return lists.flat().filter(g => !seen.has(g.key) && seen.add(g.key)); };
+  const rs = await Promise.allSettled(ps.map(async (p, i) => {
+    lists[i] = validList(p, hook, await runPlugin(p, hook, extra), x => storeItem(x, p), 2000);
+    onPart?.(joined());
+  }));
   if (rs.every(r => r.status === 'rejected')) throw rs[0].reason;
-  const seen = new Set();
-  return rs.flatMap((r, i) => r.status === 'fulfilled' ? validList(ps[i], hook, r.value, x => storeItem(x, ps[i]), 2000) : [])
-    .filter(g => !seen.has(g.key) && seen.add(g.key));
+  return joined();
 }
-Ext.trending = kind => storeList('trending', { kind: kind === 'popular' ? 'popular' : 'trending' });
-Ext.search = query => storeList('search', { query: str(query, 200) });
+// Covers for Steam games by app id, from the "items" providers; none when they are off or fail.
+Ext.steamArt = async ids => ids.length && Ext.hasProvider('items')
+  ? Object.fromEntries((await storeList('items', { steamAppIds: [...new Set(ids)] }).catch(() => [])).filter(g => g.steamAppId && g.image).map(g => [g.steamAppId, g.image])) : {};
+// Items of other stores that came without a cover get the one of the same game on Steam.
+async function withSteamArt(items) {
+  const bare = g => !g.image && g.steamAppId;
+  const art = await Ext.steamArt(items.filter(bare).map(g => g.steamAppId));
+  return items.map(g => bare(g) && art[g.steamAppId] ? { ...g, image: art[g.steamAppId], hero: art[g.steamAppId] } : g);
+}
+Ext.trending = async (kind, onPart) => withSteamArt(await storeList('trending', { kind: kind === 'popular' ? 'popular' : 'trending' }, onPart));
+Ext.search = async (query, onPart) => withSteamArt(await storeList('search', { query: str(query, 200) }, onPart));
 
 // Artwork and details for a shortcut, from providers in priority order. Each one only fills what the earlier ones left empty,
 // so an artwork provider and a store can share a game; it stops once there is both an image and a description.
@@ -541,6 +592,12 @@ Ext.live = async steamAppId => {
   return out;
 };
 
+// Today's prices of Steam games, for their history: { app id: price }. The first provider with a price wins.
+Ext.prices = async steamAppIds => {
+  const rs = await Promise.all(providers('prices').map(p => runPlugin(p, 'prices', { steamAppIds }).catch(() => null)));
+  return Object.fromEntries(steamAppIds.map(id => [id, rs.map(r => LW.cleanPrice(r?.[id])).find(Boolean)]).filter(([, p]) => p));
+};
+
 // Owned games for the Not installed tab, as store items. Steam entries may carry only an app id; an "items" provider fills in the rest.
 Ext.owned = async () => {
   const results = await Promise.all(activePlugins().filter(p => p.manifest.type === 'library').map(p => runPlugin(p, 'owned').then(r => ({ p, r }), () => ({ p, r: [] }))));
@@ -558,7 +615,7 @@ Ext.owned = async () => {
       .map(g => ({ ...g, owned: true, installed: steamIds.get(g.steamAppId) }))
     : [];
   const seen = new Set();
-  return [...steam, ...items].filter(g => !seen.has(g.key) && seen.add(g.key));
+  return withSteamArt([...steam, ...items].filter(g => !seen.has(g.key) && seen.add(g.key)));
 };
 
 // Playtime the game's own platform recorded (Steam, Heroic…): { minutes, lastPlayed?, source } or null.
@@ -609,6 +666,7 @@ async function checkPlugin(p) {
 }
 
 // Checks every plugin not checked yet this session, one at a time, then shows the results.
+const settingsCard = () => [...document.querySelectorAll('#set-body [data-ext-id]')].find(x => x.dataset.extId === Ext.ui.open);
 async function checkAll() {
   if (checkingAll) return;
   const todo = Ext.plugins.filter(p => p.manifest && (!Ext.checks[p.id] || (!Ext.checks[p.id].loaded && !Ext.checks[p.id].busy && pluginEnabled(p) && !pluginBlocked(p))));
@@ -616,7 +674,10 @@ async function checkAll() {
   checkingAll = true;
   for (const p of todo) await checkPlugin(p);
   checkingAll = false;
+  // The results make the cards taller; the one with its settings open stays where it was.
+  const top = () => settingsCard()?.getBoundingClientRect().top ?? 0, before = top();
   refreshPlugins();
+  if (before) $('#set-body').scrollTop += top() - before;
 }
 
 // " Its check found 1 errors and 2 warnings." for a flash message, or ''.
@@ -642,7 +703,8 @@ const currentTheme = () => Ext.themes.find(x => x.id === S.settings.theme) || Ex
 
 function applyTheme() {
   const root = document.documentElement, main = $('main');
-  const st = LW.themeStyle(currentTheme().theme);
+  const st = LW.themeStyle(currentTheme().theme, { nav: S.settings.nav, noPanel: !!S.settings.hidePanel });
+  S.theme = { tabs: st.tabs, icons: st.icons }; // nav.js and svg() read them
   for (const k of themeVars) root.style.removeProperty(k);
   themeVars = Object.keys(st.vars);
   for (const [k, v] of Object.entries(st.vars)) root.style.setProperty(k, v);
@@ -678,19 +740,24 @@ function setWallpaper(change) {
 }
 Ext.wallpaperForm = () => {
   const own = S.settings.wallpaper || {}, mode = own.mode || 'theme', w = currentWallpaper();
-  return `<label for="wp-mode">${esc(xt('wallpaper'))}</label>
-    <div><select class="input" id="wp-mode">${[['theme', 'wpTheme'], ['image', 'wpImage'], ['none', 'wpNone']].map(([k, l]) => `<option value="${k}" ${mode === k ? 'selected' : ''}>${esc(xt(l))}</option>`).join('')}</select>
-      <div class="note">${esc(xt(mode === 'theme' && !w ? 'wpNoTheme' : 'wpNote'))}</div></div>
-    ${mode === 'image' ? `<label for="wp-image">${esc(xt('wpPath'))}</label>
-    <div class="field"><input class="input" id="wp-image" value="${esc(own.image)}" placeholder="https://… or /path/to/image.jpg"><button class="btn" data-act="ext-wp-pick" aria-label="${esc(t('browse'))}">${svg('folder')}</button></div>` : ''}
-    ${w ? LW.WALLPAPER.map(([k, name, min, max]) => `<label for="wp-${k}">${esc(xt(`wp${k[0].toUpperCase()}${k.slice(1)}`))}</label>
-    <input type="range" id="wp-${k}" data-wp="${k}" min="${min}" max="${max}" value="${parseFloat(w.vars[name])}">`).join('') : ''}`;
+  return `<select class="input" id="wp-mode">${[['theme', 'wpTheme'], ['image', 'wpImage'], ['none', 'wpNone']].map(([k, l]) => `<option value="${k}" ${mode === k ? 'selected' : ''}>${esc(xt(l))}</option>`).join('')}</select>
+    <p class="note">${esc(xt(mode === 'theme' && !w ? 'wpNoTheme' : 'wpNote'))}</p>
+    ${mode === 'image' ? setOpt(xt('wpPath'), `<div class="field"><input class="input" id="wp-image" value="${esc(own.image)}" placeholder="https://… or /path/to/image.jpg"><button class="btn" data-act="ext-wp-pick" aria-label="${esc(t('browse'))}">${svg('folder')}</button></div>`, 'wp-image') : ''}
+    ${w ? `<div class="opt-row">${LW.WALLPAPER.map(([k, name, min, max]) => setOpt(xt(`wp${k[0].toUpperCase()}${k.slice(1)}`),
+      `<input type="range" id="wp-${k}" data-wp="${k}" min="${min}" max="${max}" value="${parseFloat(w.vars[name])}">`, `wp-${k}`)).join('')}</div>` : ''}`;
 };
 document.addEventListener('input', e => { if (e.target.dataset.wp) setWallpaper({ [e.target.dataset.wp]: +e.target.value }); });
 document.addEventListener('change', e => {
   if (e.target.id === 'wp-mode') { setWallpaper({ mode: e.target.value }); renderPanel(); }
   if (e.target.id === 'wp-image') { setWallpaper({ image: e.target.value.trim() }); renderPanel(); }
 });
+
+// The user's choice between the sidebar and the bar of tabs. It is only kept while it differs from the theme's own.
+function setNav(want) {
+  if ((LW.themeStyle(currentTheme().theme).attrs.sidebar === 'hidden' ? 'bar' : 'sidebar') === want) delete S.settings.nav; else S.settings.nav = want;
+  applyTheme(); save(); render();
+  if (S.main !== 'library') renderStore();
+}
 
 function setTheme(id) {
   S.settings.theme = id;
@@ -787,6 +854,13 @@ Ext.achievements = async g => {
 /* ---------- galleries ---------- */
 const galleries = () => S.settings.galleries ??= [DEFAULT_GALLERY];
 
+// Adds every usable link in the text (one per line); the others stay in the field, marked.
+function addRepos(text) {
+  const links = text.split(/[\s,]+/).filter(Boolean), bad = links.filter(v => !LW.galleryBase(v));
+  for (const v of links) if (LW.galleryBase(v) && !galleries().some(u => LW.galleryBase(u) === LW.galleryBase(v))) galleries().push(v);
+  Ext.ui.repos = { text: bad.join('\n'), bad: bad.length > 0 || !links.length };
+}
+
 async function loadGallery(url, force) {
   if (Ext.galleries[url] && !force) return;
   Ext.galleries[url] = { loading: true };
@@ -858,7 +932,7 @@ async function installItem(url, kind, id, shown, policy) {
       // An update that asks for access the old version didn't have (files, registry, network) stays off until the user
       // turns it on.
       const added = old ? (manifest.permissions || []).filter(x => !(old.permissions || []).includes(x)) : [];
-      if (old && manifest.type === 'apps' && old.type !== 'apps') added.push('apps'); // it picks programs to start
+      if (old && ['apps', 'emulators'].includes(manifest.type) && old.type !== manifest.type) added.push(manifest.type); // it picks programs to start
       const wasOn = st.enabled;
       const isUser = rec?.source === 'user', oldJson = isUser ? await api.user.read('plugins', `${id}/plugin.json`) : null;
       const oldCode = isUser && old?.entry ? await api.user.read('plugins', `${id}/${old.entry}`) : null;
@@ -899,7 +973,7 @@ async function installItem(url, kind, id, shown, policy) {
       try { await loadPlugins(); if (!failed && !added.length) st.enabled = true; } finally { codeGen[id]++; replacing.delete(id); }
       if (failed) throw failed;
       invalidateScans();
-      const perms = added.map(x => ({ fs: xt('permFs'), registry: xt('permRegistry'), network: xt('permNetwork', (manifest.hosts || []).join(', ') || '—'), library: xt('permLibrary'), apps: xt('permApps') })[x] || x);
+      const perms = added.map(x => ({ fs: xt('permFs'), registry: xt('permRegistry'), network: xt('permNetwork', (manifest.hosts || []).join(', ') || '—'), library: xt('permLibrary'), apps: xt('permApps'), emulators: xt('permEmulators') })[x] || x);
       return done((added.length ? xt('newPermsOff', e.name, perms.join(', ')) : xt('installedMsg', e.name)) + await checkSummary(id));
     } else {
       const data = JSON.parse(await api.getText(`${g.base}${e.path}`));
@@ -1027,7 +1101,7 @@ async function saveFile(kind, data) {
 
 // Results from plugins are cached per session; a plugin change means scanning again.
 function invalidateScans() {
-  S.gen++; S.scan = null; S.apps.list = null;
+  S.gen++; S.scan = null; S.emus = null; S.apps.list = null;
   Object.assign(S.store, { owned: null, trending: null, popular: null, search: null });
   Stats.reset(); Db.reset();
   if (S.main !== 'library') refreshStore();
@@ -1153,7 +1227,7 @@ const metaLine = (m, extra = '') => `<div class="ext-meta">${[
 ].filter(Boolean).join(' · ')}</div>`;
 const permsLine = m => {
   const p = m.permissions || [];
-  const parts = [m.type === 'apps' && xt('permApps'), p.includes('fs') && xt('permFs'), p.includes('registry') && xt('permRegistry'), p.includes('network') && xt('permNetwork', (m.hosts || []).join(', ') || '—'), p.includes('library') && xt('permLibrary')].filter(Boolean);
+  const parts = [m.type === 'apps' && xt('permApps'), m.type === 'emulators' && xt('permEmulators'), p.includes('fs') && xt('permFs'), p.includes('registry') && xt('permRegistry'), p.includes('network') && xt('permNetwork', (m.hosts || []).join(', ') || '—'), p.includes('library') && xt('permLibrary')].filter(Boolean);
   return `<div class="ext-perms">${svg('legal')}${esc(parts.length ? parts.join(' · ') : xt('noPerms'))}</div>`;
 };
 // The gallery an item updates from: for a plugin, the one it was installed from while that gallery still lists it.
@@ -1167,17 +1241,20 @@ const galleryVersion = (kind, id) => { const u = updateSource(kind, id); return 
 
 function configForm(p) {
   const cfg = pluginConfig(p);
-  return `<div class="form ext-config">${(p.manifest.settings || []).map(f => {
-    const key = str(f.key, 60), label = esc(str(f.label) || key), v = cfg[key];
-    const field = f.type === 'bool' ? `<input type="checkbox" class="switch" data-ext-cfg="${esc(key)}" ${v ? 'checked' : ''}>`
-      : f.type === 'select' ? `<select class="input" data-ext-cfg="${esc(key)}">${(f.options || []).map(o => `<option ${String(o) === String(v) ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`
-      : f.multiline ? `<textarea class="input mono" rows="3" data-ext-cfg="${esc(key)}" placeholder="${esc(str(f.placeholder))}">${esc(v)}</textarea>`
-      : `<input class="input" type="${f.secret ? 'password' : 'text'}" data-ext-cfg="${esc(key)}" value="${esc(v)}" placeholder="${esc(str(f.placeholder))}" autocomplete="off">`;
-    return `<label>${label}</label>${field}`;
-  }).join('')}</div><p class="note">${esc(xt('reloadNote'))}</p>`;
+  return `<div class="ext-config">${(p.manifest.settings || []).map((f, i) => {
+    const key = str(f.key, 60), id = `ext-cfg-${i}`, v = cfg[key];
+    const field = f.type === 'bool' ? `<input type="checkbox" class="switch" id="${id}" data-ext-cfg="${esc(key)}" ${v ? 'checked' : ''}>`
+      : f.type === 'select' ? `<select class="input" id="${id}" data-ext-cfg="${esc(key)}">${(f.options || []).map(o => `<option ${String(o) === String(v) ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`
+      : f.type === 'range' ? `<div class="field"><input type="range" id="${id}" data-ext-cfg="${esc(key)}" min="${+f.min}" max="${+f.max}" step="${+f.step || 1}" value="${+v}"><output for="${id}">${+v}</output>${esc(str(f.unit, 10))}</div>`
+      : f.multiline ? `<textarea class="input mono" rows="3" id="${id}" data-ext-cfg="${esc(key)}" placeholder="${esc(str(f.placeholder))}">${esc(v)}</textarea>`
+      : `<input class="input" type="${f.secret ? 'password' : 'text'}" id="${id}" data-ext-cfg="${esc(key)}" value="${esc(v)}" placeholder="${esc(str(f.placeholder))}" autocomplete="off">`;
+    return setOpt(str(f.label) || key, field, id);
+  }).join('')}</div>${['library', 'achievements'].includes(p.manifest.type) ? `<p class="note">${esc(xt('reloadNote'))}</p>` : ''}`;
 }
 
-const TYPE_ICON = { achievements: 'trophy', stats: 'stats', database: 'database' };
+// A plugin's own section of settings, open in its card.
+const cardSettings = p => `<section class="ext-own" aria-label="${esc(xt('optionsOf', p.manifest?.name || p.id))}">${p.manifest?.settings?.length ? configForm(p) : `<p class="note">${esc(xt('noOptions'))}</p>`}</section>`;
+const TYPE_ICON = { offers: 'gift', pages: 'list', achievements: 'trophy', emulators: 'gamepad', stats: 'stats', database: 'database' };
 function pluginCard(p) {
   const m = p.manifest || { name: p.name || p.id };
   const on = pluginEnabled(p), blocked = pluginBlocked(p), open = Ext.ui.open === p.id;
@@ -1196,16 +1273,16 @@ function pluginCard(p) {
       <button class="btn sm" data-act="ext-wipe-no">${esc(xt('cancel'))}</button></div></div>` : ''}
     ${p.manifest ? issuesHtml(p) : ''}
     <div class="ext-actions">
+      <button class="btn" data-act="ext-config" data-id="${esc(p.id)}" aria-expanded="${open}">${svg('settings')}${esc(xt('configure'))}</button>
       ${p.manifest?.dataPolicy ? `<button class="btn ${needsPolicy(p) ? 'primary' : ''}" data-act="ext-policy" data-id="${esc(p.id)}">${svg('legal')}${esc(xt(needsPolicy(p) ? 'policyReview' : 'policy'))}</button>` : ''}
       ${pluginState(p.id).data ? `<button class="btn" data-act="ext-wipe" data-id="${esc(p.id)}">${svg('deleting')}${esc(xt('dataDelete'))}</button>` : ''}
-      ${m.settings?.length ? `<button class="btn" data-act="ext-config" data-id="${esc(p.id)}" aria-expanded="${open}">${svg('settings')}${esc(xt('configure'))}</button>` : ''}
       ${p.manifest ? `<button class="btn" data-act="ext-check" data-id="${esc(p.id)}">${svg('refresh')}${esc(xt('check'))}</button>` : ''}
       ${p.manifest ? `<button class="btn" data-act="ext-edit" data-kind="plugin" data-id="${esc(p.id)}">${svg('edit')}${esc(xt('edit'))}</button>
         <button class="btn" data-act="ext-dup" data-kind="plugin" data-id="${esc(p.id)}">${svg('copy')}${esc(xt('duplicate'))}</button>` : ''}
       ${newer && p.manifest && LW.isNewer(newer.version, m.version) ? `<button class="btn primary" data-act="ext-update" data-kind="plugin" data-id="${esc(p.id)}">${esc(xt('update', newer.version))}</button>` : ''}
       ${p.source === 'user' ? `<button class="btn" data-act="ext-remove" data-kind="plugin" data-id="${esc(p.id)}">${svg('deleting')}${esc(p.overrides ? xt('reset') : xt('remove'))}</button>` : ''}
     </div>
-    ${open && p.manifest ? configForm(p) : ''}
+    ${open ? cardSettings(p) : ''}
   </div>`;
 }
 
@@ -1230,7 +1307,7 @@ function themeShot(th) {
   const css = [...Object.entries(st.vars).filter(([k]) => !k.startsWith('--font')), ['grid-template-areas', st.grid.areas], ['grid-template-columns', size(st.grid.columns)], ['grid-template-rows', size(st.grid.rows)]];
   if (st.wallpaper) css.push(['background-image', st.wallpaper.image], ['background-size', 'cover'], ['--shot-glass', st.wallpaper.vars['--glass']]);
   return `<span class="shot" aria-hidden="true" style="${esc(css.map(([k, v]) => `${k}:${v}`).join(';'))}">
-    <span class="shot-side"${st.attrs.sidebar === 'hidden' ? ' hidden' : ''}><i></i><i class="on"></i><i></i></span><span class="shot-list"><i></i><i class="on"></i><i></i></span><span class="shot-panel"><i></i><i></i><b></b></span></span>`;
+    <span class="shot-side"${st.attrs.sidebar === 'hidden' ? ' hidden' : ''}><i></i><i class="on"></i><i></i></span><span class="shot-nav"${st.attrs.sidebar === 'hidden' ? '' : ' hidden'}><i class="on"></i><i></i><i></i></span><span class="shot-list"><i></i><i class="on"></i><i></i></span><span class="shot-panel"><i></i><i></i><b></b></span></span>`;
 }
 // Theme choices for setup.
 Ext.themePicks = () => `<div class="theme-picks">${Ext.themes.map(x => `<button class="theme-pick ${currentTheme().id === x.id ? 'on' : ''}" data-act="ext-use" data-id="${esc(x.id)}" aria-pressed="${currentTheme().id === x.id}">${themeShot(x.theme)}<span>${esc(x.theme.name)}</span></button>`).join('')}</div>`;
@@ -1242,7 +1319,7 @@ function themeCard(x) {
   return `<div class="ext ${active ? 'active' : ''}">
     ${themeShot(th)}
     <div class="ext-h"><b>${esc(th.name)}</b><span class="tag">${esc(tag)}</span>
-      ${active ? `<span class="tag on">${esc(xt('inUse'))}</span>` : `<button class="btn primary sm" data-act="ext-use" data-id="${esc(x.id)}">${esc(xt('use'))}</button>`}</div>
+      ${active ? `<span class="tag on">${esc(xt('inUse'))}</span>` : `<button class="btn sm" data-act="ext-use" data-id="${esc(x.id)}">${esc(xt('use'))}</button>`}</div>
     ${th.description ? `<p class="ext-d">${esc(th.description)}</p>` : ''}
     ${metaLine(th)}
     <div class="ext-actions">
@@ -1260,7 +1337,7 @@ function langCard(x) {
   const newer = galleryVersion('lang', x.id);
   return `<div class="ext ${active ? 'active' : ''}">
     <div class="ext-h">${svg('globe')}<b>${esc(l.name)}</b><span class="tag">${esc(x.id)}</span><span class="tag">${esc(tag)}</span>
-      ${active ? `<span class="tag on">${esc(xt('inUse'))}</span>` : `<button class="btn primary sm" data-act="ext-use" data-kind="lang" data-id="${esc(x.id)}">${esc(xt('use'))}</button>`}</div>
+      ${active ? `<span class="tag on">${esc(xt('inUse'))}</span>` : `<button class="btn sm" data-act="ext-use" data-kind="lang" data-id="${esc(x.id)}">${esc(xt('use'))}</button>`}</div>
     ${l.description ? `<p class="ext-d">${esc(l.description)}</p>` : ''}
     ${metaLine(l, esc(xt('coverage', coverage(x))))}
     <div class="ext-actions">
@@ -1284,11 +1361,18 @@ function entryState(e) {
   return { mine, have, why, action: !mine ? 'install' : LW.isNewer(e.version, have) ? 'update' : '' };
 }
 
+// The added repositories: name, address, what each one lists, and Remove for all but the default one.
+const reposHtml = () => `<ul class="repos">${galleries().map(url => {
+  const g = Ext.galleries[url];
+  const has = !g || g.loading ? xt('loading') : g.error ? xt('galleryError', g.error) : xt('repoCounts', g.plugins.length, g.themes.length, g.langs.length);
+  return `<li>${svg('github')}<div><b>${esc(g?.name || url)}</b><a href="${esc(url)}">${esc(url.replace(/^https:\/\//, ''))}</a><span class="note ${g?.error ? 'ext-warn' : ''}">${esc(has)}</span></div>
+    ${url === DEFAULT_GALLERY ? `<span class="tag">${esc(xt('builtin'))}</span>` : `<button class="icon-btn" data-act="ext-gal-remove" data-url="${esc(url)}" title="${esc(xt('remove'))}" aria-label="${esc(`${xt('remove')}: ${g?.name || url}`)}">${svg('deleting')}</button>`}</li>`;
+}).join('')}</ul>`;
+
 // One gallery's plugins, themes or languages (Ext.ui.gal).
 function galleryHtml(url) {
   const g = Ext.galleries[url];
-  const head = `<div class="gal-h">${svg('github')}<a href="${esc(url)}">${esc(g?.name || url)}</a>
-    ${url === DEFAULT_GALLERY ? '' : `<button class="icon-btn" data-act="ext-gal-remove" data-url="${esc(url)}" title="${esc(xt('remove'))}" aria-label="${esc(xt('remove'))}">${svg('deleting')}</button>`}</div>`;
+  const head = `<div class="gal-h">${svg('github')}<a href="${esc(url)}">${esc(g?.name || url)}</a></div>`;
   if (!g || g.loading) return `<div class="gal">${head}<p class="note">${esc(xt('loading'))}</p></div>`;
   if (g.error) return `<div class="gal">${head}<p class="note ext-warn">${esc(xt('galleryError', g.error))}</p></div>`;
   const items = g[Ext.ui.gal];
@@ -1307,38 +1391,39 @@ function galleryHtml(url) {
       ${needs.length ? `<p class="note">${esc(xt('galRequires', needs.join(', ')))}</p>` : ''}
     </div>`;
   };
-  return `<div class="gal">${head}${g.description ? `<p class="note">${esc(g.description)}</p>` : ''}${items.length ? items.map(row).join('') : `<p class="note">${esc(xt('galleryEmpty'))}</p>`}</div>`;
+  return `<div class="gal">${head}${g.description ? `<p class="note">${esc(g.description)}</p>` : ''}${items.length ? `<div class="gal-grid">${items.map(row).join('')}</div>` : `<p class="note">${esc(xt('galleryEmpty'))}</p>`}</div>`;
 }
 
 function editorHtml(ed) {
   const name = ed.id ? (ed.kind === 'plugin' ? Ext.plugins.find(p => p.id === ed.id)?.manifest?.name : FILES[ed.kind].list().find(x => x.id === ed.id)?.[ed.kind]?.name) || ed.id
     : xt({ plugin: 'newPlugin', theme: 'newTheme', lang: 'newLang' }[ed.kind]);
-  return `<div class="card page">${pageHead(ed.id ? xt('editTitle', name) : name)}
-    ${ed.files.map((f, i) => `<label class="code-l" for="ext-f${i}">${esc(f.name)}</label>
-      <textarea class="input mono code" id="ext-f${i}" data-ext-file="${i}" spellcheck="false" autocomplete="off">${esc(f.text)}</textarea>`).join('')}
+  return setPage(ed.id ? xt('editTitle', name) : name, `${ed.files.map((f, i) => setting(f.name,
+      `<textarea class="input mono code" id="ext-f${i}" data-ext-file="${i}" spellcheck="false" autocomplete="off">${esc(f.text)}</textarea>`, { id: `ext-f${i}` })).join('')}
     ${ed.error ? `<p class="note ext-warn">${esc(ed.error)}</p>` : ''}
-    <div class="actions"><button class="btn" data-act="ext-edit-cancel">${esc(xt('cancel'))}</button><button class="btn primary" data-act="ext-edit-save">${esc(xt('save'))}</button></div>
-  </div>`;
+    <div class="actions"><button class="btn" data-act="ext-edit-cancel">${esc(xt('cancel'))}</button><button class="btn primary" data-act="ext-edit-save">${esc(xt('save'))}</button></div>`);
 }
 
+// "New plugin", "New theme" or "New language", shown beside that list's title.
+Ext.newButton = tab => {
+  const n = { plugins: ['plugin', 'newPlugin'], themes: ['theme', 'newTheme'], langs: ['lang', 'newLang'] }[tab];
+  return n ? `<button class="btn" data-act="ext-new" data-kind="${n[0]}">${svg('new')}${esc(xt(n[1]))}</button>` : '';
+};
 // One plugins, themes, languages or gallery section of the Settings page (or the editor, while it is open).
 Ext.section = tab => {
   if (Ext.ui.edit) return editorHtml(Ext.ui.edit);
   if (tab === 'gallery') galleries().forEach(u => loadGallery(u));
+  const repos = Ext.ui.repos;
   if (tab === 'plugins') setTimeout(checkAll);
   const disclaimer = `<p class="note warn disclaimer">${svg('warn')}<span>${esc(xt('disclaimer'))}</span></p>`;
-  return tab === 'plugins' ? `<p class="note">${esc(xt('sandboxNote'))}</p>${disclaimer}${Ext.plugins.map(pluginCard).join('')}
-      <div class="field"><button class="btn" data-act="ext-new" data-kind="plugin">${svg('new')}${esc(xt('newPlugin'))}</button></div>`
-    : tab === 'themes' ? `<p class="note">${esc(xt('themeNote'))}</p><div class="theme-grid">${Ext.themes.map(themeCard).join('')}</div>
-      <div class="field"><button class="btn" data-act="ext-new" data-kind="theme">${svg('new')}${esc(xt('newTheme'))}</button></div>`
-    : tab === 'langs' ? `<p class="note">${esc(xt('langNote'))}</p>${languages().map(l => langCard(Ext.langs.find(x => x.id === l.id))).join('')}
-      <div class="field"><button class="btn" data-act="ext-new" data-kind="lang">${svg('new')}${esc(xt('newLang'))}</button></div>`
+  return tab === 'plugins' ? `<p class="set-intro">${esc(xt('sandboxNote'))}</p>${disclaimer}${Ext.plugins.map(pluginCard).join('')}`
+    : tab === 'themes' ? setting(xt('themes'), `<p class="note">${esc(xt('themeNote'))}</p><div class="theme-grid">${Ext.themes.map(themeCard).join('')}</div>`, { acts: Ext.newButton('themes') })
+    : tab === 'langs' ? `<p class="set-intro">${esc(xt('langNote'))}</p>${languages().map(l => langCard(Ext.langs.find(x => x.id === l.id))).join('')}`
     : tab === 'data' ? dataHtml()
-    : `${disclaimer}<h3>${esc(xt('galleries'))}</h3>
-      <div class="field"><input class="input" id="ext-gal-url" placeholder="${esc(xt('galleryPh'))}" aria-label="${esc(xt('galleries'))}">
+    : disclaimer + setting(xt('galleries'), `${reposHtml()}
+      <div class="field"><textarea class="input ${repos.bad ? 'bad' : ''}" id="ext-gal-url" rows="2" placeholder="${esc(xt('galleryPh'))}" spellcheck="false" aria-describedby="ext-gal-note">${esc(repos.text)}</textarea>
         <button class="btn" data-act="ext-gal-add">${svg('new')}${esc(xt('addGallery'))}</button></div>
-      <p class="note" id="ext-gal-note">${esc(xt('galleryNote'))} <a href="${GALLERY_SITE}">${esc(xt('browseSite'))}</a></p>
-      <div class="chips gal-tabs">${['plugins', 'themes', 'langs'].map(k => chipBtn('ext-gal-tab', k, Ext.ui.gal, xt(k))).join('')}</div>
+      <p class="note ${repos.bad ? 'ext-warn' : ''}" id="ext-gal-note" aria-live="polite">${repos.bad ? esc(xt('badGallery')) : `${esc(xt('galleryNote'))} <a href="${GALLERY_SITE}">${esc(xt('browseSite'))}</a>`}</p>`, { id: 'ext-gal-url' })
+      + `<div class="chips gal-tabs">${['plugins', 'themes', 'langs'].map(k => chipBtn('ext-gal-tab', k, Ext.ui.gal, xt(k))).join('')}</div>
       ${galleries().map(galleryHtml).join('')}`;
 };
 
@@ -1471,24 +1556,22 @@ function dataHtml() {
   const count = kind => b ? LW.backupIds(b.files, kind).length : 0;
   const summary = b && xt('importSummary', b.games.length, count('plugins'), count('themes'), count('langs'),
     b.exported ? new Date(b.exported).toLocaleDateString(S.settings.lang, { dateStyle: 'medium' }) : '?', b.app || '?');
-  return `<p class="desc">${esc(xt('dataNote'))}</p>
-    <h3>${esc(xt('exportTitle'))}</h3>
-    <label class="check"><input type="checkbox" id="ext-secrets" ${Ext.ui.secrets ? 'checked' : ''}> ${esc(xt('includeSecrets'))}</label>
-    ${Ext.ui.secrets ? `<p class="note warn">${svg('warn')}<span>${esc(xt('secretsWarn'))}</span></p>` : ''}
-    <div class="field"><button class="btn primary" data-act="ext-export">${svg('external')}${esc(xt('exportBtn'))}</button></div>
-    <h3>${esc(xt('importTitle'))}</h3>
-    <div class="field"><button class="btn" data-act="ext-import">${svg('folder')}${esc(xt('importBtn'))}</button></div>
-    ${imp?.error ? `<p class="note ext-warn">${esc(imp.error)}</p>` : ''}
-    ${b ? `<div class="ext import-box">
-      <p>${esc(summary)}</p>
-      ${b.secrets ? '' : `<p class="note">${esc(xt('importNoSecrets'))}</p>`}
-      <p class="note">${esc(xt('importMergeNote'))}</p>
-      <p class="note">${esc(xt('importReplaceNote'))}</p>
-      ${imp.failed ? `<p class="note ext-warn">${esc(xt('importFailed', imp.failed))}</p>` : ''}
-      <div class="ext-actions"><button class="btn" data-act="ext-import-cancel">${esc(xt('cancel'))}</button>
-        <button class="btn" data-act="ext-import-apply" data-mode="merge">${esc(xt('importMerge'))}</button>
-        <button class="btn primary" data-act="ext-import-apply" data-mode="replace">${esc(xt('importReplace'))}</button></div>
-    </div>` : ''}`;
+  return `<p class="set-intro">${esc(xt('dataNote'))}</p>
+    ${setting(xt('exportTitle'), `<label class="check"><input type="checkbox" id="ext-secrets" ${Ext.ui.secrets ? 'checked' : ''}> ${esc(xt('includeSecrets'))}</label>
+      ${Ext.ui.secrets ? `<p class="note warn">${svg('warn')}<span>${esc(xt('secretsWarn'))}</span></p>` : ''}
+      <div class="field"><button class="btn primary" data-act="ext-export">${svg('external')}${esc(xt('exportBtn'))}</button></div>`)}
+    ${setting(xt('importTitle'), `<div class="field"><button class="btn" data-act="ext-import">${svg('folder')}${esc(xt('importBtn'))}</button></div>
+      ${imp?.error ? `<p class="note ext-warn">${esc(imp.error)}</p>` : ''}
+      ${b ? `<div class="import-box">
+        <p>${esc(summary)}</p>
+        ${b.secrets ? '' : `<p class="note">${esc(xt('importNoSecrets'))}</p>`}
+        <p class="note">${esc(xt('importMergeNote'))}</p>
+        <p class="note">${esc(xt('importReplaceNote'))}</p>
+        ${imp.failed ? `<p class="note ext-warn">${esc(xt('importFailed', imp.failed))}</p>` : ''}
+        <div class="ext-actions"><button class="btn" data-act="ext-import-cancel">${esc(xt('cancel'))}</button>
+          <button class="btn" data-act="ext-import-apply" data-mode="merge">${esc(xt('importMerge'))}</button>
+          <button class="btn primary" data-act="ext-import-apply" data-mode="replace">${esc(xt('importReplace'))}</button></div>
+      </div>` : ''}`)}`;
 }
 
 /* ---------- events ---------- */
@@ -1504,6 +1587,12 @@ document.addEventListener('click', async e => {
     case 'ext-import-cancel': Ext.ui.import = null; return renderPanel();
     case 'ext-import-apply': return applyImport(b.dataset.mode);
     case 'ext-config': Ext.ui.open = Ext.ui.open === id ? null : id; return renderPanel();
+    // From the page a plugin fills: its card in Settings, with its settings open.
+    case 'ext-settings':
+      Object.assign(S, { mode: 'settings', setSec: 'plugins', draft: null });
+      Object.assign(Ext.ui, { edit: null, open: id });
+      render();
+      return settingsCard()?.scrollIntoView({ block: 'center' });
     case 'ext-edit': return openEditor(kind, id, false);
     case 'ext-dup': return openEditor(kind, id, true);
     case 'ext-new': return openEditor(kind, null, true);
@@ -1537,12 +1626,7 @@ document.addEventListener('click', async e => {
       const src = updateSource(kind, id);
       return src && install(src, kind, id);
     }
-    case 'ext-gal-add': {
-      const v = $('#ext-gal-url').value.trim();
-      if (!LW.galleryBase(v)) { $('#ext-gal-url').classList.add('bad'); $('#ext-gal-note').textContent = xt('badGallery'); return; }
-      if (!galleries().includes(v)) galleries().push(v);
-      save(); renderPanel(); return loadGallery(v, true);
-    }
+    case 'ext-gal-add': addRepos(Ext.ui.repos.text); save(); return renderPanel(); // which loads the new ones
     case 'ext-gal-remove': S.settings.galleries = galleries().filter(u => u !== url); delete Ext.galleries[url]; save(); return renderPanel();
   }
 });
@@ -1550,11 +1634,14 @@ document.addEventListener('click', async e => {
 document.addEventListener('input', e => {
   const el = e.target;
   if (el.dataset.extFile && Ext.ui.edit) Ext.ui.edit.files[+el.dataset.extFile].text = el.value;
-  if (el.id === 'ext-gal-url') el.classList.remove('bad');
+  if (el.id === 'ext-gal-url') { Ext.ui.repos = { text: el.value, bad: false }; el.classList.remove('bad'); }
   if (el.dataset.extCfg) {
     const id = el.closest('[data-ext-id]').dataset.extId, st = pluginState(id);
-    (st.config ??= {})[el.dataset.extCfg] = el.type === 'checkbox' ? el.checked : el.value;
-    invalidateScans(); saveSoon();
+    (st.config ??= {})[el.dataset.extCfg] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.value;
+    if (el.type === 'range') el.nextElementSibling.textContent = el.value;
+    // The size of the apps' tiles only changes how they are drawn, so nothing is scanned again.
+    if (el.dataset.extCfg === 'tileSize' && Ext.appTiler()?.id === id) Ext.sizeAppTiles(); else invalidateScans();
+    saveSoon();
   }
 });
 
@@ -1588,6 +1675,8 @@ document.addEventListener('keydown', e => {
 
 Ext.init = async () => {
   await Promise.all([loadPlugins().catch(() => {}), loadThemes().catch(() => {}), loadLangs().catch(e => console.error(e))]);
+  // lwnchr no longer has the PlayStation Network plugin, so the sign-in token it kept goes, unless a copy still uses it.
+  if (S.settings.plugins?.psn && Ext.plugins.length && !Ext.plugins.some(p => p.id === 'psn')) { delete S.settings.plugins.psn; save(); }
   if (BASE) applyLangs();
   applyTheme();
   api.onLink(Ext.takeLink);

@@ -142,7 +142,7 @@ test("an import without a plugin's files keeps this computer's record of its gal
 async function openLink(link, opts) {
   const a = app(opts);
   a.c.S.mode = 'view';
-  a.c.pageHead = a.c.chipBtn = a.c.platIcon = () => '';
+  a.c.setting = a.c.setOpt = a.c.chipBtn = a.c.platIcon = () => '';
   a.links = [link];
   a.c.api.takeLink = async () => a.links.shift() ?? null;
   a.c.api.getJSON = async () => ({ plugins: [{ id: 'demo', name: 'Demo', path: 'demo', version: '2.0.0', permissions: [] }] });
@@ -332,4 +332,52 @@ test('a second removal waits for the first one to finish', async () => {
   saved();
   await first;
   assert.equal(a.files.size, 0);
+});
+
+test('a scan reports each finished plugin, and one that fails keeps its error', async () => {
+  const a = app();
+  a.run(`Ext.plugins.push({ id: 'broken', source: 'user', manifest: { ...Ext.plugins[0].manifest, id: 'broken' } });
+    S.settings.plugins.broken = { enabled: true };
+    runPlugin = async p => { if (p.id === 'broken') throw new Error('no folder'); return [{ name: 'B', path: '/b' }, { name: 'A', path: '/a' }]; };`);
+  const steps = await a.run('(async () => { const s = []; const r = await Ext.scan((d, n) => s.push([d, n])); return JSON.stringify([s, r.map(l => [l.id, l.games.map(g => g.name), l.error])]); })()');
+  assert.deepEqual(JSON.parse(steps), [[[0, 2], [1, 2], [2, 2]], [['demo', ['A', 'B'], null], ['broken', [], 'no folder']]]);
+});
+
+test('adding repositories: many links at once, repeats skipped, unusable ones left in the field', () => {
+  const a = app();
+  a.run("S.settings.galleries = [DEFAULT_GALLERY]; addRepos('https://github.com/a/one\\nhttps://github.com/b/two, https://github.com/a/one.git\\nnot-a-link http://c.example/x')");
+  assert.deepEqual(JSON.parse(a.run('JSON.stringify(S.settings.galleries.slice(1))')), ['https://github.com/a/one', 'https://github.com/b/two']);
+  assert.deepEqual(JSON.parse(a.run('JSON.stringify(Ext.ui.repos)')), { text: 'not-a-link\nhttp://c.example/x', bad: true });
+  a.run("addRepos('https://github.com/c/three')");
+  assert.equal(a.run('Ext.ui.repos.text + Ext.ui.repos.bad'), 'false');
+});
+
+test('a plugin may bring a tab of its own, placed before a page lwnchr has', () => {
+  const a = app(), bad = tab => a.run(`manifestError(${JSON.stringify({ ...OLD, type: 'pages', tab })})`);
+  for (const tab of [undefined, {}, { label: 'News' }, { label: 'News', before: 'explore' }]) assert.equal(bad(tab), '');
+  for (const tab of ['News', ['News'], { label: 7 }, { before: 'settings' }]) assert.match(bad(tab), /^tab must be/);
+});
+
+test("the day's prices come from the first provider that has one, and only for the games asked for", async () => {
+  const { run } = app();
+  run(`Ext.plugins = [['late', 20], ['first', 10], ['broken', 1]].map(([id, priority]) => ({ id, source: 'builtin', manifest: { id, type: 'metadata', provides: ['prices'], priority } }));
+    runPlugin = async p => {
+      if (p.id === 'broken') throw new Error('offline');
+      return p.id === 'first' ? { 1: { cents: 999, currency: 'EUR' }, 2: { cents: 'x' }, 9: { cents: 5 } } : { 1: { cents: 1 }, 2: { cents: 499 } };
+    };`);
+  const got = await run("Ext.prices(['1', '2', '3'])");
+  assert.deepEqual(Object.entries(got).map(([id, p]) => [id, p.cents, p.currency]), [['1', 999, 'EUR'], ['2', 499, 'USD']]);
+});
+
+test('a store list shows what has arrived while a slow provider is still working, and covers from Steam', async () => {
+  const { run } = app();
+  run(`Ext.plugins = [['steam', 10], ['slow', 20], ['broken', 30]].map(([id, priority]) => ({ id, source: 'builtin', manifest: { id, platform: id, type: 'metadata', provides: ['search', ...(id === 'steam' ? ['items'] : [])], priority } }));
+    runPlugin = async (p, hook) => {
+      if (p.id === 'broken') throw new Error('offline');
+      if (p.id === 'slow') { await new Promise(r => { go = r; }); return [{ id: 'x', name: 'Two', steamAppId: 2 }]; }
+      return hook === 'items' ? [{ name: 'Two', steamAppId: 2, image: 'https://x/2.jpg' }] : [{ name: 'One', steamAppId: 1, image: 'https://x/1.jpg' }];
+    }; var go, parts = [];`);
+  const all = run("Ext.search('o', l => { parts.push(l.map(g => g.name).join()); if (parts.length === 1) go(); })");
+  assert.deepEqual(JSON.parse(JSON.stringify((await all).map(g => [g.name, g.image]))), [['One', 'https://x/1.jpg'], ['Two', 'https://x/2.jpg']]);
+  assert.equal(run('parts.join(" | ")'), 'One | One,Two');
 });

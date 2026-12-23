@@ -333,6 +333,19 @@ async fn desktop_query() -> HashMap<String, String> {
     out
 }
 
+/// The AppImage bundles Ubuntu's WebKitGTK, which Ubuntu patches to draw everything on the CPU when the NVIDIA driver is
+/// loaded: big screen drops to 25 frames a second. This turns the GPU back on, handing frames over in shared memory,
+/// because NVIDIA's own buffers can end the Wayland connection. A value the user set wins. Call it before any thread starts.
+#[cfg(target_os = "linux")]
+fn nvidia_rendering() {
+    let user_set = ["WEBKIT_FORCE_DMABUF_RENDERER", "WEBKIT_DMABUF_RENDERER_FORCE_SHM", "WEBKIT_DISABLE_DMABUF_RENDERER"]
+        .iter().any(|k| std::env::var_os(k).is_some());
+    if std::env::var_os("APPIMAGE").is_some() && Path::new("/proc/driver/nvidia").exists() && !user_set {
+        std::env::set_var("WEBKIT_FORCE_DMABUF_RENDERER", "1");
+        std::env::set_var("WEBKIT_DMABUF_RENDERER_FORCE_SHM", "1");
+    }
+}
+
 /// Inside an AppImage, AppRun points GTK, GIO and XDG paths at lwnchr's bundled libraries.
 /// Programs lwnchr starts must not inherit that, or they load the wrong modules.
 fn clean_env(cmd: &mut Command) {
@@ -344,6 +357,7 @@ fn clean_env(cmd: &mut Command) {
         "GIO_EXTRA_MODULES", "GI_TYPELIB_PATH", "GSETTINGS_SCHEMA_DIR", "GTK_DATA_PREFIX", "GTK_EXE_PREFIX",
         "GTK_IM_MODULE_FILE", "GTK_PATH", "GTK_THEME", "GST_PLUGIN_SYSTEM_PATH", "GST_PLUGIN_SYSTEM_PATH_1_0",
         "GST_PLUGIN_SCANNER", "GST_PLUGIN_SCANNER_1_0", "PYTHONHOME", "PYTHONPATH", "PERLLIB", "QT_PLUGIN_PATH",
+        "WEBKIT_FORCE_DMABUF_RENDERER", "WEBKIT_DMABUF_RENDERER_FORCE_SHM",
     ] {
         cmd.env_remove(k);
     }
@@ -481,6 +495,8 @@ fn link_take(link: tauri::State<Link>) -> Option<String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(target_os = "linux")]
+    nvidia_rendering();
     tauri::Builder::default()
         // First, so a second start hands its lwnchr:// link to the running window and exits.
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show_window(app)))

@@ -28,24 +28,27 @@
 <h1>Set up an emulator</h1>
 <p class="intro">Add an emulator profile once, then launch ROMs and disc images straight from your library.</p>
 
+<p>The emulators come from plugins. The built-in <strong>Emulators</strong> plugin covers RetroArch and its cores, Dolphin, PCSX2, DuckStation, PPSSPP, RPCS3, Cemu, Ryujinx, Azahar, melonDS, mGBA, Snes9x, Rosalie's Mupen GUI, Flycast, xemu, ares and DOSBox Staging. Any other plugin of the <a href="plugin-api.html#emulators"><code>emulators</code></a> type adds its own to the same lists.</p>
+
 <h2>1. Add a profile</h2>
+<p>Skip this for an emulator lwnchr finds on your computer: it is already under <strong>Run with</strong>.</p>
 <ol>
   <li>Open <strong>Settings → Emulators</strong>.</li>
-  <li>Pick a preset, such as RetroArch, Dolphin, PCSX2, DuckStation, RPCS3, Ryujinx or Cemu, and click <strong>Add</strong>.</li>
-  <li>Browse to the emulator's executable.</li>
+  <li>Pick an emulator and click <strong>Add</strong>. Installed ones say so and come with their path.</li>
+  <li>For the others, browse to the executable.</li>
   <li>Adjust the arguments if you need to. <code>{rom}</code> is replaced by the shortcut's path.</li>
 </ol>
 
 <h2>2. Add a game</h2>
 <ol>
   <li>Press <kbd>N</kbd> to create a shortcut.</li>
-  <li>Set its path to the ROM or disc image.</li>
+  <li>Set its path to the ROM or disc image. Use only games you own: lwnchr has no ROMs, BIOS files or keys, and doesn't link to any.</li>
   <li>Choose the emulator under <strong>Run with</strong>, and save.</li>
 </ol>
 <p>Press <kbd>Enter</kbd> to play. lwnchr tracks playtime for emulated games, because it starts the emulator itself.</p>
 
 <h2>Flatpak emulators</h2>
-<p>Set the executable to <code>flatpak</code> and put <code>run &lt;app id&gt;</code> before the arguments. For Dolphin:</p>
+<p>lwnchr finds installed Flatpaks by itself. To enter one by hand, set the executable to <code>flatpak</code> and put <code>run &lt;app id&gt;</code> before the arguments. For Dolphin:</p>
 <pre><code>run org.DolphinEmu.dolphin-emu -b -e "{rom}"</code></pre>
 
 <h2>Next</h2>

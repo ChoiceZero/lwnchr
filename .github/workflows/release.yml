@@ -113,7 +113,9 @@ jobs:
               cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg out/ ;;
             *)
               b=src-tauri/target/release/bundle
-              cp $b/appimage/*.AppImage $b/deb/*.deb out/ ;;
+              cp $b/appimage/*.AppImage $b/deb/*.deb $b/rpm/*.rpm out/
+              # Portable build: needs the system's WebKitGTK 4.1. A tar keeps the file executable.
+              tar -czf "out/lwnchr_${v}_amd64_portable.tar.gz" -C src-tauri/target/release lwnchr ;;
           esac
           ls -la out
       - uses: actions/upload-artifact@v7

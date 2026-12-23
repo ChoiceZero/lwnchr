@@ -24,6 +24,7 @@ const PAGE = {
     bugTitle: 'Title', bugWhat: 'What happened, and what did you expect?', bugSteps: 'Steps to reproduce', bugSystem: 'System',
     bugCopy: 'Copy report', bugCopied: 'Copied to the clipboard', bugOpen: 'Open on GitHub',
     bugPrivacy: 'Nothing is sent automatically. You review the issue on GitHub, and you need a GitHub account to submit it.',
+    legalText: 'lwnchr is free software under the GPL-3.0-or-later, with no warranty. The GPL and the licenses of the open-source libraries in lwnchr come with the app.', legalMore: 'Trademarks, data sources and privacy', licenses: 'Licenses',
     license: 'Licensed under GPL-3.0-or-later.', runSetup: 'Run setup again',
     welcome: 'Welcome to lwnchr', welcomeText: 'Pick a language, a theme and an accent color. You can change them later in Settings.',
     skip: 'Skip', addFirst: 'Add first shortcut', next: 'Next', back: 'Back', finish: 'Done',
@@ -34,7 +35,7 @@ const PAGE = {
     tourLibrary: 'Library', tourLibraryText: 'Your games and shortcuts. Press <kbd>N</kbd> or drop a file on the window to add one, and <kbd>Enter</kbd> to start the selected one.',
     tourApps: 'Apps', tourAppsText: 'The programs installed on this computer, by category or by your own tags.',
     tourStore: 'Not installed and Explore', tourStoreText: 'Games you own but haven\'t installed, and what is popular in the stores right now.',
-    tourTags: 'Collections', tourTagsText: 'Type collection names while you edit a game. They show up in the sidebar and in <b>Group by</b>.',
+    tourTags: 'Collections', tourTagsText: 'Press <b>Add to collection</b> in a game\'s details. The <b>Collections</b> tab above your games shows them by collection.',
     tourPlugins: 'Themes and plugins', tourPluginsText: 'Themes change colors and layout. Plugins add stores and services. Get more of both in <b>Settings → Gallery</b>.',
     tourKeys: 'Search', tourKeysText: 'Press <kbd>/</kbd> to search, the arrow keys to move and <kbd>Esc</kbd> to go back. <b>Help</b> lists every key.',
     readyTitle: 'All set', readyText: 'Scan your game services to import what you have, or add a game or app by hand. Everything here is also under Settings.',
@@ -55,26 +56,27 @@ const PAGE = {
         <dt><kbd>N</kbd></dt><dd>New shortcut</dd>
         <dt><kbd>/</kbd> <kbd>Ctrl</kbd>+<kbd>F</kbd></dt><dd>Search. <kbd>Esc</kbd> clears it, <kbd>Enter</kbd> selects the first match.</dd>
         <dt><kbd>F</kbd></dt><dd>Add the selected game to favorites, or remove it</dd>
+        <dt><kbd>D</kbd></dt><dd>Close or open the details panel</dd>
         <dt><kbd>B</kbd></dt><dd>Big screen, for a TV or handheld. Works with a controller, the arrow keys or the mouse.</dd>
         <dt><kbd>F11</kbd></dt><dd>Fullscreen</dd>
         <dt><kbd>Esc</kbd></dt><dd>Cancel a launch, close the panel or leave delete mode</dd>
       </dl>
       <h3>Programs, views and collections</h3>
-      <p>Click <b>Add program</b> in the sidebar, or drop files on the window, to add executables yourself. Switch between list and grid with the buttons above the list. Type collection names in a shortcut's <b>Collections</b> field (comma-separated) to group games. Collections then appear in the sidebar and in <b>Group by</b>.</p>
+      <p>Drop files on the window to add executables yourself, or click <b>Add a program manually</b> in <b>Scan libraries</b>. Switch between list and grid with the buttons above the list. Press <b>Add to collection</b> in a game's details to group games. The tabs above the list show all games, your favorites, your collections and the games you hid, for the library open in the sidebar. To add a game you own in another store, such as GOG, search for it in <b>Explore</b>, open its details and press <b>Add to library</b>. Then choose its <b>Store</b> and the program that starts it.</p>
       <h3>Platform libraries</h3>
-      <p>Click <b>Scan libraries</b> in the sidebar to find installed games from Steam, the Epic Games Launcher, GOG Galaxy, the Xbox app (Windows only) and Heroic. Tick the ones you want and press <b>Import</b>. The sidebar then filters your list by platform.</p>
+      <p>Click <b>Scan libraries</b> in the sidebar to find installed games from Steam, the Epic Games Launcher, GOG Galaxy, the Xbox app (Windows only) and Heroic. Select the ones you want in the grid and press <b>Import</b>. The sidebar then filters your list by platform.</p>
       <h3>Themes and plugins</h3>
-      <p>Open <b>Settings</b> from the sliders button, then <b>Plugins</b>. Each platform scan is a plugin you can turn off, configure or edit. So is each metadata provider: Steam Store, Wikipedia, the GOG catalog, the Epic Games Store and CheapShark fetch artwork, descriptions, prices and the store charts. With all of them off, lwnchr stays offline, and the Not installed and Explore tabs say what is missing. Themes change colors and the layout. Install more from the <b>Gallery</b> tab. If a theme breaks the window, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> to go back to Dark. <b>Settings → Data</b> exports your library, settings and add-ons to one file and imports them again, on this computer or another.</p>
+      <p>Open <b>Settings</b> from the sliders button, then <b>Plugins</b>. Each platform scan is a plugin you can turn off, configure or edit. So is each metadata provider: Steam Store, Wikipedia, the Epic Games Store and CheapShark fetch artwork, descriptions, prices and the store charts. With all of them off, lwnchr stays offline, and Not installed and Explore say what is missing. Themes change colors and the layout. Install more from the <b>Gallery</b> tab. If a theme breaks the window, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> to go back to Dark. <b>Settings → Data</b> exports your library, settings and add-ons to one file and imports them again, on this computer or another.</p>
       <h3>Achievements and trophies</h3>
-      <p>The <b>Achievements</b> tab of a game syncs them from the first plugin that knows the game: Steam (from this computer, or with a Web API key), RetroAchievements, RPCS3 trophies or the Xbox network. Turn the ones that need an account on and fill in <b>Configure</b> in <b>Settings → Plugins</b>. You can also tick achievements yourself or add your own. Those are labelled <b>Manually set</b>, because no platform has verified them.</p>
+      <p>The <b>Achievements</b> tab of a game syncs them from the first plugin that knows the game: Steam (from this computer, or with a Web API key), RetroAchievements, RPCS3 trophies or the Xbox network. Turn the ones that need an account on and fill in <b>Settings</b> on their cards in <b>Settings → Plugins</b>. You can also tick achievements yourself or add your own. Those are labelled <b>Manually set</b>, because no platform has verified them.</p>
       <h3>Languages</h3>
       <p>Pick the interface language in <b>Settings</b>, and install or write language packs in the <b>Languages</b> tab. A game's own <b>Language</b> field sets the language of programs lwnchr starts (Wine, Proton and emulators included) and of its achievement names.</p>
       <h3>Emulators</h3>
-      <p>Add an emulator in <b>Settings → Emulators</b>. Pick a preset, browse to its executable, and adjust the arguments. <code>{rom}</code> is replaced by the shortcut's path. Then set a shortcut's path to the game file and choose the emulator under <b>Run with</b>. For Flatpak emulators, use <code>flatpak</code> as the executable and put <code>run &lt;app id&gt;</code> before the arguments.</p>
+      <p>Add an emulator in <b>Settings → Emulators</b>. The list comes from emulators plugins: the built-in <b>Emulators</b> one, and any you install. An installed emulator comes with its path; for the others, browse to the executable. <code>{rom}</code> is replaced by the shortcut's path. Then set a shortcut's path to the game file and choose the emulator under <b>Run with</b>, which also offers the installed emulators you haven't added. To enter a Flatpak by hand, use <code>flatpak</code> as the executable and put <code>run &lt;app id&gt;</code> before the arguments.</p>
       <h3>Proton and Wine (Linux)</h3>
       <p>lwnchr finds Wine and every Proton build installed by Steam or placed in <code>compatibilitytools.d</code>, such as GE-Proton. Set a default in <b>Settings → Compatibility</b>, or override it per shortcut. Each shortcut gets its own prefix. If <code>umu-run</code> is installed, lwnchr uses it to run Proton.</p>
       <h3>Stats and prices</h3>
-      <p>Playtime is measured only for programs lwnchr starts itself. Steam and Epic links add to the launch count only. For Steam titles, player counts and store prices come from Steam and CheapShark. Price history is recorded on this computer each time you open the Price tab.</p>
+      <p>Playtime is measured only for programs lwnchr starts itself. Steam and Epic links add to the launch count only. For Steam titles, player counts and store prices come from Steam and CheapShark. lwnchr records their prices on this computer once a day while it is open, and Price history shows them.</p>
       <h3>Troubleshooting</h3>
       <p><b>Wrong artwork?</b> Edit the shortcut and press <b>Fetch</b>, or paste your own image path or URL. A <code>steam://</code> path always gives an exact match.</p>
       <p><b>Won't start?</b> Check the path. On Linux the file must be executable (<code>chmod +x</code>).</p>
@@ -87,22 +89,25 @@ const PAGE = {
       <h3>Third-party plugins</h3>
       <p>Plugins, themes and language packs that don't ship with lwnchr are made by third parties. The lwnchr developers don't review, control or endorse them, and aren't responsible for any damage, data loss, malware, security problem or legal issue that comes from installing or using them. lwnchr does not endorse piracy: don't use lwnchr or its plugins to get, run or share games or software you have no right to use. Install and use third-party plugins at your own risk.</p>
       <h3>Trademarks</h3>
-      <p>Steam is a trademark of Valve Corporation. Epic Games and Fortnite are trademarks of Epic Games, Inc. GOG.com is a trademark of CD PROJEKT S.A. Xbox is a trademark of the Microsoft group of companies. PlayStation is a trademark of Sony Interactive Entertainment Inc. Game names, artwork and descriptions belong to their respective owners. lwnchr is not affiliated with or endorsed by any of them.</p>
+      <p>©{year} Valve Corporation. Steam and the Steam logo are trademarks and/or registered trademarks of Valve Corporation in the U.S. and/or other countries. Epic Games and Fortnite are trademarks of Epic Games, Inc. GOG.com is a trademark of CD PROJEKT S.A. Xbox is a trademark of the Microsoft group of companies. PlayStation is a trademark of Sony Interactive Entertainment Inc. Nintendo, Battle.net, itch.io and all other trademarks, game names, artwork and descriptions belong to their respective owners. lwnchr is not affiliated with or endorsed by any of them.</p>
       <p>Platform logos come from Simple Icons (CC0 1.0) and are shown only to identify each store.</p>
       <h3>Data sources</h3>
       <dl class="kv">
         <dt>Steam</dt><dd>Artwork, descriptions, prices and player counts from the Steam Store and Steam Web API (Valve).</dd>
-        <dt>CheapShark</dt><dd>Store prices and lowest recorded price.</dd>
+        <dt>CheapShark</dt><dd>Store prices, lowest recorded price, the PC deals in Offers, and the Epic Games Store's games in Explore.</dd>
+        <dt>GamerPower</dt><dd>Giveaways in Offers, from <a href="https://www.gamerpower.com">GamerPower.com</a>.</dd>
+        <dt>itch.io</dt><dd>Sales and games at 100% off in Offers, from its public RSS feeds.</dd>
         <dt>SteamCMD API, SteamSpy</dt><dd>Depots, branches and owner estimates for Steam games, from the Steam data plugin. lwnchr isn't affiliated with SteamDB and requests nothing from it.</dd>
-        <dt>GOG</dt><dd>Trending, bestselling and search results from the GOG catalog.</dd>
-        <dt>Epic Games</dt><dd>This week's free games.</dd>
-        <dt>Wikipedia</dt><dd>Descriptions under CC BY-SA 4.0. Images keep their own licenses; see each article.</dd>
-        <dt>RetroAchievements, OpenXBL</dt><dd>Achievements, only when you turn on their plugins and enter your account details.</dd>
+        <dt>Epic Games</dt><dd>Its current and next free games, and achievements for your Epic games.</dd>
+        <dt>Wikipedia</dt><dd>Descriptions under CC BY-SA 4.0. Only freely licensed images are used, and each keeps its own license; see the article.</dd>
+        <dt>SteamGridDB, IGDB, RAWG</dt><dd>Artwork and details, only once you enter your key.</dd>
+        <dt>Steam Web API, RetroAchievements, OpenXBL</dt><dd>Achievements, only once you enter your account details.</dd>
       </dl>
       <h3>Privacy</h3>
-      <p>lwnchr has no account, analytics or telemetry. Your library stays on this computer. To fetch data, lwnchr sends a shortcut's name, a Steam app id or your store search to the services above. Their privacy policies apply. The update check asks GitHub which releases exist; turn it off in Settings. Statistics are only recorded, on this computer, if you add a statistics plugin and accept its data usage policy.</p>
+      <p>lwnchr has no account, analytics or telemetry. Your library stays on this computer. To fetch data, lwnchr sends a shortcut's name, a Steam app id or your store search to the services above. Opening the Achievements tab of an Epic game also sends Epic your Epic account id: the one Heroic signed in with, or the one you enter. Their privacy policies apply. The update check asks GitHub which releases exist; turn it off in Settings. Statistics are only recorded, on this computer, if you add a statistics plugin and accept its data usage policy.</p>
       <h3>Open-source components</h3>
-      <p>Built with Tauri (MIT or Apache-2.0) and Rust crates under their own open-source licenses. Pages are drawn by your system's web view: WebKitGTK on Linux, Microsoft Edge WebView2 on Windows, WKWebView on macOS.</p>`,
+      <p>Built with Tauri (MIT or Apache-2.0) and hundreds of Rust libraries under MIT, Apache-2.0, BSD, MPL-2.0 and other licenses that work with the GPL. <a href="#" data-page="licenses">Read them all</a>, and the full GNU GPL, inside lwnchr.</p>
+      <p>Pages are drawn by your system's web view: WebKitGTK on Linux, Microsoft Edge WebView2 on Windows, WKWebView on macOS. The Linux AppImage brings its own copy of WebKitGTK, GTK, GStreamer and other libraries from Ubuntu 22.04, under the LGPL and other licenses. Their notices are in its <code>usr/share/doc</code> folder, and their source code is at <a href="https://packages.ubuntu.com/jammy/">packages.ubuntu.com</a>.</p>`,
   },
   es: {
     about: 'Acerca de', help: 'Ayuda', legal: 'Legal', setup: 'Configuración inicial',
@@ -115,6 +120,7 @@ const PAGE = {
     bugTitle: 'Título', bugWhat: '¿Qué pasó y qué esperabas?', bugSteps: 'Pasos para reproducirlo', bugSystem: 'Sistema',
     bugCopy: 'Copiar informe', bugCopied: 'Copiado al portapapeles', bugOpen: 'Abrir en GitHub',
     bugPrivacy: 'No se envía nada automáticamente. Revisas la incidencia en GitHub y necesitas una cuenta de GitHub para enviarla.',
+    legalText: 'lwnchr es software libre con licencia GPL-3.0-or-later, sin garantía. La GPL y las licencias de las bibliotecas de código abierto que contiene vienen con la app.', legalMore: 'Marcas, fuentes de datos y privacidad', licenses: 'Licencias',
     license: 'Con licencia GPL-3.0-or-later.', runSetup: 'Repetir configuración inicial',
     welcome: 'Bienvenido a lwnchr', welcomeText: 'Elige un idioma, un tema y un color de acento. Puedes cambiarlos más tarde en Ajustes.',
     skip: 'Omitir', addFirst: 'Añadir primer acceso', next: 'Siguiente', back: 'Atrás', finish: 'Listo',
@@ -125,7 +131,7 @@ const PAGE = {
     tourLibrary: 'Biblioteca', tourLibraryText: 'Tus juegos y accesos. Pulsa <kbd>N</kbd> o suelta un archivo en la ventana para añadir uno, y <kbd>Enter</kbd> para iniciar el seleccionado.',
     tourApps: 'Aplicaciones', tourAppsText: 'Los programas instalados en este equipo, por categoría o por tus propias etiquetas.',
     tourStore: 'No instalados y Explorar', tourStoreText: 'Los juegos que tienes pero no has instalado, y lo más popular en las tiendas ahora mismo.',
-    tourTags: 'Colecciones', tourTagsText: 'Escribe nombres de colecciones al editar un juego. Aparecen en la barra lateral y en <b>Agrupar por</b>.',
+    tourTags: 'Colecciones', tourTagsText: 'Pulsa <b>Añadir a una colección</b> en los detalles de un juego. La pestaña <b>Colecciones</b>, sobre tus juegos, los muestra por colección.',
     tourPlugins: 'Temas y plugins', tourPluginsText: 'Los temas cambian los colores y la disposición. Los plugins añaden tiendas y servicios. Consigue más en <b>Ajustes → Galería</b>.',
     tourKeys: 'Buscar', tourKeysText: 'Pulsa <kbd>/</kbd> para buscar, las flechas para moverte y <kbd>Esc</kbd> para volver. <b>Ayuda</b> muestra todas las teclas.',
     readyTitle: 'Todo listo', readyText: 'Escanea tus servicios de juegos para importar lo que tienes, o añade un juego o app a mano. Todo esto también está en Ajustes.',
@@ -146,26 +152,27 @@ const PAGE = {
         <dt><kbd>N</kbd></dt><dd>Nuevo acceso</dd>
         <dt><kbd>/</kbd> <kbd>Ctrl</kbd>+<kbd>F</kbd></dt><dd>Buscar. <kbd>Esc</kbd> lo borra, <kbd>Enter</kbd> selecciona el primer resultado.</dd>
         <dt><kbd>F</kbd></dt><dd>Añadir el juego seleccionado a favoritos, o quitarlo</dd>
+        <dt><kbd>D</kbd></dt><dd>Cerrar o abrir el panel de detalles</dd>
         <dt><kbd>B</kbd></dt><dd>Pantalla grande, para la tele o una consola portátil. Funciona con mando, flechas o ratón.</dd>
         <dt><kbd>F11</kbd></dt><dd>Pantalla completa</dd>
         <dt><kbd>Esc</kbd></dt><dd>Cancelar un inicio, cerrar el panel o salir del modo borrar</dd>
       </dl>
       <h3>Programas, vistas y colecciones</h3>
-      <p>Pulsa <b>Añadir programa</b> en la barra lateral, o suelta archivos en la ventana, para añadir ejecutables tú mismo. Cambia entre lista y cuadrícula con los botones sobre la lista. Escribe nombres de colección en el campo <b>Colecciones</b> de un acceso (separados por comas) para agrupar juegos. Las colecciones aparecen en la barra lateral y en <b>Agrupar por</b>.</p>
+      <p>Suelta archivos en la ventana para añadir ejecutables tú mismo, o pulsa <b>Añadir un programa manualmente</b> en <b>Buscar bibliotecas</b>. Cambia entre lista y cuadrícula con los botones sobre la lista. Pulsa <b>Añadir a una colección</b> en los detalles de un juego para agrupar juegos. Las pestañas sobre la lista muestran todos los juegos, tus favoritos, tus colecciones y los que ocultaste, de la biblioteca abierta en la barra lateral. Para añadir un juego que tienes en otra tienda, como GOG, búscalo en <b>Explorar</b>, abre sus detalles y pulsa <b>Añadir a la biblioteca</b>. Después elige su <b>Tienda</b> y el programa que lo inicia.</p>
       <h3>Bibliotecas de plataformas</h3>
-      <p>Pulsa <b>Buscar bibliotecas</b> en la barra lateral para encontrar juegos instalados con Steam, Epic Games Launcher, GOG Galaxy, la app de Xbox (solo Windows) y Heroic. Marca los que quieras y pulsa <b>Importar</b>. La barra lateral filtra tu lista por plataforma.</p>
+      <p>Pulsa <b>Buscar bibliotecas</b> en la barra lateral para encontrar juegos instalados con Steam, Epic Games Launcher, GOG Galaxy, la app de Xbox (solo Windows) y Heroic. Selecciona los que quieras en la cuadrícula y pulsa <b>Importar</b>. La barra lateral filtra tu lista por plataforma.</p>
       <h3>Temas y plugins</h3>
-      <p>Abre <b>Ajustes</b> con el botón de controles deslizantes y luego <b>Plugins</b>. Cada búsqueda de plataforma es un plugin que puedes desactivar, configurar o editar. También lo es cada proveedor de metadatos: Steam Store, Wikipedia, el catálogo de GOG, la Epic Games Store y CheapShark obtienen imágenes, descripciones, precios y las listas de las tiendas. Con todos desactivados, lwnchr no se conecta, y las pestañas No instalados y Explorar indican qué falta. Los temas cambian los colores y la disposición. Instala más desde la pestaña <b>Galería</b>. Si un tema rompe la ventana, pulsa <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>D</kbd> para volver al tema Dark. <b>Ajustes → Datos</b> exporta tu biblioteca, tus ajustes y tus complementos a un archivo y los vuelve a importar, en este equipo o en otro.</p>
+      <p>Abre <b>Ajustes</b> con el botón de controles deslizantes y luego <b>Plugins</b>. Cada búsqueda de plataforma es un plugin que puedes desactivar, configurar o editar. También lo es cada proveedor de metadatos: Steam Store, Wikipedia, la Epic Games Store y CheapShark obtienen imágenes, descripciones, precios y las listas de las tiendas. Con todos desactivados, lwnchr no se conecta, y No instalados y Explorar indican qué falta. Los temas cambian los colores y la disposición. Instala más desde la pestaña <b>Galería</b>. Si un tema rompe la ventana, pulsa <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>D</kbd> para volver al tema Dark. <b>Ajustes → Datos</b> exporta tu biblioteca, tus ajustes y tus complementos a un archivo y los vuelve a importar, en este equipo o en otro.</p>
       <h3>Logros y trofeos</h3>
-      <p>La pestaña <b>Logros</b> de un juego los sincroniza desde el primer plugin que lo reconoce: Steam (desde este equipo o con una clave de la Web API), RetroAchievements, trofeos de RPCS3 o la red de Xbox. Activa los que necesitan cuenta y rellena <b>Configurar</b> en <b>Ajustes → Plugins</b>. También puedes marcar logros tú o añadir los tuyos. Esos llevan la etiqueta <b>Puesto a mano</b>, porque ninguna plataforma los ha verificado.</p>
+      <p>La pestaña <b>Logros</b> de un juego los sincroniza desde el primer plugin que lo reconoce: Steam (desde este equipo o con una clave de la Web API), RetroAchievements, trofeos de RPCS3 o la red de Xbox. Activa los que necesitan cuenta y rellena <b>Ajustes</b> en sus tarjetas de <b>Ajustes → Plugins</b>. También puedes marcar logros tú o añadir los tuyos. Esos llevan la etiqueta <b>Puesto a mano</b>, porque ninguna plataforma los ha verificado.</p>
       <h3>Idiomas</h3>
       <p>Elige el idioma de la interfaz en <b>Ajustes</b>, e instala o crea paquetes de idioma en la pestaña <b>Idiomas</b>. El campo <b>Idioma</b> de cada juego define el idioma de los programas que inicia lwnchr (incluidos Wine, Proton y emuladores) y el de sus logros.</p>
       <h3>Emuladores</h3>
-      <p>Añade un emulador en <b>Ajustes → Emuladores</b>. Elige una plantilla, busca su ejecutable y ajusta los argumentos. <code>{rom}</code> se sustituye por la ruta del acceso. Luego pon como ruta del acceso el archivo del juego y elige el emulador en <b>Ejecutar con</b>. Para emuladores Flatpak, usa <code>flatpak</code> como ejecutable y pon <code>run &lt;id de la app&gt;</code> antes de los argumentos.</p>
+      <p>Añade un emulador en <b>Ajustes → Emuladores</b>. La lista viene de los plugins de emuladores: el incluido, <b>Emulators</b>, y los que instales. Un emulador instalado trae ya su ruta; en los demás, busca el ejecutable. <code>{rom}</code> se sustituye por la ruta del acceso. Luego pon como ruta del acceso el archivo del juego y elige el emulador en <b>Ejecutar con</b>, que también ofrece los emuladores instalados que no hayas añadido. Para escribir un Flatpak a mano, usa <code>flatpak</code> como ejecutable y pon <code>run &lt;id de la app&gt;</code> antes de los argumentos.</p>
       <h3>Proton y Wine (Linux)</h3>
       <p>lwnchr encuentra Wine y cada versión de Proton instalada por Steam o colocada en <code>compatibilitytools.d</code>, como GE-Proton. Elige una opción por defecto en <b>Ajustes → Compatibilidad</b> o cámbiala en cada acceso. Cada acceso tiene su propio prefijo. Si <code>umu-run</code> está instalado, lwnchr lo usa para ejecutar Proton.</p>
       <h3>Estadísticas y precios</h3>
-      <p>El tiempo jugado solo se mide en programas que lwnchr inicia por sí mismo. Los enlaces de Steam y Epic solo suman inicios. En juegos de Steam, los jugadores y precios vienen de Steam y CheapShark. El historial de precio se guarda en este equipo cada vez que abres la pestaña Precio.</p>
+      <p>El tiempo jugado solo se mide en programas que lwnchr inicia por sí mismo. Los enlaces de Steam y Epic solo suman inicios. En juegos de Steam, los jugadores y precios vienen de Steam y CheapShark. lwnchr guarda sus precios en este equipo una vez al día mientras está abierto, y el historial de precio los muestra.</p>
       <h3>Solución de problemas</h3>
       <p><b>¿Imagen incorrecta?</b> Edita el acceso y pulsa <b>Obtener</b>, o pega tu propia ruta o URL. Una ruta <code>steam://</code> siempre da una coincidencia exacta.</p>
       <p><b>¿No arranca?</b> Revisa la ruta. En Linux el archivo debe ser ejecutable (<code>chmod +x</code>).</p>
@@ -178,33 +185,40 @@ const PAGE = {
       <h3>Plugins de terceros</h3>
       <p>Los plugins, temas y paquetes de idioma que no vienen con lwnchr los hacen terceros. El equipo de lwnchr no los revisa, controla ni respalda, y no se hace responsable de ningún daño, pérdida de datos, malware, problema de seguridad o problema legal que venga de instalarlos o usarlos. lwnchr no respalda la piratería: no uses lwnchr ni sus plugins para conseguir, ejecutar o compartir juegos o software que no tengas derecho a usar. Instala y usa plugins de terceros bajo tu propia responsabilidad.</p>
       <h3>Marcas</h3>
-      <p>Steam es una marca de Valve Corporation. Epic Games y Fortnite son marcas de Epic Games, Inc. GOG.com es una marca de CD PROJEKT S.A. Xbox es una marca del grupo de empresas Microsoft. PlayStation es una marca de Sony Interactive Entertainment Inc. Los nombres, imágenes y descripciones de los juegos pertenecen a sus respectivos dueños. lwnchr no está afiliado ni respaldado por ninguno de ellos.</p>
+      <p>©{year} Valve Corporation. Steam y el logotipo de Steam son marcas comerciales y/o marcas registradas de Valve Corporation en EE. UU. y/u otros países. Epic Games y Fortnite son marcas de Epic Games, Inc. GOG.com es una marca de CD PROJEKT S.A. Xbox es una marca del grupo de empresas Microsoft. PlayStation es una marca de Sony Interactive Entertainment Inc. Nintendo, Battle.net, itch.io y todas las demás marcas, nombres, imágenes y descripciones de juegos pertenecen a sus respectivos dueños. lwnchr no está afiliado ni respaldado por ninguno de ellos.</p>
       <p>Los logotipos de plataformas vienen de Simple Icons (CC0 1.0) y solo se muestran para identificar cada tienda.</p>
       <h3>Fuentes de datos</h3>
       <dl class="kv">
         <dt>Steam</dt><dd>Imágenes, descripciones, precios y jugadores de la Steam Store y la Steam Web API (Valve).</dd>
-        <dt>CheapShark</dt><dd>Precios por tienda y mínimo histórico.</dd>
+        <dt>CheapShark</dt><dd>Precios por tienda, mínimo histórico, las rebajas de PC de Ofertas y los juegos de la Epic Games Store en Explorar.</dd>
+        <dt>GamerPower</dt><dd>Sorteos y regalos de Ofertas, de <a href="https://www.gamerpower.com">GamerPower.com</a>.</dd>
+        <dt>itch.io</dt><dd>Rebajas y juegos al 100 % de descuento de Ofertas, de sus canales RSS públicos.</dd>
         <dt>SteamCMD API, SteamSpy</dt><dd>Depots, ramas y estimaciones de propietarios de juegos de Steam, del plugin Steam data. lwnchr no está afiliado a SteamDB ni le pide nada.</dd>
-        <dt>GOG</dt><dd>Tendencias, más vendidos y resultados de búsqueda del catálogo de GOG.</dd>
-        <dt>Epic Games</dt><dd>Los juegos gratis de la semana.</dd>
-        <dt>Wikipedia</dt><dd>Descripciones bajo CC BY-SA 4.0. Las imágenes mantienen su propia licencia; consulta cada artículo.</dd>
-        <dt>RetroAchievements, OpenXBL</dt><dd>Logros, solo si activas sus plugins e introduces los datos de tu cuenta.</dd>
+        <dt>Epic Games</dt><dd>Sus juegos gratis, actuales y próximos, y los logros de tus juegos de Epic.</dd>
+        <dt>Wikipedia</dt><dd>Descripciones bajo CC BY-SA 4.0. Solo se usan imágenes con licencia libre, y cada una mantiene la suya; consulta el artículo.</dd>
+        <dt>SteamGridDB, IGDB, RAWG</dt><dd>Imágenes y detalles, solo cuando introduces tu clave.</dd>
+        <dt>Steam Web API, RetroAchievements, OpenXBL</dt><dd>Logros, solo cuando introduces los datos de tu cuenta.</dd>
       </dl>
       <h3>Privacidad</h3>
-      <p>lwnchr no tiene cuentas, analíticas ni telemetría. Tu biblioteca se queda en este equipo. Para obtener datos, lwnchr envía el nombre del acceso, el id de Steam o tu búsqueda en la tienda a los servicios anteriores. Se aplican sus políticas de privacidad. La comprobación de actualizaciones pregunta a GitHub qué versiones hay; puedes desactivarla en Ajustes. Solo se registran estadísticas, en este equipo, si añades un plugin de estadísticas y aceptas su política de uso de datos.</p>
+      <p>lwnchr no tiene cuentas, analíticas ni telemetría. Tu biblioteca se queda en este equipo. Para obtener datos, lwnchr envía el nombre del acceso, el id de Steam o tu búsqueda en la tienda a los servicios anteriores. Al abrir la pestaña Logros de un juego de Epic también se envía a Epic tu id de cuenta de Epic: el de la sesión de Heroic o el que introduzcas. Se aplican sus políticas de privacidad. La comprobación de actualizaciones pregunta a GitHub qué versiones hay; puedes desactivarla en Ajustes. Solo se registran estadísticas, en este equipo, si añades un plugin de estadísticas y aceptas su política de uso de datos.</p>
       <h3>Componentes de código abierto</h3>
-      <p>Hecho con Tauri (MIT o Apache-2.0) y crates de Rust bajo sus propias licencias de código abierto. Las páginas las dibuja la vista web del sistema: WebKitGTK en Linux, Microsoft Edge WebView2 en Windows, WKWebView en macOS.</p>`,
+      <p>Hecho con Tauri (MIT o Apache-2.0) y cientos de bibliotecas de Rust con licencias MIT, Apache-2.0, BSD, MPL-2.0 y otras compatibles con la GPL. <a href="#" data-page="licenses">Léelas todas</a>, junto con la GNU GPL completa, dentro de lwnchr.</p>
+      <p>Las páginas las dibuja la vista web del sistema: WebKitGTK en Linux, Microsoft Edge WebView2 en Windows, WKWebView en macOS. La AppImage de Linux trae su propia copia de WebKitGTK, GTK, GStreamer y otras bibliotecas de Ubuntu 22.04, con licencia LGPL y otras. Sus avisos están en su carpeta <code>usr/share/doc</code>, y su código fuente en <a href="https://packages.ubuntu.com/jammy/">packages.ubuntu.com</a>.</p>`,
   },
 };
 const pt = k => (PAGE[S.settings.lang] || PAGE.en)[k] ?? PAGE.en[k];
 const link = (href, label) => `<a href="${esc(href)}">${esc(label)}</a>`;
 const coffeeBtn = () => `<a class="bmc" href="${DEV.coffee}">${svg('coffee')}<span>${esc(pt('coffee'))}</span></a>`;
-const pageHead = title => `<div class="card-head"><h2>${esc(title)}</h2></div>`;
+// The Settings page's layout. A section is a title above its settings; a setting is its name, a divider and its content.
+const setPage = (title, body, acts = '') => `<div class="page set-col"><div class="set-top"><h2>${esc(title)}</h2>${acts}</div>${body}</div>`;
+// `id` is the control the name labels.
+const setting = (title, body, { id, acts = '' } = {}) => `<section class="set"><div class="set-h"><h3>${id ? `<label for="${id}">${esc(title)}</label>` : esc(title)}</h3>${acts}</div><div class="set-c">${body}</div></section>`;
+// A named control inside a setting.
+const setOpt = (title, field, id) => `<div class="opt">${id ? `<label for="${id}">${esc(title)}</label>` : `<span>${esc(title)}</span>`}${field}</div>`;
 
 function aboutPage() {
   const i = S.info;
-  return `<div class="card page">
-    <div class="about-head"><img src="assets/icon.svg" alt="" width="48" height="48">
+  return floatHtml(t('aboutApp'), `<div class="about-head"><img src="assets/icon.svg" alt="" width="48" height="48">
       <div><h2>lwnchr</h2><div class="muted">v${esc(i.version)} · ${esc(i.platform)} ${esc(i.arch)}</div></div></div>
     <p class="desc">${esc(pt('tagline'))}</p>
     <h3>${esc(pt('developer'))}</h3>
@@ -218,22 +232,26 @@ function aboutPage() {
       <li>${svg('help')}<a href="#" data-page="bug">${esc(pt('bug'))}</a></li>
       <li>${svg('list')}<a href="#" data-page="changelog">${esc(pt('changelog'))}</a></li>
       <li>${svg('fetch')}${link(DEV.repo + '/releases', pt('releases'))}</li>
-      <li>${svg('legal')}<a href="#" data-page="legal">${esc(pt('legal'))}</a></li>
+    </ul>
+    <h3>${esc(pt('legal'))}</h3>
+    <p>${esc(pt('legalText'))}</p>
+    <ul class="links">
+      <li>${svg('legal')}<a href="#" data-page="legal">${esc(pt('legalMore'))}</a></li>
+      <li>${svg('list')}<a href="#" data-page="licenses">${esc(pt('licenses'))}</a></li>
     </ul>
     <div class="foot"><span>© ${DEV.year} ${esc(DEV.name)} · ${esc(pt('license'))}</span></div>
-    <div class="foot tight"><span>Tauri <b>${esc(i.tauri)}</b></span><span>WebView <b>${esc(i.webview)}</b></span></div>
-  </div>`;
+    <div class="foot tight"><span>Tauri <b>${esc(i.tauri)}</b></span><span>WebView <b>${esc(i.webview)}</b></span></div>`);
 }
 
 function helpPage() {
-  return `<div class="card page">${pageHead(pt('help'))}${pt('helpBody').replace('{lib}', esc(S.info.library))}</div>`;
+  return floatHtml(pt('help'), pt('helpBody').replace('{lib}', esc(S.info.library)));
 }
 
 function legalPage() {
-  return `<div class="card page">${pageHead(pt('legal'))}${pt('legalBody')
-    .replace('{year}', DEV.year)
+  return floatHtml(pt('legal'), pt('legalBody')
+    .replaceAll('{year}', DEV.year)
     .replace('{dev}', esc(`${DEV.name} (${DEV.handle})`))
-    .replace('{gpl}', link('https://www.gnu.org/licenses/gpl-3.0.html', 'GNU GPL v3'))}</div>`;
+    .replace('{gpl}', link('https://www.gnu.org/licenses/gpl-3.0.html', 'GNU GPL v3')));
 }
 
 // First-run setup, in steps: look, game services, metadata providers, a tour, then a first shortcut.
@@ -283,19 +301,16 @@ function setupPage() {
 
 function bugPage() {
   const i = S.info;
-  return `<div class="card page">${pageHead(pt('bug'))}
-    <p>${esc(pt('bugIntro'))}</p>
+  return floatHtml(pt('bug'), `<p>${esc(pt('bugIntro'))}</p>
     <div class="form">
       <label for="b-title">${esc(pt('bugTitle'))}</label><input class="input" id="b-title" maxlength="120">
       <label class="full" for="b-what">${esc(pt('bugWhat'))}</label><textarea class="input full" id="b-what"></textarea>
       <label class="full" for="b-steps">${esc(pt('bugSteps'))}</label><textarea class="input full" id="b-steps" placeholder="1. …&#10;2. …"></textarea>
       <label>${esc(pt('bugSystem'))}</label><code class="sys">lwnchr ${esc(i.version)} · ${esc(i.platform)} ${esc(i.arch)} · Tauri ${esc(i.tauri)} · WebView ${esc(i.webview)}</code>
     </div>
-    <p class="note" style="margin-top:12px">${esc(pt('bugPrivacy'))}</p>
-    <div class="actions"><span class="note" id="bug-note" style="margin-right:auto"></span>
+    <p class="note" style="margin-top:12px">${esc(pt('bugPrivacy'))}</p>`, `<span class="note" id="bug-note" style="margin-right:auto"></span>
       <button class="btn" data-act="bug-copy">${esc(pt('bugCopy'))}</button>
-      <button class="btn primary" data-act="bug-open">${svg('github')}${esc(pt('bugOpen'))}</button></div>
-  </div>`;
+      <button class="btn primary" data-act="bug-open">${svg('github')}${esc(pt('bugOpen'))}</button>`);
 }
 
 // The issue body: what the user wrote plus versions, as GitHub-flavored Markdown.
@@ -309,6 +324,19 @@ function bugReport() {
   };
 }
 
+// licenses.txt is written by scripts/licenses.mjs before each build.
+let licensesHtml = null;
+function licensesPage() {
+  if (licensesHtml === null) {
+    licensesHtml = '';
+    fetch('licenses.txt').then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(text => { licensesHtml = `<pre class="licenses">${esc(text)}</pre>`; })
+      .catch(() => { licensesHtml = '<p class="note">—</p>'; })
+      .then(() => { if (S.mode === 'licenses') renderPanel(); });
+  }
+  return floatHtml(pt('licenses'), licensesHtml || `<p class="note">${esc(t('loading'))}</p>`);
+}
+
 // CHANGELOG.md ships with the app; it is read once and rendered with the escaped Markdown subset.
 let changelogHtml = null;
 function changelogPage() {
@@ -319,5 +347,5 @@ function changelogPage() {
       .catch(() => { changelogHtml = '<p class="note">—</p>'; })
       .then(() => { if (S.mode === 'changelog') renderPanel(); });
   }
-  return `<div class="card page changelog">${pageHead(pt('changelog'))}${changelogHtml || `<p class="note">${esc(t('loading'))}</p>`}</div>`;
+  return floatHtml(pt('changelog'), changelogHtml || `<p class="note">${esc(t('loading'))}</p>`, '', 'changelog');
 }

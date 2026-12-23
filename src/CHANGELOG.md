@@ -5,39 +5,59 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 ## Unreleased
 
 ### Added
-- **Database** tab, also in the sidebar, from the new **Steam data** plugin: trending, most-played, top-selling, new, upcoming and discounted games, search by name or app id, and a page for each app with its players, prices by region, DLC, depots, branches, achievements, updates and launch options. The main facts show with each game's description too. The data comes from Steam, the SteamCMD API and SteamSpy, not from SteamDB, which doesn't allow it.
+- **Add to library** in the details of a game in **Explore** or **Not installed**: it opens a new shortcut with the name, artwork and description filled in. The shortcut editor has a **Store** field, for a game you own on GOG or anywhere else.
+- **Legal** section in About, with the full GNU GPL and the license of every open-source library in lwnchr.
+- **Bar of tabs instead of the sidebar**, in Settings → Themes: one bar with Library, Apps, Not installed, Explore, Database and what your plugins add, for a simpler window. Platforms and app categories become filters on their pages.
+- Themes can change the whole window: place every part of it (`layout.areas`), put the toolbar on any edge, choose, order and add tabs (`layout.tabs`), redraw icons (`icons`) and set any CSS variable (`vars`). The look lwnchr comes with is only its official theme. The new **Console** theme shows it: tall covers, a bar of tabs, details on the left and the toolbar down the left edge.
+- Plugins can add tabs: the new `pages` type fills one with its own pages, and `tab` in `plugin.json` gives an `offers` or `database` plugin a tab of its own.
+- **Offers**, in the sidebar: a store-like grid of what shops and brands give away or sell for less, with a countdown, how long each offer lasts and who can take part. It comes from three new plugins. **Game giveaways** covers Epic, Steam, GOG, itch.io and more, with Epic's next mystery games. **Gear and other giveaways** links to the official pages of ASUS ROG, Acer, Razer, MSI, Lenovo Legion and others, where their current draws are, and lists free DLC. **Game deals** compares PC prices between shops and links to the PlayStation, Xbox and Nintendo stores, which don't let programs read their prices.
+- Plugins can be of the new `offers` type and have `range` settings, shown as a slider.
+- Every plugin card has a **Settings** button that opens the plugin's own section. The Apps and Offers pages have one too, which goes to their plugin.
+- The size of the tiles in the grid of apps can be changed, in the settings of **Installed apps**.
+- **Database** tab, also in the sidebar, from the new **Steam data** plugin. Tabs above it show trending, most-played, top-selling, new, upcoming and discounted games, and you can search by name or app id. Each app has a page with its players, prices by region, DLC, depots, branches, achievements, updates and launch options. The main facts show with each game's description too. The data comes from Steam, the SteamCMD API and SteamSpy, not from SteamDB, which doesn't allow it.
 - Plugins can be of the new `database` type, and stats and database plugins can show tables and links.
 - **Update check**: a banner at the bottom of the sidebar says when a newer lwnchr is out and links to its download page. Choose stable releases, nightly builds or no checks in Settings → General.
 - **Nightly builds** of the newest code, published each night it changed.
+- Adding or editing a shortcut, **Scan libraries**, Help and About open in panels that float over the blurred app, like setup. The scan shows its progress, then a grid of the games each service has, where you select the ones to add. The editor can remove the shortcut.
+- Emulators are now a plugin, of the new `emulators` type. The built-in one supports 17 emulators, finds the installed ones (Flatpaks, AppImages in `~/Applications` and RetroArch cores included) and fills in their path. Plugins from any repository can add more. **Run with** offers installed emulators directly.
+- **Settings → Gallery** lists your plugin repositories with what each one offers, and adds several links at once.
+- The details panel can be closed, with its **×**, the toolbar button or D. It stays closed until you open it again.
+- **Official plugins** in the sidebar opens the plugins of the default gallery. It replaces **Add program**: use **+**, drop files on the window, or **Add a program manually** in **Scan libraries**.
+- The sidebar opens every section, so the bar with Library, Apps, Not installed, Explore and Database no longer shows beside it. **Explore** and **Not installed** come first in the sidebar.
+- **All**, **Favorites**, **Collections** and **Hidden** tabs above the list, for all games or the library open in the sidebar. They replace the collections and the Hidden section in the sidebar, the All and Favorites buttons and grouping by collection. Inside one library, games no longer repeat its name.
+- **Add to collection** in a game's details puts it in your collections or a new one.
+- Covers in the grid show a clearer overlay under the pointer: a dark shade with a larger play button, the playtime, when you last played, and the edit and favorite buttons, all on one line below the game's title.
+- Drop-down menus are drawn by lwnchr, so they follow the theme on every system: rounded, with a check on the current choice and headings for groups. Arrow keys, Home, End and typing a name work in them.
+- Linux downloads now include an .rpm and a portable .tar.gz.
 - **Statistics** tab and a yearly **Wrapped** every 1 December, from the new **Advanced statistics** plugin. It isn't built in: add it from the gallery. It shows playtime by day, game, genre and platform, habits, streaks and new games in your store libraries, and keeps everything on this computer.
 - **Data usage policy**: a plugin that reads your library must say what it collects, why, where it is kept, who gets it, for how long and how to delete it. lwnchr installs it only after you accept that, asks again when the policy or the access changes, and can delete what the plugin recorded.
 - Plugins can be of the new `stats` type and ask for `library` access (`ctx.library()`).
 - **Big screen**: your library in large type for a TV or handheld, from the toolbar or with B. It has shelves of recent games, favorites and collections, a tab for each platform and for apps, and a page for each game. Use a controller, the arrow keys or the mouse.
-- **Favorites**: star a game in the list, its details or with F. The new Favorites tab above the list works for all games, each platform and each collection.
+- **Favorites**: star a game in the list, its details or with F. The Favorites tab above the list works for all games and each platform.
 - The Steam, Heroic, Epic, GOG and Lutris plugins star the games you made favorites there (for Epic and GOG, in Heroic). Your own choice in lwnchr wins. Library plugins report them with `favorite` in `scan`.
 - **Wallpapers**: show the theme's, your own image or none, and set how dark and blurred it is and how opaque the panels are, in Settings → Themes.
 - Themes can bring a wallpaper (`wallpaper`) and style big screen (`bigScreen`). The new **Aurora** theme uses both.
-- **Apps** tab, also in the sidebar: the programs installed on this computer (the application menu on Linux, Start menu shortcuts on Windows, .app bundles on macOS). Filter and group them by category, tag them, group them by tag, search them, and start them from the list. The list comes from the new **Installed apps** plugin, a new `apps` plugin type.
+- **Apps** tab, also in the sidebar: the programs installed on this computer (the application menu on Linux, Start menu shortcuts on Windows, .app bundles on macOS). Filter and group them by category, group them by tag, search them, see them as a list or a grid, and start them. The tag button of an app opens a menu that finds a tag or adds a new one, and starts with the ones you used last. The list comes from the new **Installed apps** plugin, a new `apps` plugin type.
 - App icons follow your icon theme on Linux, on any desktop (GNOME, KDE, Xfce, Cinnamon, MATE, LXQt or GTK settings), or the theme you name in the plugin's settings. On Windows they are the programs' own icons. An icon pack folder, set in the plugin's settings, replaces icons by app or program name.
 - **Not installed** tab: an app-store view of games you own but haven't installed (Steam, plus Epic and GOG through Heroic). It has a trending banner, search, a store filter and a details panel.
-- **Explore** tab: trending and most-played games from Steam, GOG and Epic, owned or not. Search reaches the whole Steam and GOG stores.
+- **Explore** tab: trending and most-played games from Steam and Epic, owned or not. Search reaches the whole Steam store and the Epic games CheapShark lists. Epic's best discounts show too, with prices in US dollars.
 - Proton profiles: save a Proton or Wine build with switches, a wrapper, game arguments, a shared prefix and variables, then pick it as the default or for one shortcut.
 - macOS builds (universal .dmg). Steam, Epic and Heroic libraries are found on macOS, and playtime is tracked for .app bundles.
 - Themes: JSON files that set colors, fonts, corners and the layout (sidebar, details panel and toolbar placement, list density). Dark, Light and Studio are included, and nine themes that recolor every panel to one palette: Midnight, Moss, Ember, Plum, Lagoon, Cherry, Pitch, Paper and Lilac. Press Ctrl+Shift+D to go back to Dark.
 - Plugins: Steam, Epic, GOG and Xbox scanning are now sandboxed library plugins. The new **Plugins and themes** page lets you turn them on or off, configure, edit and write plugins and themes, and install them from galleries such as [lwnchr-plugins](https://github.com/ChoiceZero/lwnchr-plugins).
 - **Achievements and trophies** tab: synced from Steam (the cache on this computer, or the Steam Web API with your key), RetroAchievements, RPCS3 trophies or the Xbox network through OpenXBL. Each source is an achievements plugin. You can also tick achievements or add your own; those carry a **Manually set** label and a warning, and a sync keeps them until the platform agrees.
 - Language packs: French, German, Portuguese and Italian are included, and the new **Languages** tab installs, edits and creates packs. Missing strings fall back to English.
-- Metadata providers: artwork, details, the Explore charts and search, Steam store data for Not installed, player counts and prices now come from plugins (Steam Store, Epic Games Store, GOG catalog, CheapShark, Wikipedia). Turn any of them off to stop lwnchr contacting that service.
+- Metadata providers: artwork, details, the Explore charts and search, Steam store data for Not installed, player counts and prices now come from plugins (Steam Store, Epic Games Store, CheapShark, Wikipedia). Turn any of them off to stop lwnchr contacting that service.
 - **Not installed** and **Explore** warn when no metadata provider is on, and **Not installed** also warns when no game service is on.
 - Setup is a large panel floating over the blurred app, with a list of its steps. It has new steps for game services, metadata providers and a short tour, and lets you pick a theme.
 - A per-game **Language** that lwnchr passes to the programs it starts (including Wine, Proton and emulators) and uses for achievement names.
 - Plugin compatibility checks: each plugin card lists errors and warnings from its manifest and code, and problems seen while it ran (refused requests, failures, slow runs, unusable results). They run when the Plugins page opens, after an install and after a save; **Check** runs them again.
 - Checks between plugins: plugins can list the plugins they need (`requires`, with an optional minimum version) and the ones they can't run beside (`conflicts`), and cards warn when two library plugins scan the same platform or two metadata providers share a hook and priority.
-- A full-window **Settings** page replaces the settings panel and the Plugins, themes and languages panel. Its sections are General, Themes, Compatibility (Linux), Emulators, Plugins, Languages, Gallery and Data.
+- A full-window **Settings** page replaces the settings panel and the Plugins, themes and languages panel. Its sections are General, Themes, Compatibility (Linux), Emulators, Plugins, Languages, Gallery and Data. Each setting is its name, a divider and its content below. Each plugin, theme, language, emulator and Proton profile is a tile.
 - **Settings → Data** exports your library, settings, plugin settings and installed add-ons to one file, and imports such a file by merging it or replacing your data. API keys stay out of exports unless you include them.
 - Plugins whose `requires` aren't met, or that conflict with a plugin that is on, no longer run. Turning on a conflicting plugin offers to turn the other one off.
 - Plugins lwnchr can't run show as **Unsupported** with the reason. Older `plugin.json` shapes are converted, with a warning. The gallery doesn't offer plugins made for a newer lwnchr or another system, and lists what a plugin requires.
-- **Hide** a game from its details panel: it moves to a **Hidden** section in the sidebar. Store recommendations can be hidden too, from their details panel, and show again under the **Hidden** chip.
+- **Hide** a game from its details panel: it moves to the **Hidden** tab above the list. Store recommendations can be hidden too, from their details panel, and show again under the **Hidden** chip.
 - An **Adult content** toggle on Not installed and Explore. It is off by default, which hides games Steam marks as adult-only or with frequent nudity or sexual content.
 - Themes have their own section in Settings, with a preview of each one, and the Gallery lists plugins, themes and languages on separate tabs.
 - `lwnchr://install` links, used by the new [gallery site](https://choicezero.github.io/lwnchr-plugins/), add a plugin, theme or language pack. lwnchr always asks first, showing where it comes from and the access it wants, and warns about anything that isn't from its own gallery.
@@ -46,29 +66,39 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - New library plugins: Heroic (Amazon Prime Gaming and sideloaded apps), Lutris, itch.io and Battle.net.
 - New metadata providers: SteamGridDB, IGDB and RAWG, each with your own free API key. Details from several providers are combined, so one can give the artwork and another the description.
 - The **Stats** tab shows the playtime Steam or Heroic recorded, next to lwnchr's own.
-- A **Store region** setting: Steam, GOG and Epic prices and charts follow it, in its currency.
+- A **Store region** setting: Steam and Epic prices and charts follow it, in its currency.
 - A maximize button in the toolbar.
 - Galleries can live on any HTTPS web folder, not only GitHub.
 - Plugins can send POST requests and resolve links (`fs.realpath`).
 - `npm run sync-gallery` copies the built-in plugins, themes and languages to a checkout of the default gallery.
-- Achievements from GOG (through Heroic), Epic Games and the PlayStation Network.
+- Achievements from GOG (through Heroic) and Epic Games.
 - Lutris games show their real titles and Lutris's playtime; itch.io games start the program the itch app picks and show its playtime.
 - The Xbox plugin also finds older UWP games with Xbox services.
 - Plugins can read any response and handle sign-in redirects (`ctx.fetch`), and keep values such as access tokens for the session (`ctx.cache`).
 - `npm run smoke` runs every library plugin against the real system; CI runs it on Linux, Windows and macOS.
 
+### Removed
+- The **GOG catalog** plugin, from the nightlies: GOG's user agreement doesn't allow programs that collect information about its services. GOG games from GOG Galaxy or Heroic still work.
+- The **PlayStation Network** plugin: Sony's terms don't allow it. lwnchr deletes the sign-in token it kept. PS3 trophies from RPCS3 still work.
+
 ### Fixed
+- **Not installed** no longer loads covers from GOG's servers for GOG games in Heroic. It shows the game's Steam cover, or its name.
+- Wikipedia pictures are only the freely licensed ones, and a game without an article of its own no longer gets the description of another.
+- Price history grows by itself: lwnchr records the price of every Steam game once a day while it is open. It used to record a price only when you opened that game's Price tab. The tab also links to SteamDB for older prices.
+- Icons sat a pixel to the right of the center of their buttons.
+- The AppImage draws with the graphics card on computers with the NVIDIA driver. It drew on the processor, which made big screen's animations stutter, most of all with the Aurora theme.
+- Big screen draws the shade over a game's artwork faster on computers without graphics acceleration.
 - A long sidebar scrolls instead of squeezing its entries together.
 - Drop-down menus on Linux follow the theme instead of showing a gray system button.
 - Plugins with file access can no longer read lwnchr's data folder, where the library and every plugin's saved keys are, or the folder the Electron builds used. A failed import tries to put the library and files back as they were; if the disk is full, that can fail too. Plugins whose code an import replaces stay off until their files are written. A plugin you installed yourself keeps its own settings when an import brings settings for a different plugin of the same id (such as the built-in one). A plugin update that asks for new access (files, registry, network) installs turned off until you turn it on.
 - Saving a game in the editor no longer drops playtime recorded while the editor was open, and a failed save keeps the editor open with the error.
 - When the plugin that last synced a game's achievements fails, the saved list stays instead of being replaced by another plugin's. An older price snapshot no longer replaces a newer one, and a plugin blocked by a conflict cycle says which plugin it conflicts with.
-- Epic achievements no longer mark everything locked when a private profile returns no records; itch.io on Linux no longer picks a LICENSE or README file as the game; PlayStation trophy requests encode the service name.
+- Epic achievements no longer mark everything locked when a private profile returns no records; itch.io on Linux no longer picks a LICENSE or README file as the game.
 - Closing the window writes a pending save first. Web requests stop after 30 seconds, including the download.
 - The default compatibility tool only applies to Windows programs. Sessions that run past midnight count toward both days.
 - Exports leave out the saved settings of plugins that are no longer installed, and settings a plugin doesn't declare, unless keys are included. Reset to built-in, and an update that stops calling a key secret, drop that key. Reset to built-in saves this first, along with forgetting the copy's gallery, and only then deletes the copy. An import keeps this computer's record of where a plugin came from unless it brings the plugin's files. A plugin update keeps its keys only when it comes from the gallery the plugin was installed from and adds no hosts; otherwise it asks for them again (once for plugins installed before this change).
 - Plugins that are off or blocked are no longer test-loaded by checks and lose access as soon as they are turned off. Redirects to another site drop a plugin's headers.
-- Unreadable PSN, RPCS3 and Epic player data no longer shows every trophy or achievement as locked. Epic achievements now need an account id (from Heroic or Configure); without one the sync reports that instead of a locked list. PSN reads past 800 trophy titles. IGDB's critic rating is no longer labelled Metacritic.
+- Unreadable RPCS3 and Epic player data no longer shows every trophy or achievement as locked. Epic achievements now need an account id (from Heroic or Configure); without one the sync reports that instead of a locked list. IGDB's critic rating is no longer labelled Metacritic.
 - Main tabs work with the arrow keys, and row buttons show when they have keyboard focus.
 - Locked hidden Epic achievements no longer show their names and descriptions, and GOG achievements with no rarity no longer show 0%.
 - A plugin's oversized web response is stopped at 16 MiB while it downloads, instead of after.
