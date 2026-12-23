@@ -307,6 +307,13 @@ test('steamAchievements reads a real Steam cache when one is present', { skip: !
   assert.equal(list[0].name, 'Hell Dive');
 });
 
+test('draftFromStore opens an owned Steam game through Steam, and leaves the store and path of others empty', () => {
+  const g = L.cleanStoreItem({ name: 'Portal', steamAppId: 400, image: 'https://x/a.jpg' }, 'steam');
+  assert.deepEqual([L.draftFromStore(g, true).path, L.draftFromStore(g, true).platform], ['steam://rungameid/400', 'steam']);
+  const other = L.draftFromStore(g, false);
+  assert.deepEqual([other.name, other.image, other.path, L.platformOf(other)], ['Portal', 'https://x/a.jpg', '', '']);
+});
+
 test('cleanStoreItem keeps known fields and drops unsafe values', () => {
   const g = L.cleanStoreItem({
     id: 42, name: 'Game', image: 'javascript:alert(1)', hero: 'https://x.test/h.jpg', url: 'http://x.test', steamAppId: '42x',

@@ -259,9 +259,7 @@ const loadThemes = async () => { Ext.themes = await loadFiles('theme'); };
 
 /* ---------- plugin state ---------- */
 const pluginState = id => { const all = S.settings.plugins ??= {}; return Object.prototype.hasOwnProperty.call(all, id) ? all[id] : (all[id] = {}); };
-// Off until the user turns them on. GOG's user agreement (11.1 e) bans programs that collect information about its services.
-const OFF_AT_FIRST = ['gog-catalog'];
-const pluginEnabled = p => pluginState(p.id).enabled ?? !OFF_AT_FIRST.includes(p.id);
+const pluginEnabled = p => pluginState(p.id).enabled ?? true;
 const pluginConfig = p => {
   const cfg = {};
   for (const f of p.manifest?.settings || []) cfg[f.key] = f.default ?? (f.type === 'bool' ? false : '');

@@ -8,7 +8,7 @@ const STR = {
     about: 'About', stats: 'Stats', price: 'Price', edit: 'Edit', noDesc: 'No description yet.',
     name: 'Name', path: 'Path or URI', browse: 'Browse', artwork: 'Artwork', artPath: 'Image', fetch: 'Fetch',
     fetching: 'Fetching artwork…', fetched: 'Filled from {0}', notFound: 'Nothing found online for this name',
-    icon: 'Platform icon', iconPath: 'Icon', description: 'Description', save: 'Save', cancel: 'Cancel', newShortcut: 'New shortcut',
+    icon: 'Platform icon', iconPath: 'Icon', description: 'Description', save: 'Save', cancel: 'Cancel', newShortcut: 'New shortcut', addLib: 'Add to library', gameStore: 'Store', storeAuto: 'Automatic, from the path',
     empty: 'No shortcuts yet. Press {0} to add one, or drop a program here.', playtime: 'Playtime', launches: 'Launches', lastPlayed: 'Last played', never: 'Never',
     playersNow: 'Players now', metacritic: 'Metacritic', reviews: 'Steam reviews', last14: 'Playtime · last 14 days',
     developer: 'Developer', publisher: 'Publisher', release: 'Release', genres: 'Genres', source: 'Source',
@@ -80,7 +80,7 @@ const STR = {
     about: 'Info', stats: 'Estadísticas', price: 'Precio', edit: 'Editar', noDesc: 'Sin descripción.',
     name: 'Nombre', path: 'Ruta o URI', browse: 'Buscar', artwork: 'Imagen', artPath: 'Imagen', fetch: 'Obtener',
     fetching: 'Obteniendo imagen…', fetched: 'Datos de {0}', notFound: 'No se encontró nada con ese nombre',
-    icon: 'Icono plataforma', iconPath: 'Icono', description: 'Descripción', save: 'Guardar', cancel: 'Cancelar', newShortcut: 'Nuevo acceso',
+    icon: 'Icono plataforma', iconPath: 'Icono', description: 'Descripción', save: 'Guardar', cancel: 'Cancelar', newShortcut: 'Nuevo acceso', addLib: 'Añadir a la biblioteca', gameStore: 'Tienda', storeAuto: 'Automática, según la ruta',
     empty: 'Aún no hay accesos. Pulsa {0} para añadir uno o suelta un programa aquí.', playtime: 'Tiempo jugado', launches: 'Inicios', lastPlayed: 'Última vez', never: 'Nunca',
     playersNow: 'Jugadores ahora', metacritic: 'Metacritic', reviews: 'Reseñas Steam', last14: 'Tiempo jugado · 14 días',
     developer: 'Desarrollador', publisher: 'Editor', release: 'Lanzamiento', genres: 'Géneros', source: 'Fuente',
@@ -630,6 +630,8 @@ function editHtml(d) {
       <label for="f-path">${t('path')}</label>
       <div class="field"><input class="input" id="f-path" name="path" value="${esc(d.path)}" placeholder="steam://rungameid/730">
         <button type="button" class="btn" data-act="browse" data-for="path">${svg('folder')}</button></div>
+      <label for="f-plat">${esc(t('gameStore'))}</label>
+      <select class="input" id="f-plat" name="platform">${opt('', t('storeAuto'), d.platform || '')}${[...new Set([...PLATS.slice(0, 4), ...S.games.map(x => x.platform), d.platform].filter(Boolean))].map(p => opt(p, platLabel(p), d.platform)).join('')}</select>
       <label for="f-tags">${t('tags')}</label>
       <input class="input" id="f-tags" name="tags" value="${esc((d.tags || []).join(', '))}" placeholder="${esc(t('tagsPh'))}" list="tag-list">
       <datalist id="tag-list">${allTags().map(x => `<option value="${esc(x)}">`).join('')}</datalist>
@@ -927,7 +929,7 @@ function renderStoreGrid() {
   grid.innerHTML = items.map(storeCard).join('');
 }
 
-// Explore searches Steam and GOG as you type; Not installed only filters what is loaded.
+// Explore searches the stores as you type; Not installed only filters what is loaded.
 function searchStoreSoon() {
   clearTimeout(storeSearchTimer);
   const q = S.store.q.trim();
@@ -1127,6 +1129,7 @@ function storeInfoHtml(g) {
     <div class="card">
       <div class="card-head"><h2>${esc(g.name)}</h2>
         <button class="icon-btn" data-act="store-hide" data-key="${esc(g.key)}" aria-pressed="${storeHidden(g)}" title="${esc(t(storeHidden(g) ? 'unhide' : 'hide'))}" aria-label="${esc(t(storeHidden(g) ? 'unhide' : 'hide'))}">${svg('hide')}</button>${closeDetails()}</div>
+      ${inLibrary(g) ? '' : `<div class="colls"><button class="btn sm" data-act="store-add" data-key="${esc(g.key)}">${svg('new')}${esc(t('addLib'))}</button></div>`}
       <div class="tiles">
         ${tile(t('price'), g.price ? `<span class="price">${priceHtml(g)}</span>` : '—')}
         ${tile(t('status'), esc(t(g.installed ? 'installed' : g.owned ? 'owned' : 'notOwned')))}
@@ -1397,6 +1400,7 @@ function readForm() {
   const d = S.draft;
   const prevImage = d.image;
   for (const k of ['name', 'path', 'image', 'icon', 'description']) d[k] = f.elements[k].value.trim();
+  d.platform = f.elements.platform.value;
   if (f.elements.emulator) d.emulator = f.elements.emulator.value;
   d.compat = f.elements.compat?.value || '';
   d.lang = f.elements.lang.value;
@@ -1458,7 +1462,7 @@ async function saveDraft(btn) {
   }
   if (S.draft === draft && S.mode === 'edit') select(d.id); // not if another editor opened meanwhile
 }
-const EDIT_KEYS = ['name', 'path', 'image', 'hero', 'icon', 'description', 'emulator', 'compat', 'lang', 'tags', 'showImage', 'showIcon', 'showDesc', 'steamAppId', 'meta'];
+const EDIT_KEYS = ['name', 'path', 'platform', 'image', 'hero', 'icon', 'description', 'emulator', 'compat', 'lang', 'tags', 'showImage', 'showIcon', 'showDesc', 'steamAppId', 'meta'];
 
 function removeGame(id) {
   const i = S.games.findIndex(g => g.id === id);
@@ -1541,6 +1545,10 @@ document.addEventListener('click', async e => {
       Object.assign(S, { mode: 'store', draft: null }); S.store.sel = g.key;
       if (S.settings.hidePanel) { S.settings.hidePanel = false; save(); }
       renderBar(); renderPanel(); return loadStoreLive(g);
+    }
+    case 'store-add': {
+      const g = findStoreItem(b.dataset.key);
+      return g && startEdit(null, LW.draftFromStore(g, withOwnership([g])[0].owned));
     }
     case 'store-svc': S.store.svc = b.dataset.v; return renderStore();
     case 'apps-scan': return loadApps(true);

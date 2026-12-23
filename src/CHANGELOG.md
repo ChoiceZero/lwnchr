@@ -5,6 +5,7 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 ## Unreleased
 
 ### Added
+- **Add to library** in the details of a game in **Explore** or **Not installed**: it opens a new shortcut with the name, artwork and description filled in. The shortcut editor has a **Store** field, for a game you own on GOG or anywhere else.
 - **Legal** section in About, with the full GNU GPL and the license of every open-source library in lwnchr.
 - **Bar of tabs instead of the sidebar**, in Settings → Themes: one bar with Library, Apps, Not installed, Explore, Database and what your plugins add, for a simpler window. Platforms and app categories become filters on their pages.
 - Themes can change the whole window: place every part of it (`layout.areas`), put the toolbar on any edge, choose, order and add tabs (`layout.tabs`), redraw icons (`icons`) and set any CSS variable (`vars`). The look lwnchr comes with is only its official theme. The new **Console** theme shows it: tall covers, a bar of tabs, details on the left and the toolbar down the left edge.
@@ -39,14 +40,14 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - **Apps** tab, also in the sidebar: the programs installed on this computer (the application menu on Linux, Start menu shortcuts on Windows, .app bundles on macOS). Filter and group them by category, group them by tag, search them, see them as a list or a grid, and start them. The tag button of an app opens a menu that finds a tag or adds a new one, and starts with the ones you used last. The list comes from the new **Installed apps** plugin, a new `apps` plugin type.
 - App icons follow your icon theme on Linux, on any desktop (GNOME, KDE, Xfce, Cinnamon, MATE, LXQt or GTK settings), or the theme you name in the plugin's settings. On Windows they are the programs' own icons. An icon pack folder, set in the plugin's settings, replaces icons by app or program name.
 - **Not installed** tab: an app-store view of games you own but haven't installed (Steam, plus Epic and GOG through Heroic). It has a trending banner, search, a store filter and a details panel.
-- **Explore** tab: trending and most-played games from Steam, GOG and Epic, owned or not. Search reaches the whole Steam and GOG stores.
+- **Explore** tab: trending and most-played games from Steam and Epic, owned or not. Search reaches the whole Steam store.
 - Proton profiles: save a Proton or Wine build with switches, a wrapper, game arguments, a shared prefix and variables, then pick it as the default or for one shortcut.
 - macOS builds (universal .dmg). Steam, Epic and Heroic libraries are found on macOS, and playtime is tracked for .app bundles.
 - Themes: JSON files that set colors, fonts, corners and the layout (sidebar, details panel and toolbar placement, list density). Dark, Light and Studio are included, and nine themes that recolor every panel to one palette: Midnight, Moss, Ember, Plum, Lagoon, Cherry, Pitch, Paper and Lilac. Press Ctrl+Shift+D to go back to Dark.
 - Plugins: Steam, Epic, GOG and Xbox scanning are now sandboxed library plugins. The new **Plugins and themes** page lets you turn them on or off, configure, edit and write plugins and themes, and install them from galleries such as [lwnchr-plugins](https://github.com/ChoiceZero/lwnchr-plugins).
 - **Achievements and trophies** tab: synced from Steam (the cache on this computer, or the Steam Web API with your key), RetroAchievements, RPCS3 trophies or the Xbox network through OpenXBL. Each source is an achievements plugin. You can also tick achievements or add your own; those carry a **Manually set** label and a warning, and a sync keeps them until the platform agrees.
 - Language packs: French, German, Portuguese and Italian are included, and the new **Languages** tab installs, edits and creates packs. Missing strings fall back to English.
-- Metadata providers: artwork, details, the Explore charts and search, Steam store data for Not installed, player counts and prices now come from plugins (Steam Store, Epic Games Store, GOG catalog, CheapShark, Wikipedia). Turn any of them off to stop lwnchr contacting that service.
+- Metadata providers: artwork, details, the Explore charts and search, Steam store data for Not installed, player counts and prices now come from plugins (Steam Store, Epic Games Store, CheapShark, Wikipedia). Turn any of them off to stop lwnchr contacting that service.
 - **Not installed** and **Explore** warn when no metadata provider is on, and **Not installed** also warns when no game service is on.
 - Setup is a large panel floating over the blurred app, with a list of its steps. It has new steps for game services, metadata providers and a short tour, and lets you pick a theme.
 - A per-game **Language** that lwnchr passes to the programs it starts (including Wine, Proton and emulators) and uses for achievement names.
@@ -65,7 +66,7 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - New library plugins: Heroic (Amazon Prime Gaming and sideloaded apps), Lutris, itch.io and Battle.net.
 - New metadata providers: SteamGridDB, IGDB and RAWG, each with your own free API key. Details from several providers are combined, so one can give the artwork and another the description.
 - The **Stats** tab shows the playtime Steam or Heroic recorded, next to lwnchr's own.
-- A **Store region** setting: Steam, GOG and Epic prices and charts follow it, in its currency.
+- A **Store region** setting: Steam and Epic prices and charts follow it, in its currency.
 - A maximize button in the toolbar.
 - Galleries can live on any HTTPS web folder, not only GitHub.
 - Plugins can send POST requests and resolve links (`fs.realpath`).
@@ -77,10 +78,10 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - `npm run smoke` runs every library plugin against the real system; CI runs it on Linux, Windows and macOS.
 
 ### Removed
+- The **GOG catalog** plugin, from the nightlies: GOG's user agreement doesn't allow programs that collect information about its services. GOG games from GOG Galaxy or Heroic still work.
 - The **PlayStation Network** plugin: Sony's terms don't allow it. lwnchr deletes the sign-in token it kept. PS3 trophies from RPCS3 still work.
 
 ### Fixed
-- The **GOG catalog** plugin is off until you turn it on, because GOG's user agreement bans programs that collect information about its services.
 - Wikipedia pictures are only the freely licensed ones.
 - Price history grows by itself: lwnchr records the price of every Steam game once a day while it is open. It used to record a price only when you opened that game's Price tab. The tab also links to SteamDB for older prices.
 - Icons sat a pixel to the right of the center of their buttons.
