@@ -28,6 +28,7 @@ const XS = {
     policyBy: 'Written by {0}. lwnchr enforces the access listed above.', policyCollects: 'What it collects', policyPurpose: 'What for', policyStorage: 'Where it is kept', policySharing: 'Who it is shared with', policyRetention: 'How long it is kept', policyControl: 'How to stop it and delete the data',
     policyOffline: 'It has no network access, so lwnchr\'s sandbox stops it from sending anything.', policyOnline: 'It can send data to: {0}.', policyChanged: 'the plugin changed its data usage policy; open the link again',
     dataDelete: 'Delete its data', dataDeleteAsk: 'Delete everything this plugin has recorded, for good?', dataDeleteOff: 'Delete and turn off', dataDeleteRemove: 'Delete and remove', dataDeleted: 'Deleted the data of {0}',
+    navTitle: 'Navigation', navBar: 'Bar of tabs instead of the sidebar', navNote: 'The bar has only the main pages: Library, Apps, Not installed, Explore, Database and what your plugins add. Platforms and app categories become filters on their pages.', pagesTag: 'Pages',
     offersTag: 'Offers', tabOffers: 'Offers', offersAll: 'All', offersNow: 'Available now', offersSoon: 'Coming soon', offersPage: 'Official pages', offersShop: 'Shop', offersShops: 'All shops', offersData: 'Data from',
     offersNote: 'Deals and giveaways are run by the shops and companies named, not by lwnchr, which isn\'t affiliated with them. Prices, dates and details can be wrong or out of date. Age, country and other limits apply: read the official page before you buy or enter. lwnchr never enters for you or sends them your details.',
     offerMystery: 'Mystery', offerOver: 'Ended', offerStarts: 'Starts in {0}', offerFrom: 'Starts around {0}', offerEnds: 'Ends in {0}', offerUntil: 'Ends around {0}', offerNoEnd: 'No end date given', offerLasts: 'lasts {0}',
@@ -42,7 +43,7 @@ const XS = {
     newPlugin: 'New plugin', newTheme: 'New theme', duplicate: 'Duplicate', use: 'Use', inUse: 'In use', repository: 'Repository', by: 'by {0}',
     permFs: 'Reads files', permRegistry: 'Reads the Windows registry', permNetwork: 'Network: {0}', permLibrary: 'Reads your library, playtime and sessions', permApps: 'Chooses the programs the Apps tab starts', permEmulators: 'Suggests the programs that start your games', noPerms: 'No special access',
     sandboxNote: 'Plugins run in a sandbox and can only use the access listed on their card. Install plugins only from galleries you trust.',
-    themeNote: 'Themes set colors, fonts, corners, the wallpaper, big screen and the layout: where the sidebar, details panel and toolbar go, and how dense lists are. If a theme breaks the window, press Ctrl+Shift+D to go back to Dark.',
+    themeNote: 'Themes set colors, fonts, corners, the wallpaper, big screen and the layout: where everything goes, which tabs there are, the icons and, with CSS, anything else. If a theme breaks the window, press Ctrl+Shift+D to go back to Dark.',
     galleries: 'Plugin repositories', repoCounts: '{0} plugins, {1} themes, {2} languages', addGallery: 'Add', galleryPh: 'https://github.com/owner/repo', badGallery: 'Use a GitHub repository link, like https://github.com/owner/repo, or an https link to a folder with a gallery.json file.',
     galleryEmpty: 'This gallery lists nothing yet.', galleryError: "Couldn't load this gallery: {0}", galleryNote: 'Add as many as you like: paste one link per line. A gallery is a GitHub repository or a web folder with a gallery.json file. The format is described in the default gallery\'s README.',
     editTitle: 'Edit {0}', newTitle: 'New {0}', save: 'Save', cancel: 'Cancel', saved: 'Saved {0}', installedMsg: 'Installed {0}', newPermsOff: 'Installed {0}. It asks for new access ({1}), so it is off until you turn it on.', removed: 'Removed {0}',
@@ -93,6 +94,7 @@ const XS = {
     policyBy: 'La escribe {0}. lwnchr hace cumplir los accesos de arriba.', policyCollects: 'Qué recopila', policyPurpose: 'Para qué', policyStorage: 'Dónde se guarda', policySharing: 'Con quién se comparte', policyRetention: 'Cuánto tiempo se guarda', policyControl: 'Cómo pararlo y borrar los datos',
     policyOffline: 'No tiene acceso a la red, así que el sandbox de lwnchr le impide enviar nada.', policyOnline: 'Puede enviar datos a: {0}.', policyChanged: 'el plugin cambió su política de uso de datos; vuelve a abrir el enlace',
     dataDelete: 'Borrar sus datos', dataDeleteAsk: '¿Borrar para siempre todo lo que ha registrado este plugin?', dataDeleteOff: 'Borrar y desactivar', dataDeleteRemove: 'Borrar y quitar', dataDeleted: 'Datos borrados: {0}',
+    navTitle: 'Navegación', navBar: 'Barra de pestañas en lugar de la barra lateral', navNote: 'La barra solo tiene las páginas principales: Biblioteca, Aplicaciones, No instalados, Explorar, Base de datos y las que añadan tus plugins. Las plataformas y las categorías de aplicaciones pasan a ser filtros en sus páginas.', pagesTag: 'Páginas',
     offersTag: 'Ofertas', tabOffers: 'Ofertas', offersAll: 'Todo', offersNow: 'Disponible ahora', offersSoon: 'Próximamente', offersPage: 'Páginas oficiales', offersShop: 'Tienda', offersShops: 'Todas las tiendas', offersData: 'Datos de',
     offersNote: 'Las ofertas y los sorteos son de las tiendas y empresas indicadas, no de lwnchr, que no tiene relación con ellas. Los precios, fechas y detalles pueden ser erróneos o estar desfasados. Hay límites de edad, país y otros: lee la página oficial antes de comprar o participar. lwnchr nunca participa por ti ni les envía tus datos.',
     offerMystery: 'Misterio', offerOver: 'Terminado', offerStarts: 'Empieza en {0}', offerFrom: 'Empieza hacia el {0}', offerEnds: 'Termina en {0}', offerUntil: 'Termina hacia el {0}', offerNoEnd: 'Sin fecha de fin', offerLasts: 'dura {0}',
@@ -107,7 +109,7 @@ const XS = {
     newPlugin: 'Nuevo plugin', newTheme: 'Nuevo tema', duplicate: 'Duplicar', use: 'Usar', inUse: 'En uso', repository: 'Repositorio', by: 'de {0}',
     permFs: 'Lee archivos', permRegistry: 'Lee el registro de Windows', permNetwork: 'Red: {0}', permLibrary: 'Lee tu biblioteca, tiempo de juego y sesiones', permApps: 'Elige los programas que abre la pestaña Aplicaciones', permEmulators: 'Sugiere los programas que inician tus juegos', noPerms: 'Sin accesos especiales',
     sandboxNote: 'Los plugins se ejecutan aislados y solo pueden usar los accesos que muestra su tarjeta. Instala plugins solo de galerías de confianza.',
-    themeNote: 'Los temas definen colores, fuentes, esquinas, el fondo, la pantalla grande y la disposición: dónde van la barra lateral, el panel de detalles y la barra de herramientas, y la densidad de las listas. Si un tema rompe la ventana, pulsa Ctrl+Mayús+D para volver al tema Dark.',
+    themeNote: 'Los temas definen colores, fuentes, esquinas, el fondo, la pantalla grande y la disposición: dónde va cada cosa, qué pestañas hay, los iconos y, con CSS, todo lo demás. Si un tema rompe la ventana, pulsa Ctrl+Mayús+D para volver al tema Dark.',
     galleries: 'Repositorios de plugins', repoCounts: '{0} plugins, {1} temas, {2} idiomas', addGallery: 'Añadir', galleryPh: 'https://github.com/usuario/repo', badGallery: 'Usa un enlace a un repositorio de GitHub, como https://github.com/usuario/repo, o un enlace https a una carpeta con un archivo gallery.json.',
     galleryEmpty: 'Esta galería aún no tiene nada.', galleryError: 'No se pudo cargar esta galería: {0}', galleryNote: 'Añade todos los que quieras: pega un enlace por línea. Una galería es un repositorio de GitHub o una carpeta web con un archivo gallery.json. El formato está descrito en el README de la galería predeterminada.',
     editTitle: 'Editar {0}', newTitle: 'Nuevo: {0}', save: 'Guardar', cancel: 'Cancelar', saved: 'Guardado: {0}', installedMsg: 'Instalado: {0}', newPermsOff: 'Instalado: {0}. Pide accesos nuevos ({1}), así que queda apagado hasta que lo actives.', removed: 'Quitado: {0}',
@@ -157,7 +159,7 @@ const xt = (k, ...a) => (XS[S.settings.lang]?.[k] ?? XS.en[k]).replace(/\{(\d)\}
 /* ---------- validation ---------- */
 const ID_RE = /^[a-z0-9][a-z0-9-]{0,40}$/;
 const LANG_ID = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/;
-const TYPES = ['library', 'achievements', 'metadata', 'apps', 'emulators', 'stats', 'database', 'offers'];
+const TYPES = ['library', 'achievements', 'metadata', 'apps', 'emulators', 'stats', 'database', 'offers', 'pages'];
 // A data usage policy: one object of these texts per language, English at least. "collects" is a list.
 const POLICY_KEYS = ['collects', 'purpose', 'storage', 'sharing', 'retention', 'control'];
 const META_HOOKS = ['details', 'trending', 'search', 'items', 'live'];
@@ -177,6 +179,7 @@ function manifestError(m) {
   if (m.priority != null && !Number.isFinite(m.priority)) return 'priority must be a number';
   for (const k of ['requires', 'conflicts']) if (m[k] != null && (!Array.isArray(m[k]) || m[k].some(v => typeof v !== 'string'))) return `${k} must be a list of plugin ids`;
   if (m.platforms != null && (!Array.isArray(m.platforms) || m.platforms.some(v => typeof v !== 'string'))) return 'platforms must be a list of system names';
+  if (m.tab != null && (typeof m.tab !== 'object' || Array.isArray(m.tab) || (m.tab.label != null && typeof m.tab.label !== 'string') || (m.tab.before != null && !LW.PAGE_IDS.includes(m.tab.before)))) return `tab must be { "label": text, "before": one of ${LW.PAGE_IDS.join(', ')} }`;
   for (const k of ['version', 'minAppVersion', 'platform', 'description']) if (m[k] != null && typeof m[k] !== 'string') return `${k} must be text`;
   const field = f => f && typeof f === 'object' && typeof f.key === 'string' && f.key && (f.type !== 'select' || (Array.isArray(f.options) && f.options.every(o => typeof o === 'string' || Number.isFinite(o))))
     && (f.type !== 'range' || (Number.isFinite(f.min) && Number.isFinite(f.max) && f.min < f.max));
@@ -502,6 +505,8 @@ Ext.apps = async () => {
 // Plugins for the Statistics tab (stats.js runs them).
 Ext.statsPlugins = () => activePlugins().filter(p => p.manifest.type === 'stats');
 // Plugins for the Database tab and the facts next to a description (database.js runs them).
+// Plugins a tab can open: those of type "pages", and one tab of the Offers or Database page (nav.js).
+Ext.tabPlugins = () => activePlugins().filter(p => ['pages', 'offers', 'database'].includes(p.manifest.type));
 Ext.dbPlugins = () => activePlugins().filter(p => p.manifest.type === 'database');
 // Plugins for the Offers page (offers.js runs them), lowest priority number first.
 Ext.offerPlugins = () => activePlugins().filter(p => p.manifest.type === 'offers').sort((a, b) => (a.manifest.priority ?? 50) - (b.manifest.priority ?? 50));
@@ -682,7 +687,8 @@ const currentTheme = () => Ext.themes.find(x => x.id === S.settings.theme) || Ex
 
 function applyTheme() {
   const root = document.documentElement, main = $('main');
-  const st = LW.themeStyle(currentTheme().theme);
+  const st = LW.themeStyle(currentTheme().theme, { nav: S.settings.nav, noPanel: !!S.settings.hidePanel });
+  S.theme = { tabs: st.tabs, icons: st.icons }; // nav.js and svg() read them
   for (const k of themeVars) root.style.removeProperty(k);
   themeVars = Object.keys(st.vars);
   for (const [k, v] of Object.entries(st.vars)) root.style.setProperty(k, v);
@@ -729,6 +735,13 @@ document.addEventListener('change', e => {
   if (e.target.id === 'wp-mode') { setWallpaper({ mode: e.target.value }); renderPanel(); }
   if (e.target.id === 'wp-image') { setWallpaper({ image: e.target.value.trim() }); renderPanel(); }
 });
+
+// The user's choice between the sidebar and the bar of tabs. It is only kept while it differs from the theme's own.
+function setNav(want) {
+  if ((LW.themeStyle(currentTheme().theme).attrs.sidebar === 'hidden' ? 'bar' : 'sidebar') === want) delete S.settings.nav; else S.settings.nav = want;
+  applyTheme(); save(); render();
+  if (S.main !== 'library') renderStore();
+}
 
 function setTheme(id) {
   S.settings.theme = id;
@@ -1225,7 +1238,7 @@ function configForm(p) {
 
 // A plugin's own section of settings, open in its card.
 const cardSettings = p => `<section class="ext-own" aria-label="${esc(xt('optionsOf', p.manifest?.name || p.id))}">${p.manifest?.settings?.length ? configForm(p) : `<p class="note">${esc(xt('noOptions'))}</p>`}</section>`;
-const TYPE_ICON = { offers: 'gift', achievements: 'trophy', emulators: 'gamepad', stats: 'stats', database: 'database' };
+const TYPE_ICON = { offers: 'gift', pages: 'list', achievements: 'trophy', emulators: 'gamepad', stats: 'stats', database: 'database' };
 function pluginCard(p) {
   const m = p.manifest || { name: p.name || p.id };
   const on = pluginEnabled(p), blocked = pluginBlocked(p), open = Ext.ui.open === p.id;
@@ -1278,7 +1291,7 @@ function themeShot(th) {
   const css = [...Object.entries(st.vars).filter(([k]) => !k.startsWith('--font')), ['grid-template-areas', st.grid.areas], ['grid-template-columns', size(st.grid.columns)], ['grid-template-rows', size(st.grid.rows)]];
   if (st.wallpaper) css.push(['background-image', st.wallpaper.image], ['background-size', 'cover'], ['--shot-glass', st.wallpaper.vars['--glass']]);
   return `<span class="shot" aria-hidden="true" style="${esc(css.map(([k, v]) => `${k}:${v}`).join(';'))}">
-    <span class="shot-side"${st.attrs.sidebar === 'hidden' ? ' hidden' : ''}><i></i><i class="on"></i><i></i></span><span class="shot-list"><i></i><i class="on"></i><i></i></span><span class="shot-panel"><i></i><i></i><b></b></span></span>`;
+    <span class="shot-side"${st.attrs.sidebar === 'hidden' ? ' hidden' : ''}><i></i><i class="on"></i><i></i></span><span class="shot-nav"${st.attrs.sidebar === 'hidden' ? '' : ' hidden'}><i class="on"></i><i></i><i></i></span><span class="shot-list"><i></i><i class="on"></i><i></i></span><span class="shot-panel"><i></i><i></i><b></b></span></span>`;
 }
 // Theme choices for setup.
 Ext.themePicks = () => `<div class="theme-picks">${Ext.themes.map(x => `<button class="theme-pick ${currentTheme().id === x.id ? 'on' : ''}" data-act="ext-use" data-id="${esc(x.id)}" aria-pressed="${currentTheme().id === x.id}">${themeShot(x.theme)}<span>${esc(x.theme.name)}</span></button>`).join('')}</div>`;

@@ -69,8 +69,6 @@
       "accent": "Couleur d’accent",
       "apply": "Appliquer",
       "language": "Langue",
-      "version": "Version",
-      "build": "Build",
       "untracked": "Les lancements par URI sont comptés, mais le temps de jeu n’est pas suivi.",
       "retail": "prix normal",
       "libraries": "Bibliothèques",
@@ -237,7 +235,9 @@
       "hiddenSec": "Masqués",
       "showAdult": "Contenu adulte",
       "adultNote": "Afficher les jeux que Steam signale comme ayant du contenu sexuel réservé aux adultes ou de la nudité fréquente",
-      "saveFail": "Impossible d’enregistrer la bibliothèque : {0}"
+      "saveFail": "Impossible d’enregistrer la bibliothèque : {0}",
+      "allPlatforms": "Toutes les plateformes",
+      "filterPlatform": "Filtrer par plateforme"
     },
     "pages": {
       "about": "À propos",
@@ -353,7 +353,7 @@
       "permNetwork": "Réseau : {0}",
       "noPerms": "Aucun accès particulier",
       "sandboxNote": "Les plugins s’exécutent dans un bac à sable et ne peuvent utiliser que les accès indiqués sur leur carte. N’installez des plugins que depuis des galeries de confiance.",
-      "themeNote": "Les thèmes définissent les couleurs, les polices, les coins et la disposition : où vont la barre latérale, le panneau de détails et la barre d’outils, et la densité des listes. Si un thème casse la fenêtre, appuyez sur Ctrl+Maj+D pour revenir au thème Dark.",
+      "themeNote": "Les thèmes définissent les couleurs, les polices, les coins, le fond d’écran, le grand écran et la disposition : où va chaque chose, quels onglets existent, les icônes et, avec du CSS, tout le reste. Si un thème casse la fenêtre, appuyez sur Ctrl+Maj+D pour revenir au thème Dark.",
       "galleries": "Liens de galeries",
       "addGallery": "Ajouter",
       "galleryPh": "https://github.com/proprietaire/depot",
@@ -437,7 +437,11 @@
       "importNotJson": "Le fichier n’est pas du JSON valide.",
       "importNotBackup": "Ce n’est pas un fichier d’export lwnchr.",
       "importNewer": "Ce fichier vient d’une version plus récente de lwnchr. Mettez lwnchr à jour pour l’importer.",
-      "disclaimer": "Les plugins, thèmes et packs de langue qui ne sont pas fournis avec lwnchr sont créés par des tiers. L’équipe de lwnchr ne les vérifie pas, ne les contrôle pas et ne les cautionne pas, et n’est responsable d’aucun dommage, perte de données, logiciel malveillant, problème de sécurité ou problème juridique lié à leur installation ou à leur utilisation. lwnchr ne cautionne pas le piratage : n’utilisez pas lwnchr ni ses plugins pour obtenir, lancer ou partager des jeux ou des logiciels que vous n’avez pas le droit d’utiliser. Vous installez et utilisez les plugins tiers à vos propres risques."
+      "disclaimer": "Les plugins, thèmes et packs de langue qui ne sont pas fournis avec lwnchr sont créés par des tiers. L’équipe de lwnchr ne les vérifie pas, ne les contrôle pas et ne les cautionne pas, et n’est responsable d’aucun dommage, perte de données, logiciel malveillant, problème de sécurité ou problème juridique lié à leur installation ou à leur utilisation. lwnchr ne cautionne pas le piratage : n’utilisez pas lwnchr ni ses plugins pour obtenir, lancer ou partager des jeux ou des logiciels que vous n’avez pas le droit d’utiliser. Vous installez et utilisez les plugins tiers à vos propres risques.",
+      "navTitle": "Navigation",
+      "navBar": "Barre d’onglets à la place de la barre latérale",
+      "navNote": "La barre n’a que les pages principales : Bibliothèque, Applications, Non installés, Explorer, Base de données et ce que vos plugins ajoutent. Les plateformes et les catégories d’applications deviennent des filtres sur leurs pages.",
+      "pagesTag": "Pages"
     }
   }
 }

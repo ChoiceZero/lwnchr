@@ -351,3 +351,9 @@ test('adding repositories: many links at once, repeats skipped, unusable ones le
   a.run("addRepos('https://github.com/c/three')");
   assert.equal(a.run('Ext.ui.repos.text + Ext.ui.repos.bad'), 'false');
 });
+
+test('a plugin may bring a tab of its own, placed before a page lwnchr has', () => {
+  const a = app(), bad = tab => a.run(`manifestError(${JSON.stringify({ ...OLD, type: 'pages', tab })})`);
+  for (const tab of [undefined, {}, { label: 'News' }, { label: 'News', before: 'explore' }]) assert.equal(bad(tab), '');
+  for (const tab of ['News', ['News'], { label: 7 }, { before: 'settings' }]) assert.match(bad(tab), /^tab must be/);
+});

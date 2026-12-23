@@ -69,8 +69,6 @@
       "accent": "Colore principale",
       "apply": "Applica",
       "language": "Lingua",
-      "version": "Versione",
-      "build": "Build",
       "untracked": "Gli avvii tramite URI vengono contati, ma il tempo di gioco non viene registrato.",
       "retail": "prezzo pieno",
       "libraries": "Librerie",
@@ -237,7 +235,9 @@
       "hiddenSec": "Nascosti",
       "showAdult": "Contenuti per adulti",
       "adultNote": "Mostra i giochi che Steam segnala con contenuti sessuali solo per adulti o nudità frequente",
-      "saveFail": "Impossibile salvare la libreria: {0}"
+      "saveFail": "Impossibile salvare la libreria: {0}",
+      "allPlatforms": "Tutte le piattaforme",
+      "filterPlatform": "Filtra per piattaforma"
     },
     "pages": {
       "about": "Informazioni",
@@ -353,7 +353,7 @@
       "permNetwork": "Rete: {0}",
       "noPerms": "Nessun accesso speciale",
       "sandboxNote": "I plugin vengono eseguiti in una sandbox e possono usare solo gli accessi indicati sulla loro scheda. Installa plugin solo da gallerie di cui ti fidi.",
-      "themeNote": "I temi definiscono colori, caratteri, angoli e disposizione: dove vanno la barra laterale, il pannello dei dettagli e la barra degli strumenti, e quanto sono compatti gli elenchi. Se un tema rovina la finestra, premi Ctrl+Maiusc+D per tornare al tema Dark.",
+      "themeNote": "I temi definiscono colori, caratteri, angoli, sfondo, schermo grande e disposizione: dove va ogni cosa, quali schede ci sono, le icone e, con il CSS, tutto il resto. Se un tema rovina la finestra, premi Ctrl+Maiusc+D per tornare al tema Dark.",
       "galleries": "Link alle gallerie",
       "addGallery": "Aggiungi",
       "galleryPh": "https://github.com/proprietario/repo",
@@ -437,7 +437,11 @@
       "importNotJson": "Il file non è JSON valido.",
       "importNotBackup": "Questo non è un file di esportazione di lwnchr.",
       "importNewer": "Questo file viene da una versione più recente di lwnchr. Aggiorna lwnchr per importarlo.",
-      "disclaimer": "Plugin, temi e pacchetti di lingua che non sono inclusi in lwnchr sono creati da terze parti. Il team di lwnchr non li verifica, non li controlla e non li approva, e non è responsabile di danni, perdita di dati, malware, problemi di sicurezza o problemi legali derivanti dalla loro installazione o dal loro uso. lwnchr non sostiene la pirateria: non usare lwnchr o i suoi plugin per ottenere, eseguire o condividere giochi o software che non hai il diritto di usare. Installi e usi i plugin di terze parti a tuo rischio."
+      "disclaimer": "Plugin, temi e pacchetti di lingua che non sono inclusi in lwnchr sono creati da terze parti. Il team di lwnchr non li verifica, non li controlla e non li approva, e non è responsabile di danni, perdita di dati, malware, problemi di sicurezza o problemi legali derivanti dalla loro installazione o dal loro uso. lwnchr non sostiene la pirateria: non usare lwnchr o i suoi plugin per ottenere, eseguire o condividere giochi o software che non hai il diritto di usare. Installi e usi i plugin di terze parti a tuo rischio.",
+      "navTitle": "Navigazione",
+      "navBar": "Barra di schede al posto della barra laterale",
+      "navNote": "La barra ha solo le pagine principali: Libreria, App, Non installati, Esplora, Database e quello che aggiungono i tuoi plugin. Le piattaforme e le categorie delle app diventano filtri nelle loro pagine.",
+      "pagesTag": "Pagine"
     }
   }
 }

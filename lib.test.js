@@ -193,9 +193,9 @@ test('themeStyle validates values and builds the layout grid', () => {
   const r = L.themeStyle({ colors: { a: 'image-set("https://x/y.png" 1x)', b: 'u\\72l(https://x)', c: '-webkit-image-set(x 1x)' }, font: { family: '"Segoe UI", sans-serif' } });
   assert.deepEqual(r.vars, { '--font': '"Segoe UI", sans-serif' });
   assert.deepEqual(s.attrs, { sidebar: 'right', panel: 'bottom', toolbar: 'top', density: 'comfortable' });
-  assert.deepEqual(s.grid, { areas: '"col side" "panel side"', columns: 'minmax(0, 1fr) var(--side-w)', rows: 'minmax(0, 1fr) var(--panel-h)' });
-  assert.equal(L.themeStyle({ layout: { panel: 'left', sidebar: 'hidden' } }).grid.areas, '"panel col"');
-  assert.equal(L.themeStyle(null).grid.areas, '"side col panel"');
+  assert.deepEqual(s.grid, { areas: '"list side" "panel side"', columns: 'minmax(0, 1fr) var(--side-w)', rows: 'minmax(0, 1fr) var(--panel-h)' });
+  assert.equal(L.themeStyle({ layout: { panel: 'left', sidebar: 'hidden' } }).grid.areas, '"nav nav" "panel list"');
+  assert.deepEqual(L.themeStyle(null).grid, { areas: '"side list panel"', columns: 'var(--side-w) minmax(0, 1fr) var(--panel-w)', rows: 'minmax(0, 1fr)' });
   assert.equal(L.themeStyle({ css: '.a{background:url("https://t.co/p.gif")} .b{background:url(data:image/png;base64,AA)}' }).css,
     '.a{background:none} .b{background:url(data:image/png;base64,AA)}');
   assert.equal(L.themeStyle({ css: '@import "https://x/a.css"; .a{background:u\\72l(https://x/p.gif)} .b{background:image-set("//x/p.png" 1x)} .c{content:"Note: hi"}' }).css,
@@ -636,6 +636,44 @@ test('padPress fires buttons once and repeats held directions', () => {
   r = L.padPress(r.held, pad([]), 510);
   assert.deepEqual(L.padPress(r.held, pad([0]), 520).press, ['ok']);
   assert.deepEqual(L.padPress({}, pad([], [.2, -.9]), 0).press, ['up']);
+});
+
+test('themeStyle lays out the window for a theme, the navigation the user chose and a closed panel', () => {
+  const grid = (areas, o) => L.themeStyle({ layout: { areas } }, o).grid.areas;
+  const T = ['nav nav nav', 'panel list side'];
+  assert.equal(grid(T), '"panel list side"'); // the sidebar shows, so the bar's row goes
+  assert.equal(grid(T, { nav: 'bar' }), '"nav nav" "panel list"');
+  assert.equal(grid(T, { nav: 'bar', noPanel: true }), '"nav" "list"');
+  assert.deepEqual(L.themeStyle({ layout: { areas: T } }, { nav: 'bar' }).grid, { areas: '"nav nav" "panel list"', columns: 'var(--panel-w) minmax(0, 1fr)', rows: 'auto minmax(0, 1fr)' });
+  // An area the layout doesn't place gets the usual one.
+  assert.equal(grid(['list panel']), '"side list panel"');
+  assert.equal(grid(['list panel'], { nav: 'bar' }), '"nav panel" "list panel"');
+  assert.deepEqual([L.themeStyle({ layout: { areas: T } }).attrs.panel, L.themeStyle({ layout: { areas: T } }).attrs.sidebar], ['left', 'right']);
+  // The sidebar above the details, and as a row.
+  assert.equal(grid(['list side', 'list panel'], { nav: 'bar' }), '"nav panel" "list panel"');
+  assert.deepEqual(L.themeStyle({ layout: { areas: ['side side', 'list panel'] } }).grid, { areas: '"side side" "list panel"', columns: 'minmax(0, 1fr) var(--panel-w)', rows: 'auto minmax(0, 1fr)' });
+  // Something always takes the space that is left.
+  assert.equal(L.themeStyle({ layout: { areas: ['list list', 'side panel'] } }).grid.columns, 'var(--side-w) minmax(0, 1fr)');
+  // Layouts CSS would refuse, or that lose the page or the details, are ignored.
+  for (const bad of [['list'], ['side panel'], ['list panel', 'list'], ['list panel', 'panel list'], ['list panel evil'], [], 'list panel', [7]]) assert.equal(grid(bad), '"side list panel"');
+  assert.equal(L.themeStyle({ layout: { sidebar: 'hidden' } }, { nav: 'sidebar' }).attrs.sidebar, 'left');
+  assert.equal(L.themeStyle({ layout: { sidebar: 'right' } }, { nav: 'x' }).attrs.sidebar, 'right');
+});
+
+test('themes and plugins change the tabs, and the library always has one', () => {
+  const on = ['library', 'apps', 'explore'], names = (...a) => L.navTabs(...a).map(x => x.open + (x.platform || x.list ? `/${x.platform || x.list}` : ''));
+  assert.deepEqual(names(on, [], null), on);
+  const plugins = [{ id: 'news', before: 'explore', auto: true }, { id: 'deals', auto: false }, { id: 'last', auto: true }];
+  assert.deepEqual(names(on, plugins, null), ['library', 'apps', 'plugin:news', 'explore', 'plugin:last']);
+  const tabs = L.themeStyle({ layout: { tabs: ['explore', 'stats', { open: 'library', platform: 'steam', label: 'Steam' }, { open: 'library', platform: 'gog' }, { open: 'library', list: 'favs' }, 'plugin:deals', 'plugin:gone', { open: 'https://x' }, 7, null] } }).tabs;
+  assert.deepEqual(names(on, plugins, tabs, ['steam']), ['library', 'plugin:news', 'explore', 'library/steam', 'library/favs', 'plugin:deals', 'plugin:last']);
+  assert.deepEqual(L.cleanTabs([{ open: 'apps', platform: 'steam', list: 'favs', icon: '"><img', label: 'x'.repeat(90) }]), [{ open: 'apps', label: 'x'.repeat(40), icon: '', platform: '', list: '' }]);
+  assert.equal(L.themeStyle({}).tabs, null);
+});
+
+test('themeStyle takes any CSS variable and icons as path data only', () => {
+  const s = L.themeStyle({ vars: { 'row-h': '72px', x: 'url(https://x)' }, icons: { play: 'M7 4.5v15l12.5-7.5z', star: 'M0 0"/><script>', edit: 'url(x)', gear: 7 } });
+  assert.deepEqual([s.vars, s.icons], [{ '--row-h': '72px' }, { play: 'M7 4.5v15l12.5-7.5z' }]);
 });
 
 test('themeStyle reads wallpapers and bigScreen, and refuses pictures from the network', () => {

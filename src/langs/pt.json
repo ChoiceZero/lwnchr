@@ -69,8 +69,6 @@
       "accent": "Cor de destaque",
       "apply": "Aplicar",
       "language": "Idioma",
-      "version": "Versão",
-      "build": "Compilação",
       "untracked": "Os inícios por URI são contados, mas o tempo de jogo não é registado.",
       "retail": "preço normal",
       "libraries": "Bibliotecas",
@@ -237,7 +235,9 @@
       "hiddenSec": "Ocultos",
       "showAdult": "Conteúdo adulto",
       "adultNote": "Mostrar jogos que a Steam marca com conteúdo sexual só para adultos ou nudez frequente",
-      "saveFail": "Não foi possível guardar a biblioteca: {0}"
+      "saveFail": "Não foi possível guardar a biblioteca: {0}",
+      "allPlatforms": "Todas as plataformas",
+      "filterPlatform": "Filtrar por plataforma"
     },
     "pages": {
       "about": "Sobre",
@@ -353,7 +353,7 @@
       "permNetwork": "Rede: {0}",
       "noPerms": "Sem acessos especiais",
       "sandboxNote": "Os plugins correm isolados e só podem usar os acessos indicados no cartão. Instale plugins apenas de galerias em que confia.",
-      "themeNote": "Os temas definem cores, tipos de letra, cantos e a disposição: onde ficam a barra lateral, o painel de detalhes e a barra de ferramentas, e a densidade das listas. Se um tema estragar a janela, prima Ctrl+Shift+D para voltar ao tema Dark.",
+      "themeNote": "Os temas definem cores, tipos de letra, cantos, o fundo, o ecrã grande e a disposição: onde fica cada coisa, que separadores existem, os ícones e, com CSS, tudo o resto. Se um tema estragar a janela, prima Ctrl+Shift+D para voltar ao tema Dark.",
       "galleries": "Ligações de galerias",
       "addGallery": "Adicionar",
       "galleryPh": "https://github.com/dono/repo",
@@ -437,7 +437,11 @@
       "importNotJson": "O ficheiro não é JSON válido.",
       "importNotBackup": "Isto não é um ficheiro de exportação do lwnchr.",
       "importNewer": "Este ficheiro vem de um lwnchr mais recente. Atualize o lwnchr para o importar.",
-      "disclaimer": "Os plugins, temas e pacotes de idioma que não vêm com o lwnchr são feitos por terceiros. A equipa do lwnchr não os revê, controla nem apoia, e não é responsável por quaisquer danos, perda de dados, malware, problemas de segurança ou problemas legais resultantes da sua instalação ou utilização. O lwnchr não apoia a pirataria: não use o lwnchr nem os seus plugins para obter, executar ou partilhar jogos ou software que não tenha o direito de usar. Instale e use plugins de terceiros por sua conta e risco."
+      "disclaimer": "Os plugins, temas e pacotes de idioma que não vêm com o lwnchr são feitos por terceiros. A equipa do lwnchr não os revê, controla nem apoia, e não é responsável por quaisquer danos, perda de dados, malware, problemas de segurança ou problemas legais resultantes da sua instalação ou utilização. O lwnchr não apoia a pirataria: não use o lwnchr nem os seus plugins para obter, executar ou partilhar jogos ou software que não tenha o direito de usar. Instale e use plugins de terceiros por sua conta e risco.",
+      "navTitle": "Navegação",
+      "navBar": "Barra de separadores em vez da barra lateral",
+      "navNote": "A barra só tem as páginas principais: Biblioteca, Aplicações, Não instalados, Explorar, Base de dados e o que os seus plugins acrescentam. As plataformas e as categorias de aplicações passam a filtros nas suas páginas.",
+      "pagesTag": "Páginas"
     }
   }
 }

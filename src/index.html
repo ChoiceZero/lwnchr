@@ -25,14 +25,15 @@
   </header>
   <main>
     <nav id="side" class="side"></nav>
+    <div id="nav" class="nav" hidden><div id="tabs" class="mtabs" role="tablist"></div><div id="nav-acts" class="nav-acts"></div></div>
     <section class="col">
-      <div id="tabs" class="mtabs" role="tablist"></div>
       <div id="lib-tabs" class="mtabs" role="tablist"></div>
       <div id="db-tabs" class="mtabs" role="tablist" hidden></div>
       <div id="lib-panel" class="lib-panel" role="tabpanel">
       <div class="list-head">
         <label class="search"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
           <input id="q" type="search" autocomplete="off" spellcheck="false"><kbd>/</kbd></label>
+        <select id="plat" class="input" hidden></select>
         <select id="group" class="input"></select>
         <select id="sort" class="input"></select>
         <div class="seg"><button class="icon-btn" data-act="view" data-view="list"></button><button class="icon-btn" data-act="view" data-view="grid"></button></div>
@@ -57,6 +58,7 @@
   <script src="stats.js"></script>
   <script src="database.js"></script>
   <script src="offers.js"></script>
+  <script src="nav.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -21,6 +21,7 @@ A quiet launcher for games and apps on Windows, Linux and macOS. Tauri 2: a Rust
 - `render*()` functions build HTML strings. Clicks are delegated: elements carry `data-act`, and one handler switches on it.
 - `lib.js` exports the `LW` object and stays free of the DOM, `S` and `api`, so Node can test it.
 - `extensions.test.js` runs `extensions.js` in a `vm` context with stand-ins for the globals. When `extensions.js` starts using another file's global, add a stand-in there.
+- `nav.js` draws the sidebar or the bar of tabs, never both. `LW.themeStyle` lays out the window from the theme and the user's choice (`settings.nav`), and `LW.navTabs` lists the tabs. Themes style the page by its class names, so rename one that `site/docs/themes.html` lists only with that page.
 - UI strings go through `t()` (`STR`), `pt()` (`PAGE`) and `xt()` (`XS`), each in English and Spanish.
 
 ## Plugins

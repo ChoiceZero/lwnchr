@@ -1,5 +1,5 @@
 'use strict';
-/* global S, LW, Ext, Offers, $, t, xt, esc, svg, chipBtn, openMain, renderPanel, renderTabs, runPlugin, layout, blockHtml */
+/* global S, LW, Ext, Offers, $, t, xt, esc, svg, chipBtn, openMain, renderPanel, renderTabs, barNav, Pages, runPlugin, layout, blockHtml */
 // The Database tab and the facts next to a game's description, filled by plugins of type "database". A plugin lists
 // charts, searches, and describes one item; lwnchr draws what it returns (LW.cleanDb). Nothing is requested until the
 // tab, or a game's About page, is open. Answers are kept for this session and asked again after FRESH_MS.
@@ -18,13 +18,15 @@ function ask(p, hook, extra) {
   if (had && (had.busy || Date.now() - had.at < fresh)) return had;
   const a = { at: Date.now(), busy: true };
   Db.answers.set(key, a);
+  const clean = r => offers ? LW.cleanOffers(hook, r) : hook === 'pages' ? LW.cleanPages(r, 12) : LW.cleanDb(hook, r, p.manifest.permissions?.includes('network') && p.manifest.hosts || []);
   // The oldest finished answer goes: one still running has to stay for its page to be drawn.
   if (Db.answers.size > ANSWERS_MAX) for (const [k, x] of Db.answers) if (!x.busy) { Db.answers.delete(k); break; }
   // A failure counts as old sooner. Not at once: drawing it asks again, so that would loop.
-  runPlugin(p, hook, extra).then(r => { a.value = offers ? LW.cleanOffers(hook, r) : LW.cleanDb(hook, r, p.manifest.permissions?.includes('network') && p.manifest.hosts || []); }).catch(e => { a.error = String(e?.message || e); a.at = Date.now() - fresh + RETRY_MS; }).finally(() => {
+  runPlugin(p, hook, extra).then(r => { a.value = clean(r); }).catch(e => { a.error = String(e?.message || e); a.at = Date.now() - fresh + RETRY_MS; }).finally(() => {
     a.busy = false;
     if (Db.answers.get(key) !== a) return; // the plugin setup changed, or Refresh asked again
     if (offers) Offers.answered(hook);
+    else if (hook === 'pages') Pages.draw();
     else if (hook !== 'summary') Db.draw();
     else if (a.value && (S.mode === 'store' || (S.mode === 'view' && S.tab === 'about'))) renderPanel();
   });
@@ -37,7 +39,7 @@ const forget = p => { for (const k of [...Db.answers.keys()]) if (JSON.parse(k)[
 // The plugin setup changed: what the old one answered goes.
 Db.reset = () => {
   Db.answers.clear(); Db.charts = null;
-  if ((S.main === 'db' && !Db.on()) || (S.main === 'offers' && !Offers.on())) openMain('library'); else renderTabs();
+  if ((S.main === 'db' && !Db.on()) || (S.main === 'offers' && !Offers.on()) || Pages.gone()) openMain('library'); else renderTabs();
 };
 
 /* ---------- facts with a game's description ---------- */
@@ -90,6 +92,7 @@ Db.render = () => {
   bar.innerHTML = known.list.map((c, i) => `<button class="mtab ${on === c.id ? 'on' : ''}" role="tab" aria-selected="${on === c.id}" aria-controls="store" tabindex="${on ? (on === c.id ? 0 : -1) : i ? -1 : 0}" data-act="db-chart" data-v="${esc(c.id)}">${esc(c.title)}</button>`).join('');
   if (focused) bar.querySelector('[tabindex="0"]')?.focus();
   el.innerHTML = `<div class="store-tools">
+      ${barNav() && Ext.dbPlugins().length > 1 ? `<div class="chips" role="group">${Ext.dbPlugins().map(x => `<button class="chip-btn ${x === p ? 'on' : ''}" data-act="db-plugin" data-plugin="${esc(x.id)}" aria-pressed="${x === p}">${esc(x.manifest.name)}</button>`).join('')}</div>` : ''}
       ${Db.open ? `<button class="btn sm" data-act="db-back">${esc(xt('dbBack'))}</button>` : ''}
       <label class="search">${svg('search')}<input id="dbq" type="search" autocomplete="off" spellcheck="false" value="${esc(Db.q)}" placeholder="${esc(xt('dbSearch', p.manifest.name))}" aria-label="${esc(xt('dbSearch', p.manifest.name))}"></label>
       <button class="btn sm" data-act="db-refresh" ${a.busy ? 'disabled' : ''}>${svg('refresh')}${esc(xt('statsRefresh'))}</button>

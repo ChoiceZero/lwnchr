@@ -44,6 +44,7 @@ There is no framework and no JavaScript build step: `src/` is served as is. The 
 | `src/plugin-host.html`, `src/plugin-host.js` | The sandboxed frame each plugin hook runs in |
 | `src/bigscreen.js` | Big screen |
 | `src/dropdown.js` | The menu every `<select>` opens |
+| `src/nav.js` | The sidebar, the bar of tabs that can replace it, and the pages `pages` plugins add |
 | `src/stats.js` | The Statistics tab and Wrapped, filled by `stats` plugins |
 | `src/database.js` | The Database tab and the facts with a game's description, filled by `database` plugins |
 | `src/offers.js` | The Offers page (giveaways, deals and price comparison), filled by `offers` plugins |

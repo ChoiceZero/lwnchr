@@ -5,6 +5,9 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 ## Unreleased
 
 ### Added
+- **Bar of tabs instead of the sidebar**, in Settings → Themes: one bar with Library, Apps, Not installed, Explore, Database and what your plugins add, for a simpler window. Platforms and app categories become filters on their pages.
+- Themes can change the whole window: place every part of it (`layout.areas`), put the toolbar on any edge, choose, order and add tabs (`layout.tabs`), redraw icons (`icons`) and set any CSS variable (`vars`). The look lwnchr comes with is only its official theme.
+- Plugins can add tabs: the new `pages` type fills one with its own pages, and `tab` in `plugin.json` gives an `offers` or `database` plugin a tab of its own.
 - **Offers**, in the sidebar: a store-like grid of what shops and brands give away or sell for less, with a countdown, how long each offer lasts and who can take part. It comes from three new plugins. **Game giveaways** covers Epic, Steam, GOG, itch.io and more, with Epic's next mystery games. **Gear and other giveaways** links to the official pages of ASUS ROG, Acer, Razer, MSI, Lenovo Legion and others. **Game deals** compares PC prices between shops and links to the PlayStation, Xbox and Nintendo stores, which don't let programs read their prices.
 - Plugins can be of the new `offers` type and have `range` settings, shown as a slider.
 - Every plugin card has a **Settings** button that opens the plugin's own section. The Apps and Offers pages have one too, which goes to their plugin.
@@ -18,10 +21,10 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - **Settings → Gallery** lists your plugin repositories with what each one offers, and adds several links at once.
 - The details panel can be closed, with its **×**, the toolbar button or D. It stays closed until you open it again.
 - **Official plugins** in the sidebar opens the plugins of the default gallery. It replaces **Add program**: use **+**, drop files on the window, or **Add a program manually** in **Scan libraries**.
-- The sidebar opens every section, so the bar with Library, Apps, Not installed, Explore and Database is gone. **Explore** and **Not installed** come first in the sidebar. A theme that hides the sidebar still shows the bar.
+- The sidebar opens every section, so the bar with Library, Apps, Not installed, Explore and Database no longer shows beside it. **Explore** and **Not installed** come first in the sidebar.
 - **All**, **Favorites**, **Collections** and **Hidden** tabs above the list, for all games or the library open in the sidebar. They replace the collections and the Hidden section in the sidebar, the All and Favorites buttons and grouping by collection. Inside one library, games no longer repeat its name.
 - **Add to collection** in a game's details puts it in your collections or a new one.
-- Covers in the grid show a clearer overlay under the pointer: a dark shade with a larger play button, the playtime and when you last played.
+- Covers in the grid show a clearer overlay under the pointer: a dark shade with a larger play button, the playtime, when you last played, and the edit and favorite buttons, all on one line below the game's title.
 - Drop-down menus are drawn by lwnchr, so they follow the theme on every system: rounded, with a check on the current choice and headings for groups. Arrow keys, Home, End and typing a name work in them.
 - Linux downloads now include an .rpm and a portable .tar.gz.
 - **Statistics** tab and a yearly **Wrapped** every 1 December, from the new **Advanced statistics** plugin. It isn't built in: add it from the gallery. It shows playtime by day, game, genre and platform, habits, streaks and new games in your store libraries, and keeps everything on this computer.
@@ -73,6 +76,7 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - `npm run smoke` runs every library plugin against the real system; CI runs it on Linux, Windows and macOS.
 
 ### Fixed
+- Icons sat a pixel to the right of the center of their buttons.
 - The AppImage draws with the graphics card on computers with the NVIDIA driver. It drew on the processor, which made big screen's animations stutter, most of all with the Aurora theme.
 - Big screen draws the shade over a game's artwork faster on computers without graphics acceleration.
 - A long sidebar scrolls instead of squeezing its entries together.

@@ -491,7 +491,7 @@ function padPress(held, pad, now) {
   return { press, held: next };
 }
 
-const LAYOUT = { sidebar: ['left', 'right', 'hidden'], panel: ['right', 'left', 'bottom'], toolbar: ['top', 'bottom'], density: ['comfortable', 'compact'] };
+const LAYOUT = { sidebar: ['left', 'right', 'hidden'], panel: ['right', 'left', 'bottom'], toolbar: ['top', 'bottom', 'left', 'right'], density: ['comfortable', 'compact'] };
 // Raw theme CSS may not load anything from the network: escapes (u\\72l) are dropped so url() can't hide,
 // then @import rules, url() (except data: URIs) and quoted URLs (image-set("https://…")) go.
 const themeCss = css => css.slice(0, 100000).replace(/\\/g, '').replace(/@import[^;]*;?/gi, '')
@@ -525,13 +525,94 @@ function bigStyle(b) {
   return { vars, attrs: Object.fromEntries(Object.entries(BIG).map(([k, ok]) => [k, ok.includes(t[k]) ? t[k] : ok[0]])), wallpaper: wallpaper(t.wallpaper) };
 }
 
-// A theme JSON to what the page applies: CSS variables, layout attributes and the main grid.
-// Unknown or unsafe values fall back to the defaults, so a broken theme can't hide the panel or toolbar.
+/* The window's grid. A layout is a list of rows of area names, like CSS grid-template-areas: "nav" is the bar of tabs,
+   "side" the sidebar, "list" the open page and "panel" the details. Only one of nav and side shows, so the other is taken
+   out of the layout, and so is a closed panel; the areas beside them take the space. */
+const AREAS = ['nav', 'side', 'list', 'panel', '.'];
+const flip = g => g[0].map((_, x) => g.map(row => row[x]));
+// The cells an area covers, as [top, bottom, left, right], or null when it isn't there.
+function areaBox(g, name) {
+  const at = g.flatMap((row, y) => row.flatMap((c, x) => c === name ? [[y, x]] : []));
+  if (!at.length) return null;
+  const ys = at.map(c => c[0]), xs = at.map(c => c[1]);
+  return [Math.min(...ys), Math.max(...ys), Math.min(...xs), Math.max(...xs)];
+}
+// Rows of one length, with the page and the details in it, and every area a rectangle: CSS refuses anything else.
+const gridOk = (g, needs = ['list', 'panel']) => g.length > 0 && g.length <= 12 && g.every(row => row.length === g[0].length && row.length <= 12 && row.every(c => AREAS.includes(c)))
+  && needs.every(n => areaBox(g, n)) && AREAS.slice(0, 4).every(n => { const b = areaBox(g, n); return !b || g.slice(b[0], b[1] + 1).every(row => row.slice(b[2], b[3] + 1).every(c => c === n)); });
+const dedupe = g => { const rows = g.filter((row, i) => !i || row.join() !== g[i - 1].join()), cols = flip(rows); return flip(cols.filter((col, i) => !i || col.join() !== cols[i - 1].join())); };
+// The layout without one area: the area below or above it takes its place, else the one beside it. null when neither fits.
+function dropArea(g, name) {
+  if (!areaBox(g, name)) return g;
+  const fill = cols => cols.map(col => col.map((c, i) => c !== name ? c : col.slice(i).find(x => x !== name) ?? col.slice(0, i).reverse().find(x => x !== name) ?? c));
+  return [flip(fill(flip(g))), fill(g)].find(x => !areaBox(x, name) && gridOk(x, ['list'])) || null;
+}
+function windowGrid(L, attrs, panel) {
+  const side = attrs.sidebar !== 'hidden';
+  const rows = { right: ['nav nav', 'list panel'], left: ['nav nav', 'panel list'], bottom: ['nav', 'list', 'panel'] }[attrs.panel];
+  const base = rows.map(r => (attrs.sidebar === 'right' ? `${r} side` : `side ${r}`).split(' '));
+  const build = g => {
+    if (side && !areaBox(g, 'side')) g = g.map(row => ['side', ...row]);
+    // Without a place of its own, the bar goes above the page.
+    if (!side && !areaBox(g, 'nav')) { const y = areaBox(g, 'list')[0]; g = [...g.slice(0, y), g[y].map(c => c === 'list' ? 'nav' : c), ...g.slice(y)]; }
+    g = dropArea(g, side ? 'nav' : 'side');
+    if (g && !panel) g = dropArea(g, 'panel');
+    return g && gridOk(g, ['list']) ? dedupe(g) : null;
+  };
+  // Where a theme's own layout puts the sidebar and the details, for the styles that depend on it (borders, padding).
+  const place = g => {
+    const [, bottom, left] = areaBox(g, 'list'), s = areaBox(g, 'side'), p = areaBox(g, 'panel');
+    if (s) attrs.sidebar = s[2] > left ? 'right' : 'left';
+    if (p) attrs.panel = p[0] > bottom ? 'bottom' : p[2] < left ? 'left' : 'right';
+    return g;
+  };
+  const own = Array.isArray(L.areas) && L.areas.every(r => typeof r === 'string') ? L.areas.map(r => r.trim().split(/\s+/)) : null;
+  const g = place((own && gridOk(own) && build(own)) || build(base));
+  // A track is as wide or tall as the area that is only in it. The page takes what is left, and something always does.
+  const tracks = (cells, size) => {
+    const at = cells.map((line, i) => AREAS.slice(0, 4).filter(n => line.includes(n) && !cells.some((l, j) => j !== i && l.includes(n))));
+    const out = at.map(names => names.includes('list') || !names.length ? 'minmax(0, 1fr)' : size[Object.keys(size).find(n => names.includes(n))]);
+    if (!out.some(v => v.endsWith('1fr)'))) out[cells.findLastIndex(l => l.includes('list'))] = 'minmax(0, 1fr)';
+    return out.join(' ');
+  };
+  return { areas: g.map(row => `"${row.join(' ')}"`).join(' '), columns: tracks(flip(g), { side: 'var(--side-w)', panel: 'var(--panel-w)', nav: 'auto' }), rows: tracks(g, { panel: 'var(--panel-h)', nav: 'auto', side: 'auto' }) };
+}
+
+/* The pages the navigation opens. A theme's "tabs" picks and orders them, and may add tabs of its own that open the library on
+   one platform or list; a plugin with a page of its own adds one too. */
+const PAGE_IDS = ['library', 'apps', 'owned', 'explore', 'offers', 'db', 'stats'];
+const LISTS = ['all', 'favs', 'tags', 'hidden'];
+const cleanTabs = v => objects((Array.isArray(v) ? v : []).map(x => typeof x === 'string' ? { open: x } : x), 24, x => {
+  if (typeof x.open !== 'string' || !(PAGE_IDS.includes(x.open) || /^plugin:[a-z0-9][a-z0-9-]{0,40}$/.test(x.open))) return null;
+  const lib = x.open === 'library', word = s => typeof s === 'string' && /^[\w-]{1,40}$/.test(s) ? s : '';
+  return { open: x.open, label: blockText(x.label, 40), icon: word(x.icon), platform: lib ? word(x.platform) : '', list: lib && LISTS.includes(x.list) ? x.list : '' };
+});
+// The tabs to show. pages: the ids that are on. plugins: [{ id, before, auto }], those a tab can open; auto ones have a tab
+// even when the theme names none. wanted: the theme's tabs, or null.
+// The library is always there, and so is a plugin's tab: the user turned that plugin on, and a theme can't know about it.
+function navTabs(pages, plugins, wanted, platforms = []) {
+  const tab = open => ({ open, label: '', icon: '', platform: '', list: '' }), own = plugins.map(p => `plugin:${p.id}`);
+  const out = (wanted?.length ? wanted : pages.map(tab)).filter(x => (pages.includes(x.open) || own.includes(x.open)) && (!x.platform || platforms.includes(x.platform)));
+  if (!out.some(x => x.open === 'library' && !x.platform && !x.list)) out.unshift(tab('library'));
+  for (const p of plugins) {
+    if (!p.auto || out.some(x => x.open === `plugin:${p.id}`)) continue;
+    const at = out.findIndex(x => x.open === p.before);
+    out.splice(at < 0 ? out.length : at, 0, tab(`plugin:${p.id}`));
+  }
+  return out;
+}
+
+// Icons a theme redraws, as the path data of a 24 x 24 picture. Path data can't hold markup.
+const themeIcons = v => Object.fromEntries(Object.entries(v && typeof v === 'object' ? v : {}).slice(0, 200).filter(([k, d]) => /^\w{1,30}$/.test(k) && typeof d === 'string' && d.length < 4000 && /^[Mm][MmLlHhVvCcSsQqTtAaZzEe\d\s,.+-]*$/.test(d)));
+
+// A theme JSON to what the page applies: CSS variables, layout attributes, the window's grid, tabs and icons.
+// nav: the user's choice of 'bar' or 'sidebar', '' for the theme's. noPanel: the user closed the details panel.
+// Unknown or unsafe values fall back to the defaults, so a broken theme can't hide the page, the details or the toolbar.
 // Raw css may only use data: URLs, so a theme can't load anything from the network.
-function themeStyle(theme) {
+function themeStyle(theme, { nav = '', noPanel = false } = {}) {
   const t = theme && typeof theme === 'object' ? theme : {};
   const vars = {};
-  for (const [k, v] of Object.entries(t.colors || {})) if (/^[a-z][a-z0-9-]{0,40}$/.test(k) && cssSafe(v)) vars[`--${k}`] = v;
+  for (const [k, v] of Object.entries({ ...t.colors, ...t.vars })) if (/^[a-z][a-z0-9-]{0,40}$/.test(k) && cssSafe(v)) vars[`--${k}`] = v;
   if (cssSafe(t.font?.family)) vars['--font'] = t.font.family;
   const px = (v, min, max) => Number.isFinite(+v) && v !== '' && v !== null ? `${Math.min(max, Math.max(min, +v))}px` : null;
   const set = (k, v) => { if (v) vars[k] = v; };
@@ -543,20 +624,10 @@ function themeStyle(theme) {
   set('--side-w', px(L.sidebarWidth, 140, 320));
   set('--panel-w', px(L.panelWidth, 320, 640));
   set('--panel-h', px(L.panelHeight, 200, 520));
-  // Grid areas: the sidebar sits on its side, the panel beside or below the list.
-  const side = attrs.sidebar !== 'hidden';
-  let areas, columns, rows = 'minmax(0, 1fr)';
-  if (attrs.panel === 'bottom') {
-    const top = ['col'], bottom = ['panel'], cols = ['minmax(0, 1fr)'];
-    if (side) { const f = attrs.sidebar === 'left' ? 'unshift' : 'push'; top[f]('side'); bottom[f]('side'); cols[f]('var(--side-w)'); }
-    areas = `"${top.join(' ')}" "${bottom.join(' ')}"`; columns = cols.join(' '); rows = 'minmax(0, 1fr) var(--panel-h)';
-  } else {
-    const order = attrs.panel === 'left' ? ['panel', 'col'] : ['col', 'panel'];
-    if (side) attrs.sidebar === 'left' ? order.unshift('side') : order.push('side');
-    areas = `"${order.join(' ')}"`;
-    columns = order.map(a => a === 'col' ? 'minmax(0, 1fr)' : a === 'side' ? 'var(--side-w)' : 'var(--panel-w)').join(' ');
-  }
-  return { vars, attrs, grid: { areas, columns, rows }, wallpaper: wallpaper(t.wallpaper), big: bigStyle(t.bigScreen), scheme: t.scheme === 'light' ? 'light' : 'dark', css: typeof t.css === 'string' ? themeCss(t.css) : '' };
+  // The user's own choice of navigation wins over the theme's.
+  if (nav === 'bar') attrs.sidebar = 'hidden';
+  else if (nav === 'sidebar' && attrs.sidebar === 'hidden') attrs.sidebar = 'left';
+  return { vars, attrs, grid: windowGrid(L, attrs, !noPanel), tabs: Array.isArray(L.tabs) ? cleanTabs(L.tabs) : null, icons: themeIcons(t.icons), wallpaper: wallpaper(t.wallpaper), big: bigStyle(t.bigScreen), scheme: t.scheme === 'light' ? 'light' : 'dark', css: typeof t.css === 'string' ? themeCss(t.css) : '' };
 }
 
 // A stretch of time in its two largest units: 3d 4h, 4h 12m, 12m.
@@ -756,7 +827,7 @@ function sqliteRows(bytes, table) {
 
 // Store regions for prices, with the currency the stores charge there.
 const STORE_REGIONS = { us: 'USD', ca: 'CAD', gb: 'GBP', de: 'EUR', fr: 'EUR', es: 'EUR', it: 'EUR', nl: 'EUR', pt: 'EUR', ie: 'EUR', pl: 'PLN', no: 'NOK', ch: 'CHF', br: 'BRL', mx: 'MXN', au: 'AUD', nz: 'NZD', jp: 'JPY', kr: 'KRW', in: 'INR' };
-const TYPE_HOOKS = { library: ['scan', 'owned', 'achievements', 'playtime'], achievements: ['achievements'], apps: ['apps'], emulators: ['emulators'], stats: ['stats'], offers: ['offers', 'search', 'compare'], database: ['charts', 'search', 'summary', 'info'], metadata: ['details', 'trending', 'search', 'items', 'live'] };
+const TYPE_HOOKS = { library: ['scan', 'owned', 'achievements', 'playtime'], achievements: ['achievements'], apps: ['apps'], emulators: ['emulators'], stats: ['stats'], offers: ['offers', 'search', 'compare'], pages: ['pages'], database: ['charts', 'search', 'summary', 'info'], metadata: ['details', 'trending', 'search', 'items', 'live'] };
 const SETTING_TYPES = ['text', 'bool', 'select', 'range'];
 // Problems a plugin will hit, from its manifest and code: [{ level: 'error' | 'warning', key, args }]. key is a message id
 // the page translates. hooks (what the plugin registered, from a test run) enables the hook checks.
@@ -1069,5 +1140,5 @@ function typeahead(labels, at, text) {
   return -1;
 }
 
-const LW = { cleanOffers, offerState, fmtSpan, tagChoices, placeMenu, typeahead, isFavorite, toggleFavorite, syncFavorites, nearest, padPress, wallpaper, WALLPAPER, applyEdits, updateKeepsKeys, revertEdits, anySignal, pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, cleanEmulator, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, parseInstallLink, isNewer, pickUpdate, cleanStats, cleanDb, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, parseDesktopEntry, desktopExec, appCategory, macCategory, APP_CATS, iniValue, parseIconTheme, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
+const LW = { cleanTabs, navTabs, cleanPages, PAGE_IDS, cleanOffers, offerState, fmtSpan, tagChoices, placeMenu, typeahead, isFavorite, toggleFavorite, syncFavorites, nearest, padPress, wallpaper, WALLPAPER, applyEdits, updateKeepsKeys, revertEdits, anySignal, pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, cleanEmulator, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, parseInstallLink, isNewer, pickUpdate, cleanStats, cleanDb, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, parseDesktopEntry, desktopExec, appCategory, macCategory, APP_CATS, iniValue, parseIconTheme, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, infoboxImage, fmtDuration, appendPrice, dailyTotals };
 if (typeof module === 'object') module.exports = LW;

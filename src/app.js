@@ -15,9 +15,9 @@ const STR = {
     current: 'Current price', lowest: 'Lowest ever', history: 'Price history', stores: 'Prices by store', free: 'Free',
     noPrice: 'Store prices and history are available for Steam titles.', onePoint: 'One price recorded so far. History grows each time you open this tab.',
     table: 'View as table', date: 'Date', loading: 'Loading…', offline: 'Live data unavailable',
-    accent: 'Accent color', apply: 'Apply', language: 'Language', version: 'Version', build: 'Build',
+    accent: 'Accent color', apply: 'Apply', language: 'Language',
     untracked: 'URI launches are counted, but playtime is not tracked.', retail: 'retail',
-    libraries: 'Libraries', all: 'All games', scanLibs: 'Scan libraries', platformLibs: 'Platform libraries', rescan: 'Scan again',
+    libraries: 'Libraries', all: 'All games', scanLibs: 'Scan libraries', allPlatforms: 'All platforms', filterPlatform: 'Filter by platform', platformLibs: 'Platform libraries', rescan: 'Scan again',
     scanning: 'Looking for installed games…', noneFound: 'No installed games found.', winOnly: 'Not available on this system.', added: 'Added',
     selectAll: 'Select all', selectNone: 'Select none', scanStep: '{0} of {1} services checked', scanPick: 'Select the games to add to your library.', removeAsk: 'Press again to remove it and its playtime', importN: 'Import {0}', importing: 'Imported {0}. Fetching artwork…', libNote: 'Each enabled library plugin looks for installed games. Manage them in Plugins, themes and languages.',
     emulators: 'Emulators', addEmulator: 'Add', newEmulator: 'Add an emulator', emuName: 'Name', emuPath: 'Emulator executable', argsHint: '{rom} is replaced by the shortcut\'s path. Keep it in quotes.',
@@ -87,9 +87,9 @@ const STR = {
     current: 'Precio actual', lowest: 'Mínimo histórico', history: 'Historial de precio', stores: 'Precio por tienda', free: 'Gratis',
     noPrice: 'Precios e historial disponibles para juegos de Steam.', onePoint: 'Un precio registrado. El historial crece cada vez que abres esta pestaña.',
     table: 'Ver como tabla', date: 'Fecha', loading: 'Cargando…', offline: 'Datos en vivo no disponibles',
-    accent: 'Color de acento', apply: 'Aplicar', language: 'Idioma', version: 'Versión', build: 'Build',
+    accent: 'Color de acento', apply: 'Aplicar', language: 'Idioma',
     untracked: 'Los inicios por URI se cuentan, pero no el tiempo jugado.', retail: 'PVP',
-    libraries: 'Bibliotecas', all: 'Todos los juegos', scanLibs: 'Buscar bibliotecas', platformLibs: 'Bibliotecas de plataformas', rescan: 'Buscar de nuevo',
+    libraries: 'Bibliotecas', all: 'Todos los juegos', scanLibs: 'Buscar bibliotecas', allPlatforms: 'Todas las plataformas', filterPlatform: 'Filtrar por plataforma', platformLibs: 'Bibliotecas de plataformas', rescan: 'Buscar de nuevo',
     scanning: 'Buscando juegos instalados…', noneFound: 'No se encontraron juegos instalados.', winOnly: 'No disponible en este sistema.', added: 'Añadido',
     selectAll: 'Seleccionar todo', selectNone: 'No seleccionar ninguno', scanStep: '{0} de {1} servicios revisados', scanPick: 'Selecciona los juegos que quieres añadir a tu biblioteca.', removeAsk: 'Pulsa otra vez para quitarlo junto con su tiempo jugado', importN: 'Importar {0}', importing: '{0} importados. Obteniendo imágenes…', libNote: 'Cada plugin de biblioteca activo busca juegos instalados. Gestiónalos en Plugins, temas e idiomas.',
     emulators: 'Emuladores', addEmulator: 'Añadir', newEmulator: 'Añadir un emulador', emuName: 'Nombre', emuPath: 'Ejecutable del emulador', argsHint: '{rom} se sustituye por la ruta del acceso. Mantenlo entre comillas.',
@@ -195,7 +195,9 @@ const ICON = {
   warn: '<path d="M12 4l9 16H3zM12 10v4M12 17h.01"/>',
   coffee: '<path d="M5 8h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2M11 3v2M14 3v2"/>',
 };
-const svg = k => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
+// A theme may redraw an icon: it gives the path, which is filled or drawn like the one it replaces.
+const iconArt = k => S.theme?.icons[k] && ICON[k] ? `<path d="${S.theme.icons[k]}"${ICON[k].includes('fill="currentColor"') ? ' fill="currentColor" stroke="none"' : ''}/>` : ICON[k];
+const svg = k => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${iconArt(k)}</svg>`;
 
 const S = { gen: 0, update: { found: null, note: '' }, setSec: 'general', main: 'library', apps: { list: null, q: '', cat: 'all' }, store: { owned: null, trending: null, popular: null, q: '', svc: 'all', sort: 'trending', search: null, sel: null }, query: '', full: false, games: [], settings: {}, sel: null, mode: 'view', tab: 'about', deleting: false, countdown: null, draft: null, live: {}, playtime: {}, info: {}, ach: { busy: new Set(), tried: new Set(), errors: {}, adding: false }, filter: 'all', lib: 'all', pick: false, under: 'view', scan: null, emus: null, scanArt: {}, picks: new Set(), compat: { tools: [] } };
 
@@ -333,7 +335,7 @@ const rowBtn = () => S.deleting
 function tileHtml(g) {
   const art = g.showImage !== false && g.image ? `<img class="${fit(g)}" src="${esc(src(g.image))}" alt="">` : `<div class="ph">${esc((g.name || '?').slice(0, 1).toUpperCase())}</div>`;
   return `<div class="tile-c ${S.sel === g.id ? 'sel' : ''} ${S.countdown?.id === g.id ? 'launching' : ''}" data-id="${esc(g.id)}" role="option" aria-selected="${S.sel === g.id}">
-    <div class="cover">${art}<div class="shade"><button class="play" data-act="play" aria-label="${esc(t('playN', g.name))}">${svg('play')}</button><span>${esc(playedSub(g))}</span></div>${favBtn(g)}${rowBtn()}</div>
+    <div class="cover">${art}<div class="shade"><button class="play" data-act="play" aria-label="${esc(t('playN', g.name))}">${svg('play')}</button><span>${playedSub(g).split(' · ').map((x, i) => `<i>${i ? '· ' : ''}${esc(x)}</i>`).join('')}</span>${rowBtn()}${favBtn(g)}</div></div>
     <div class="tc-meta"><div class="name">${esc(g.name)}</div>${listChip(g)}</div>
   </div>`;
 }
@@ -675,10 +677,10 @@ function settingsSection(sec) {
         <p class="note">${t('regionNote')}</p>`, { id: 's-region' })
       + setting(t('updates'), `<select class="input" id="s-updates">${[['stable', 'updStable'], ['nightly', 'updNightly'], ['off', 'updOff']].map(([k, l]) => opt(k, t(l), updateChannel())).join('')}</select>
         <p class="note">${esc(t('updNote'))}</p><div class="note" id="update-note" aria-live="polite">${updateNote()}</div>`, { id: 's-updates' })
-      + setting(pt('setup'), `<div class="field"><button class="btn" data-act="page" data-page="setup">${esc(pt('runSetup'))}</button></div>`)
-      + setting('lwnchr', `<p>${t('version')} <b>v${esc(S.info.version)}</b>, ${t('build')} <b>${esc(S.info.arch)}</b></p>
-        <div class="set-links"><a href="#" data-page="about">${esc(pt('about'))}</a><a href="#" data-page="help">${esc(pt('help'))}</a><a href="#" data-page="legal">${esc(pt('legal'))}</a><a href="#" data-page="changelog">${esc(pt('changelog'))}</a><a href="#" data-page="bug">${esc(pt('bug'))}</a><a href="${DEV.coffee}">${esc(pt('coffee'))}</a></div>`);
-    case 'themes': return setting(t('accent'), `<div class="field wrap"><input type="color" id="s-color" value="${esc(a)}" aria-label="${esc(t('accent'))}">
+      + setting(pt('setup'), `<div class="field"><button class="btn" data-act="page" data-page="setup">${esc(pt('runSetup'))}</button></div>`);
+    case 'themes': return setting(xt('navTitle'), `<label class="check"><input type="checkbox" class="switch" id="s-nav" ${barNav() ? 'checked' : ''}>${esc(xt('navBar'))}</label>
+        <p class="note">${esc(xt('navNote'))}</p>`)
+      + setting(t('accent'), `<div class="field wrap"><input type="color" id="s-color" value="${esc(a)}" aria-label="${esc(t('accent'))}">
         <input class="input hex" id="s-hex" value="${esc(a)}" maxlength="7" aria-label="HEX">
         ${rgb.map((v, i) => `<input class="input num" type="number" min="0" max="255" data-rgb="${i}" value="${v}" aria-label="${'RGB'[i]}">`).join('')}
         <button class="btn primary" data-act="apply">${t('apply')}</button></div>
@@ -751,7 +753,7 @@ function renderOverlay() {
 function renderPanel() {
   const g = cur(), base = baseMode(), settings = base === 'settings';
   $('main').classList.toggle('settings-on', settings);
-  $('main').classList.toggle('no-panel', !!S.settings.hidePanel);
+  if ($('main').classList.contains('no-panel') !== !!S.settings.hidePanel) { $('main').classList.toggle('no-panel'); applyTheme(); } // the grid has no place for it
   renderOverlay();
   if (S.mode === 'libraries' && !S.scan) scanLibraries(); // opened, or the plugins changed meanwhile
   if (settings) return renderSettings();
@@ -774,22 +776,10 @@ async function loadPlaytime(g) {
 }
 function render() { renderBar(); renderTabs(); renderList(); renderPanel(); }
 
-/* ---------- main sections: the library, Not installed, Explore… ---------- */
-// The sidebar opens these. Their tabs show only in themes that hide the sidebar. Database and Statistics show only while a plugin for them is on (database.js, stats.js).
-const mainTabs = () => [['library', t('tabLibrary')], ['apps', t('tabApps')], ['owned', t('tabOwned')], ['explore', t('tabExplore')], ...(Offers.on() ? [['offers', xt('tabOffers')]] : []), ...(Db.on() ? [['db', xt('tabDb')]] : []), ...(Stats.on() ? [['stats', xt('tabStats')]] : [])];
+/* ---------- main sections: the library, Not installed, Explore… (nav.js opens them) ---------- */
 const listOf = v => Array.isArray(v) ? v : [];
 let bannerI = 0, storeSearchTimer;
 const chipBtn = (act, key, val, label, icon = '') => `<button class="chip-btn ${val === key ? 'on' : ''}" data-act="${act}" data-v="${esc(key)}" aria-pressed="${val === key}">${icon}${esc(label)}</button>`;
-
-function renderTabs() {
-  $('#tabs').innerHTML = mainTabs().map(([k, l]) =>
-    `<button class="mtab ${S.main === k ? 'on' : ''}" role="tab" id="tab-${k}" aria-selected="${S.main === k}" aria-controls="${k === 'library' ? 'lib-panel' : 'store'}" tabindex="${S.main === k ? 0 : -1}" data-act="main-tab" data-main="${k}">${esc(l)}</button>`).join('');
-  const store = S.main !== 'library';
-  $('#lib-panel').hidden = $('#lib-tabs').hidden = store;
-  if (!['db', 'offers'].includes(S.main)) $('#db-tabs').hidden = true; // Db.render and Offers.render show them
-  $('#store').hidden = !store;
-  $('#store').setAttribute('aria-labelledby', `tab-${S.main}`);
-}
 
 // Fetch one store list once per session: 'owned', 'trending' or 'popular'.
 async function loadStore(which) {
@@ -891,7 +881,7 @@ function showSlide() {
 // Rotate the banner unless the pointer is on it or the store is hidden.
 setInterval(() => {
   const n = bannerItems().length;
-  if (['library', 'stats', 'db', 'offers'].includes(S.main) || !n || document.hidden || $('.banner:hover')) return;
+  if (!['owned', 'explore'].includes(S.main) || !n || document.hidden || $('.banner:hover')) return;
   bannerI = (bannerI + 1) % n; showSlide();
 }, 7000);
 
@@ -900,6 +890,7 @@ function renderStore() {
   if (S.main === 'stats') return Stats.render();
   if (S.main === 'db') return Db.render();
   if (S.main === 'offers') return Offers.render();
+  if (S.main.includes(':')) return Pages.render();
   const explore = S.main === 'explore', st = S.store;
   const typing = document.activeElement?.id === 'sq';
   const src = storeSource();
@@ -957,7 +948,6 @@ function openMain(tab) {
   if (S.mode === 'store' || S.mode === 'offer') S.mode = 'view';
   renderTabs(); renderPanel();
   if (tab === 'library') return renderList();
-  renderSide(); // its open section changed
   refreshStore();
 }
 
@@ -1013,7 +1003,7 @@ function renderApps() {
       <div class="seg">${['list', 'grid'].map(k => { const on = (S.settings.appsView === 'grid') === (k === 'grid'), l = esc(t(k === 'grid' ? 'viewGrid' : 'viewList')); return `<button class="icon-btn ${on ? 'on' : ''}" data-act="apps-view" data-view="${k}" aria-pressed="${on}" title="${l}" aria-label="${l}">${svg(k)}</button>`; }).join('')}</div>
       ${Ext.appTiler() ? `<button class="btn sm" data-act="ext-settings" data-id="${esc(Ext.appTiler().id)}">${svg('settings')}${esc(xt('configure'))}</button>` : ''}
       <button class="btn sm" data-act="apps-scan" ${a.list === 'loading' ? 'disabled' : ''}>${svg('refresh')}${esc(t('rescan'))}</button>
-      ${cats.length ? `<div class="chips wrap" role="group">${chipBtn('apps-cat', 'all', a.cat, t('svcAll'))}${cats.map(c => chipBtn('apps-cat', c, a.cat, catLabel(c))).join('')}</div>` : ''}
+      ${cats.length && barNav() ? `<div class="chips wrap" role="group">${chipBtn('apps-cat', 'all', a.cat, t('svcAll'))}${cats.map(c => chipBtn('apps-cat', c, a.cat, catLabel(c))).join('')}</div>` : ''}
     </div>
     <div id="apps-list"></div>`;
   Ext.sizeAppTiles();
@@ -1120,6 +1110,7 @@ function refreshStore() {
   if (S.main === 'stats') { Stats.render(); return Stats.refresh(); }
   if (S.main === 'db') return Db.render();
   if (S.main === 'offers') return Offers.render();
+  if (S.main.includes(':')) return Pages.render();
   loadStore('owned'); loadStore('trending');
   if (S.main === 'explore') loadStore(S.store.sort);
   renderStore();
@@ -1157,22 +1148,6 @@ async function loadStoreLive(g) {
   if (gen !== S.gen) { if (S.live[k]?.pending) delete S.live[k]; return; } // from the old plugin setup
   S.live[k] = r;
   if (S.mode === 'store' && S.store.sel === g.key) renderPanel();
-}
-
-/* ---------- sidebar + platform libraries ---------- */
-function renderSide() {
-  const counts = {}, shown = S.games.filter(g => !g.hidden);
-  for (const g of shown) { const p = LW.platformOf(g) || 'local'; counts[p] = (counts[p] || 0) + 1; }
-  if (S.filter !== 'all' && !counts[S.filter]) S.filter = 'all';
-  const item = (id, label, n) => `<button class="side-item ${S.main === 'library' && S.filter === id ? 'on' : ''}" data-act="filter" data-filter="${esc(id)}">${id === 'all' ? svg('gamepad') : platIcon(id)}<span>${esc(label)}</span><span class="n">${n}</span></button>`;
-  const page = (k, label, icon) => `<button class="side-item ${S.main === k ? 'on' : ''}" data-act="main-tab" data-main="${k}">${svg(icon)}<span>${esc(label)}</span></button>`;
-  $('#side').innerHTML = `${page('explore', t('tabExplore'), 'trend')}${page('owned', t('tabOwned'), 'store')}${Offers.on() ? page('offers', xt('tabOffers'), 'gift') : ''}${Stats.on() ? page('stats', xt('tabStats'), 'stats') : ''}
-    <div class="side-h">${t('libraries')}</div>
-    ${item('all', t('all'), shown.length)}
-    ${[...PLATS, ...Object.keys(counts).filter(p => !PLATS.includes(p))].filter(p => counts[p]).map(p => item(p, platLabel(p), counts[p])).join('')}
-    ${appsSide()}${Db.side()}
-    <button class="side-item add" data-act="plugins" data-ext-tab="gallery" title="${esc(t('officialPlugins'))}">${svg('plugins')}<span>${esc(t('officialPlugins'))}</span></button>
-    <button class="side-item scan ${S.mode === 'libraries' ? 'on' : ''}" data-act="libraries" title="${esc(t('scanLibs'))}">${svg('refresh')}<span>${t('scanLibs')}</span></button>${sideNotes()}`;
 }
 
 /* ---------- updates ---------- */
@@ -1538,7 +1513,6 @@ document.addEventListener('click', async e => {
     case 'fav': return toggleFav(id ? game(id) : cur());
     case 'lib-tab': S.lib = b.dataset.lib; renderList(); return $(`#lt-${S.lib}`).focus(); // the tabs were redrawn
     case 'filter': S.filter = b.dataset.filter; return S.main === 'library' ? renderList() : openMain('library');
-    case 'main-tab': openMain(b.dataset.main); return document.querySelectorAll(`[data-main=${b.dataset.main}]`).forEach(el => el.focus()); // redrawn; only the sidebar's or the tab is visible
     case 'coll': S.pick = !S.pick; renderPanel(); return $(S.pick ? '#coll-new' : '[data-act=coll]').focus();
     case 'coll-add': {
       const g = cur(), field = $('#coll-new'), tags = asTags(field.value);
@@ -1712,6 +1686,7 @@ document.addEventListener('change', e => {
   if (e.target.id === 'sort') { S.settings.sort = e.target.value; save(); renderList(); }
   if (e.target.id === 'apps-group') { S.settings.appsGroup = e.target.value; save(); renderAppsList(); }
   if (e.target.id === 's-updates') { S.settings.updates = e.target.value; save(); checkUpdate(); }
+  if (e.target.id === 's-nav') { setNav(e.target.checked ? 'bar' : 'sidebar'); $('#s-nav').focus(); }
   if (e.target.id === 's-compat') { S.settings.compatDefault = e.target.value; save(); }
   // Prices and charts already loaded are for the old region.
   if (e.target.id === 's-region') { S.settings.region = e.target.value; S.live = {}; invalidateScans(); save(); }

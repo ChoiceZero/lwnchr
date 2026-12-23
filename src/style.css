@@ -72,7 +72,7 @@ body { display: grid; grid-template-rows: var(--bar-h) minmax(0, 1fr); }
 .status.err { color: var(--danger); }
 
 .icon-btn {
-  display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none;
+  display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; flex: none; /* a button's own padding pushes the icon off center */
   border: 1px solid transparent; border-radius: 6px; background: none; color: var(--muted);
   transition: background .12s, color .12s;
 }
@@ -80,12 +80,11 @@ body { display: grid; grid-template-rows: var(--bar-h) minmax(0, 1fr); }
 .icon-btn.on { background: var(--accent-soft); color: var(--accent); }
 .icon-btn.danger, .icon-btn.danger.on { background: color-mix(in srgb, var(--danger) 16%, transparent); color: var(--danger); }
 
-main { display: grid; grid-template-areas: "side col panel"; grid-template-columns: var(--side-w) minmax(0, 1fr) var(--panel-w); min-height: 0; }
+main { display: grid; grid-template-areas: "side list panel"; grid-template-columns: var(--side-w) minmax(0, 1fr) var(--panel-w); min-height: 0; }
 #side { grid-area: side; }
-.col { grid-area: col; }
+.col { grid-area: list; }
+#nav { grid-area: nav; }
 #panel { grid-area: panel; }
-/* The user closed the details panel: its column (or row, by theme) takes no space. */
-main.no-panel { --panel-w: 0px; --panel-h: 0px; }
 main.no-panel > #panel { display: none; }
 
 /* Library list */
@@ -102,7 +101,7 @@ main.no-panel > #panel { display: none; }
 .search input::-webkit-search-cancel-button { filter: invert(.6); }
 .search kbd { font-family: inherit; font-size: 11px; padding: 1px 6px; border: 1px solid var(--line2); border-radius: 4px; }
 .search:focus-within kbd { display: none; }
-.list-head select.input { flex: none; width: auto; max-width: 150px; height: 32px; border-radius: var(--radius-sm); background-color: var(--panel); border-color: var(--line); color: var(--muted); }
+.list-head select.input { flex: none; width: auto; max-width: 180px; height: 32px; border-radius: var(--radius-sm); background-color: var(--panel); border-color: var(--line); color: var(--muted); }
 .list { flex: 1; overflow-y: auto; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; }
 .empty { margin: auto; color: var(--faint); text-align: center; }
 .empty kbd { font-size: 11px; padding: 1px 5px; border: 1px solid var(--line2); border-radius: 4px; }
@@ -123,7 +122,7 @@ main.no-panel > #panel { display: none; }
 .row .art.ph { background: linear-gradient(90deg, var(--hover), transparent); }
 .row > :not(.art) { position: relative; }
 .play {
-  display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 50%;
+  display: grid; place-items: center; width: 32px; height: 32px; padding: 0; flex: none; border-radius: 50%;
   border: 1px solid var(--line2); background: color-mix(in srgb, var(--bg) 60%, transparent); color: var(--text);
   backdrop-filter: blur(8px); transition: background .12s, color .12s, transform .12s;
 }
@@ -367,30 +366,32 @@ input[type=color]::-webkit-color-swatch { border: 0; border-radius: 3px; }
 }
 .tile-c:hover { background: var(--raise); }
 .tile-c.sel { border-color: color-mix(in srgb, var(--accent) 60%, transparent); background: var(--raise); }
-.tile-c .cover { position: relative; aspect-ratio: 92 / 43; background: var(--raise); }
+.tile-c .cover { position: relative; aspect-ratio: var(--cover-ratio, 92 / 43); background: var(--raise); }
 .tile-c .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .tile-c .cover img.fit { object-fit: contain; padding: 12px 20px; }
 /* Logos shown whole: a soft light halo keeps dark logos readable on dark rows. */
 img.fit { filter: drop-shadow(0 0 1px rgba(255, 255, 255, .55)) drop-shadow(0 0 10px rgba(255, 255, 255, .18)); }
 .tile-c .cover .ph { display: grid; place-items: center; height: 100%; font-size: 28px; font-weight: 600; color: var(--faint); }
-/* The overlay sits on artwork, so it is white on a dark shade in every theme. */
-.tile-c .shade {
-  position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 10px; padding: 8px; opacity: 0; transition: opacity .15s;
-  background: linear-gradient(to top, rgba(0, 0, 0, .85), rgba(0, 0, 0, .5) 35%, rgba(0, 0, 0, .1) 75%);
-}
-.tile-c .shade span { min-width: 0; line-height: 34px; font-size: 12px; font-weight: 500; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tile-c .play { width: 34px; height: 34px; border: 0; background: #fff; color: #111; backdrop-filter: none; }
+/* The overlay sits on artwork, so it is white on a dark shade in every theme. Everything in it shares one line along the
+   bottom, clear of the title most covers have above. A favorite's star and the delete button show without the pointer. */
+.tile-c .shade { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 6px; padding: 8px; }
+.tile-c .shade::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0, 0, 0, .85), rgba(0, 0, 0, .5) 35%, rgba(0, 0, 0, .1) 75%); }
+.tile-c .shade::before, .tile-c .shade > * { opacity: 0; transition: opacity .15s, background .12s; }
+.tile-c .shade > * { position: relative; }
+/* When you last played wraps out of sight as a whole on a narrow cover, instead of being cut. */
+.tile-c .shade > span { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 0 4px; height: 32px; padding-left: 4px; line-height: 32px; font-size: 12px; font-weight: 500; color: #fff; overflow: hidden; }
+.tile-c .shade i { font-style: normal; white-space: nowrap; }
+.tile-c .play { border: 0; background: #fff; color: #111; backdrop-filter: none; }
 .tile-c .play:hover { background: var(--accent); color: var(--on-accent); }
-.tile-c .cover .icon-btn, .scard .info { position: absolute; top: 6px; right: 6px; background: rgba(0, 0, 0, .55); color: #fff; }
+.tile-c .cover .icon-btn, .scard .info { background: rgba(0, 0, 0, .55); color: #fff; }
 .tile-c .cover .icon-btn:hover, .scard .info:hover { background: rgba(0, 0, 0, .85); }
-.tile-c .cover .icon-btn { right: 38px; opacity: 0; transition: opacity .15s, background .12s; }
-.tile-c .cover .icon-btn.fav { right: 6px; }
+.tile-c .shade .icon-btn { width: 32px; height: 32px; border-radius: 50%; }
 .tile-c .cover .icon-btn.danger { background: var(--danger); }
-.tile-c .cover .icon-btn.fav.on { opacity: 1; }
+.scard .info { position: absolute; top: 8px; right: 8px; }
 .icon-btn.fav.on { background: none; color: var(--accent); }
 .icon-btn.fav.on svg.i { fill: currentColor; }
 .tile-c .cover .icon-btn.fav.on { background: rgba(0, 0, 0, .55); color: #fff; }
-.tile-c:is(:hover, .sel, .launching, :focus-within) .shade, .tile-c:is(:hover, .sel, :focus-within) .cover .icon-btn, .tile-c .cover .icon-btn.danger { opacity: 1; }
+.tile-c:is(:hover, .sel, .launching, :focus-within) .shade::before, .tile-c:is(:hover, .sel, .launching, :focus-within) .shade > *, .tile-c .shade > :is(.danger, .fav.on) { opacity: 1; }
 .tile-c.launching .play { background: var(--accent); color: var(--on-accent); animation: pulse 1s infinite; }
 .tile-c .tc-meta { display: flex; align-items: center; gap: 8px; padding: 8px 10px; }
 .tile-c .name { flex: 1; min-width: 0; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -417,9 +418,17 @@ label.check { display: flex; gap: 6px; align-items: center; font-size: 12px; col
 .mtab:hover { color: var(--text); background: var(--hover); }
 .mtab.on { color: var(--text); background: var(--raise); }
 .mtab .n { margin-left: 6px; color: var(--faint); font-variant-numeric: tabular-nums; }
-/* The sidebar opens the main sections, so their tabs are only for themes without one. */
-#tabs { display: none; }
-[data-sidebar=hidden] #tabs { display: flex; }
+/* The bar of tabs that takes the sidebar's place (nav.js) */
+.nav { display: flex; align-items: flex-start; gap: 8px; min-width: 0; padding: 10px 12px 0; }
+.nav .mtabs { flex: 1; min-width: 0; padding: 0; }
+.nav .mtab { display: flex; align-items: center; gap: 7px; }
+.nav .mtab svg.i { width: 14px; height: 14px; opacity: .8; }
+.nav-acts { display: flex; align-items: center; gap: 2px; }
+.nav-acts .side-notes { display: flex; gap: 6px; margin-right: 6px; padding: 0; }
+.nav-acts .side-note { height: 28px; padding: 0 10px; }
+.nav-acts .side-note b { white-space: nowrap; }
+.nav-acts .side-note small { display: none; }
+.pages-tools .note { flex: 1; min-width: 0; }
 .store { flex: 1; overflow-y: auto; padding: 10px 12px 16px; display: flex; flex-direction: column; gap: 12px; }
 .banner { position: relative; height: 236px; flex: none; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: var(--panel); }
 .banner.ph { display: grid; place-items: center; color: var(--faint); font-size: 12.5px; }
@@ -464,9 +473,9 @@ label.check { display: flex; gap: 6px; align-items: center; font-size: 12px; col
 .tile-c.app .cover .app-ic { width: calc(var(--app-tile, 140px) * .37); height: calc(var(--app-tile, 140px) * .37); }
 .tile-c.app .play { position: absolute; right: 8px; bottom: 4px; width: 32px; height: 32px; background: var(--accent); color: var(--on-accent); opacity: 0; transition: opacity .15s; }
 .tile-c.app .play:hover { filter: brightness(1.08); }
-.tile-c.app .cover .icon-btn { right: 6px; background: none; color: var(--muted); }
+.tile-c.app .cover .icon-btn { position: absolute; top: 6px; right: 6px; opacity: 0; transition: opacity .15s, background .12s; background: none; color: var(--muted); }
 .tile-c.app .cover .icon-btn:hover { background: var(--hover); color: var(--text); }
-.tile-c.app:is(:hover, :focus-within) .play { opacity: 1; }
+.tile-c.app:is(:hover, :focus-within) :is(.play, .icon-btn) { opacity: 1; }
 .tile-c.app .txt { min-width: 0; padding: 0 10px 10px; text-align: center; }
 .tile-c.app .sub { font-size: 12px; color: var(--muted); }
 .app-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 0 10px 10px; }
@@ -499,6 +508,16 @@ label.check { display: flex; gap: 6px; align-items: center; font-size: 12px; col
 /* Theme layout options (set as data attributes on <html> from the theme's "layout") */
 [data-toolbar=bottom] body { grid-template-rows: minmax(0, 1fr) var(--bar-h); }
 [data-toolbar=bottom] .bar { order: 2; border-bottom: 0; border-top: 1px solid var(--line); }
+/* A toolbar on the side: the buttons in a column, and the status in a box next to it, as there is no room for text. */
+:is([data-toolbar=left], [data-toolbar=right]) body { grid-template-rows: minmax(0, 1fr); grid-template-columns: var(--bar-h) minmax(0, 1fr); }
+[data-toolbar=right] body { grid-template-columns: minmax(0, 1fr) var(--bar-h); }
+:is([data-toolbar=left], [data-toolbar=right]) .bar { flex-direction: column; padding: 8px 0; border-bottom: 0; border-right: 1px solid var(--line); overflow-y: auto; }
+[data-toolbar=right] .bar { order: 2; border-right: 0; border-left: 1px solid var(--line); }
+:is([data-toolbar=left], [data-toolbar=right]) .sep { width: 16px; height: 1px; margin: 6px 0; }
+:is([data-toolbar=left], [data-toolbar=right]) .bar [data-act=settings] { margin-bottom: auto; }
+:is([data-toolbar=left], [data-toolbar=right]) .status { position: fixed; bottom: 12px; left: calc(var(--bar-h) + 12px); z-index: 6; flex: none; max-width: 60vw; padding: 8px 12px; border: 1px solid var(--line2); border-radius: var(--radius-sm); background: var(--raise); }
+[data-toolbar=right] .status { left: auto; right: calc(var(--bar-h) + 12px); }
+:is([data-toolbar=left], [data-toolbar=right]) .status:empty { display: none; }
 [data-sidebar=hidden] #side { display: none; }
 [data-sidebar=right] .side { border-right: 0; border-left: 1px solid var(--line); }
 [data-panel=left] .panel { padding: 12px 0 12px 12px; }
@@ -602,7 +621,6 @@ main.settings-on > .set-page { display: grid; grid-template-columns: var(--side-
 .set-c .note { max-width: 70ch; }
 .set-c > :is(.input:not(.code), .field) { max-width: 420px; }
 .set-c > .code { height: 44vh; }
-.set-links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 /* The name of an emulator or a Proton profile is its heading, and can be edited there. */
 .set-h > .input { flex: 1; margin-left: -8px; padding: 0 8px; border-color: transparent; background: none; font-size: 14px; font-weight: 600; }
 .set-h > .input:hover { border-color: var(--line2); }
@@ -634,6 +652,8 @@ main[inert] { filter: blur(9px); }
 .overlay { position: fixed; inset: var(--bar-h) 0 0; z-index: 5; display: grid; place-items: center; padding: 28px; background: color-mix(in srgb, var(--bg) 45%, transparent); }
 .overlay[hidden] { display: none; }
 [data-toolbar=bottom] .overlay { inset: 0 0 var(--bar-h); }
+[data-toolbar=left] .overlay { inset: 0 0 0 var(--bar-h); }
+[data-toolbar=right] .overlay { inset: 0 var(--bar-h) 0 0; }
 .island { display: grid; width: min(1160px, 100%); height: min(780px, 100%); overflow: hidden; border: 1px solid var(--line2); border-radius: calc(var(--radius) * 1.6); background: var(--panel); box-shadow: 0 24px 70px -12px rgba(0, 0, 0, .55); outline: none; }
 .island:not(.ask) { grid-template-columns: 224px minmax(0, 1fr); }
 .island h2 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
@@ -685,7 +705,10 @@ main[inert] { filter: blur(9px); }
 .shot > span { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .shot [hidden] { display: none; }
 .shot-side { grid-area: side; padding: 3px 0; }
-.shot-list { grid-area: col; }
+.shot-list { grid-area: list; }
+.shot > .shot-nav { grid-area: nav; flex-direction: row; padding: 3px 0; }
+.shot-nav i { height: 4px; width: 16%; background: var(--faint); }
+.shot-nav i.on { background: var(--text2); }
 .shot-panel { grid-area: panel; padding: 5px; border: 1px solid var(--line); border-radius: calc(var(--radius) * .4); background: color-mix(in srgb, var(--panel) var(--shot-glass, 100%), transparent); }
 .shot i { display: block; border-radius: 2px; }
 .shot-side i { height: 4px; width: 80%; background: var(--faint); }

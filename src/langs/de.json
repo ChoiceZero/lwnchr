@@ -69,8 +69,6 @@
       "accent": "Akzentfarbe",
       "apply": "Übernehmen",
       "language": "Sprache",
-      "version": "Version",
-      "build": "Build",
       "untracked": "URI-Starts werden gezählt, die Spielzeit aber nicht erfasst.",
       "retail": "regulär",
       "libraries": "Bibliotheken",
@@ -237,7 +235,9 @@
       "hiddenSec": "Ausgeblendet",
       "showAdult": "Inhalte für Erwachsene",
       "adultNote": "Spiele zeigen, die Steam mit sexuellen Inhalten nur für Erwachsene oder häufiger Nacktheit kennzeichnet",
-      "saveFail": "Die Bibliothek konnte nicht gespeichert werden: {0}"
+      "saveFail": "Die Bibliothek konnte nicht gespeichert werden: {0}",
+      "allPlatforms": "Alle Plattformen",
+      "filterPlatform": "Nach Plattform filtern"
     },
     "pages": {
       "about": "Info",
@@ -353,7 +353,7 @@
       "permNetwork": "Netzwerk: {0}",
       "noPerms": "Keine besonderen Zugriffe",
       "sandboxNote": "Plugins laufen in einer Sandbox und dürfen nur die Zugriffe nutzen, die auf ihrer Karte stehen. Installiere Plugins nur aus Galerien, denen du vertraust.",
-      "themeNote": "Designs legen Farben, Schriften, Ecken und den Aufbau fest: wo Seitenleiste, Detailbereich und Werkzeugleiste sitzen und wie dicht Listen sind. Wenn ein Design das Fenster unbrauchbar macht, drücke Strg+Umschalt+D, um zum Design Dark zurückzukehren.",
+      "themeNote": "Designs legen Farben, Schriften, Ecken, den Hintergrund, den Großbildmodus und den Aufbau fest: wo alles sitzt, welche Tabs es gibt, die Symbole und mit CSS auch alles andere. Wenn ein Design das Fenster unbrauchbar macht, drücke Strg+Umschalt+D, um zum Design Dark zurückzukehren.",
       "galleries": "Galerie-Links",
       "addGallery": "Hinzufügen",
       "galleryPh": "https://github.com/besitzer/repo",
@@ -437,7 +437,11 @@
       "importNotJson": "Die Datei ist kein gültiges JSON.",
       "importNotBackup": "Das ist keine Exportdatei von lwnchr.",
       "importNewer": "Diese Datei stammt aus einer neueren lwnchr-Version. Aktualisiere lwnchr, um sie zu importieren.",
-      "disclaimer": "Plugins, Designs und Sprachpakete, die nicht mit lwnchr geliefert werden, stammen von Dritten. Das lwnchr-Team prüft, kontrolliert und empfiehlt sie nicht und haftet nicht für Schäden, Datenverlust, Schadsoftware, Sicherheitsprobleme oder rechtliche Probleme, die durch ihre Installation oder Nutzung entstehen. lwnchr unterstützt keine Piraterie: Nutze lwnchr und seine Plugins nicht, um Spiele oder Software zu beschaffen, auszuführen oder zu teilen, zu deren Nutzung du nicht berechtigt bist. Die Installation und Nutzung von Plugins Dritter erfolgt auf eigene Gefahr."
+      "disclaimer": "Plugins, Designs und Sprachpakete, die nicht mit lwnchr geliefert werden, stammen von Dritten. Das lwnchr-Team prüft, kontrolliert und empfiehlt sie nicht und haftet nicht für Schäden, Datenverlust, Schadsoftware, Sicherheitsprobleme oder rechtliche Probleme, die durch ihre Installation oder Nutzung entstehen. lwnchr unterstützt keine Piraterie: Nutze lwnchr und seine Plugins nicht, um Spiele oder Software zu beschaffen, auszuführen oder zu teilen, zu deren Nutzung du nicht berechtigt bist. Die Installation und Nutzung von Plugins Dritter erfolgt auf eigene Gefahr.",
+      "navTitle": "Navigation",
+      "navBar": "Tableiste statt Seitenleiste",
+      "navNote": "Die Leiste hat nur die Hauptseiten: Bibliothek, Apps, Nicht installiert, Entdecken, Datenbank und was deine Plugins hinzufügen. Plattformen und App-Kategorien werden zu Filtern auf ihren Seiten.",
+      "pagesTag": "Seiten"
     }
   }
 }
