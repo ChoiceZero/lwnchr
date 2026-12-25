@@ -170,9 +170,10 @@ fn fs_read(path: String) -> Option<String> {
 /// It is sent as raw bytes, which the page gets as an ArrayBuffer, or as null when it can't be read.
 #[tauri::command(async)]
 fn fs_read_bytes(path: String) -> tauri::ipc::Response {
+    // Checked first: reading a pipe could wait forever, and a big file would fill the memory.
     let small = fs::metadata(&path).is_ok_and(|m| m.is_file() && m.len() <= 16 << 20);
-    match fs::read(path) {
-        Ok(bytes) if small => tauri::ipc::Response::new(bytes),
+    match small.then(|| fs::read(path)) {
+        Some(Ok(bytes)) => tauri::ipc::Response::new(bytes),
         _ => tauri::ipc::Response::new("null".to_string()),
     }
 }

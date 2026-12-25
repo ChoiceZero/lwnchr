@@ -4,6 +4,10 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 
 ## Unreleased
 
+### Added
+- **Game giveaways** links to Amazon Luna's page, where Prime members claim their games. Amazon doesn't let programs read its site, so lwnchr doesn't list the games. The plugin's settings turn the link off.
+- **Open in Epic Games** in the details of an offer on the Epic Games Store, on Windows and macOS. Offers that link to a Steam page get **Open in Steam**.
+
 ### Changed
 - lwnchr reads files without holding up the window, so it stays responsive while plugins look for games. Binary files, such as Steam's achievement data, load much faster.
 - Sorting a big library by name is faster.
