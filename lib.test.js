@@ -943,6 +943,15 @@ test('pluginIssues: a range option needs a minimum below its maximum', () => {
   assert.equal(bad({ ...m, settings: [{ key: 'tileSize', type: 'range' }] }), 1);
 });
 
+test('launcherLink: only game pages on Epic and Steam, and Epic only where its app runs', () => {
+  const epic = 'https://store.epicgames.com/p/some-game-1a2b3c';
+  assert.deepEqual(L.launcherLink(epic, 'windows'), { name: 'Epic Games', uri: 'com.epicgames.launcher://store/p/some-game-1a2b3c' });
+  assert.equal(L.launcherLink('https://store.epicgames.com/es-ES/p/known/home', 'macos').uri, 'com.epicgames.launcher://store/p/known');
+  assert.equal(L.launcherLink(epic, 'linux'), null);
+  assert.deepEqual(L.launcherLink('https://store.steampowered.com/app/730/CS2/', 'linux'), { name: 'Steam', uri: 'steam://store/730' });
+  for (const u of ['https://store.epicgames.com/free-games', 'https://store.epicgames.com/p/a%22b', 'https://evil.example/https://store.steampowered.com/app/730', 'https://luna.amazon.com/claims', undefined]) assert.equal(L.launcherLink(u, 'windows'), null);
+});
+
 test('game-giveaways: Epic\'s next mystery game, GamerPower\'s titles, and one entry per game', async () => {
   let p;
   new Function('lwnchr', 'LW', require('node:fs').readFileSync('src/plugins/game-giveaways/main.js', 'utf8'))({ register: x => { p = x; } }, L);
@@ -965,4 +974,8 @@ test('game-giveaways: Epic\'s next mystery game, GamerPower\'s titles, and one e
   assert.equal(items[1].url, 'https://store.epicgames.com/free-games'); // its own address would be a guess
   assert.equal(L.offerState(items[1], Date.parse('2026-12-23T15:00:00Z')), 'soon');
   assert.deepEqual([items[2].price.base, items[2].end], [299, undefined]);
+  // Luna is a link: nothing is requested for it.
+  const deny = async () => { throw new Error('requested'); };
+  const luna = L.cleanOffers('offers', await p.offers({ ...ctx, config: { luna: true }, fetch: deny, fetchJSON: deny }));
+  assert.deepEqual(luna.items.map(o => [o.shop, o.url, L.offerState(o)]), [['Amazon Luna', 'https://luna.amazon.com/claims', 'page']]);
 });
