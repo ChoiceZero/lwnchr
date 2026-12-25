@@ -88,7 +88,7 @@ fn user_path(app: &AppHandle, kind: &str, rel: &str) -> Result<PathBuf, String> 
 }
 
 /// Names in the plugins, themes or langs folder (or one of its subfolders).
-#[tauri::command]
+#[tauri::command(async)]
 fn user_list(app: AppHandle, kind: String, path: Option<String>) -> Result<Vec<String>, String> {
     let dir = user_path(&app, &kind, path.as_deref().unwrap_or(""))?;
     Ok(fs::read_dir(dir)
@@ -96,7 +96,7 @@ fn user_list(app: AppHandle, kind: String, path: Option<String>) -> Result<Vec<S
         .unwrap_or_default())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn user_read(app: AppHandle, kind: String, path: String) -> Result<Option<String>, String> {
     // Only a missing file is None: callers treat None as "nothing to restore" and may delete the path.
     match fs::read_to_string(user_path(&app, &kind, &path)?) {
@@ -161,34 +161,35 @@ fn sys_info(app: AppHandle) -> Result<Info, String> {
 }
 
 // Read-only helpers for the library scanners (Steam manifests, Heroic and Epic JSON).
-#[tauri::command]
+#[tauri::command(async)]
 fn fs_read(path: String) -> Option<String> {
     fs::read_to_string(path).ok()
 }
 
 /// A binary file (Steam's achievement cache, RPCS3 trophy data), up to 16 MiB.
-#[tauri::command]
-fn fs_read_bytes(path: String) -> Option<Vec<u8>> {
-    let meta = fs::metadata(&path).ok()?;
-    if !meta.is_file() || meta.len() > 16 << 20 {
-        return None;
+/// It is sent as raw bytes, which the page gets as an ArrayBuffer, or as null when it can't be read.
+#[tauri::command(async)]
+fn fs_read_bytes(path: String) -> tauri::ipc::Response {
+    let small = fs::metadata(&path).is_ok_and(|m| m.is_file() && m.len() <= 16 << 20);
+    match fs::read(path) {
+        Ok(bytes) if small => tauri::ipc::Response::new(bytes),
+        _ => tauri::ipc::Response::new("null".to_string()),
     }
-    fs::read(path).ok()
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn fs_list(path: String) -> Vec<String> {
     fs::read_dir(path)
         .map(|r| r.filter_map(|e| e.ok()?.file_name().into_string().ok()).collect())
         .unwrap_or_default()
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn fs_exists(path: String) -> bool {
     Path::new(&path).exists()
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn fs_realpath(path: String) -> String {
     fs::canonicalize(&path).map(|p| p.to_string_lossy().into_owned()).unwrap_or(path)
 }
@@ -205,7 +206,7 @@ fn is_executable(p: &Path) -> bool {
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn which(cmd: String) -> Option<String> {
     let path = std::env::var_os("PATH")?;
     std::env::split_paths(&path)

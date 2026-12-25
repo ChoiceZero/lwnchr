@@ -2,6 +2,12 @@
 
 All notable changes to lwnchr. Versions follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+### Changed
+- lwnchr reads files without holding up the window, so it stays responsive while plugins look for games. Binary files, such as Steam's achievement data, load much faster.
+- Sorting a big library by name is faster.
+
 ## 1.1.1
 
 ### Added

@@ -44,15 +44,15 @@ jobs:
       - run: npm test
       # Every library plugin against the runner's real files, registry and Xbox query.
       - run: npm run smoke
-      - name: Install WebKitGTK
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev
+      # Type-checks the Windows and macOS code. The app job lints and builds the Linux one.
       - uses: dtolnay/rust-toolchain@stable
+        if: runner.os != 'Linux'
       - uses: Swatinem/rust-cache@v2
+        if: runner.os != 'Linux'
         with:
           workspaces: src-tauri
-      # Type-checks the platform-specific code on each OS.
       - run: cargo check --locked --manifest-path src-tauri/Cargo.toml
+        if: runner.os != 'Linux'
 
   # Lints the backend, builds the app and starts it on a virtual display.
   app:
