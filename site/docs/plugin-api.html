@@ -125,6 +125,7 @@ lwnchr.register({
 <p>An item is <code>{ id, title, url, image?, shop?, kind?, platforms?, start?, end?, approx?, mystery?, page?, price?, eligibility?, description? }</code>:</p>
 <ul>
   <li><code>start</code> and <code>end</code> are times in milliseconds. lwnchr counts down to them and hides what has ended. <code>approx: true</code> means only the days are known, so it shows dates instead.</li>
+  <li>When <code>url</code> is a game's page on the Epic Games Store or Steam, its details also get a button that opens it in that launcher.</li>
   <li><code>mystery: true</code> marks an offer whose content isn't known yet.</li>
   <li><code>page: true</code> marks an official page to visit instead of one offer.</li>
   <li><code>price</code> is <code>{ cents, base?, discount?, currency }</code>. 0 cents shows as free.</li>

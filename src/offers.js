@@ -1,8 +1,8 @@
 'use strict';
-/* global S, LW, Ext, $, ask, forget, t, xt, esc, svg, chipBtn, closeDetails, day, money, priceHtml, renderBar, renderPanel, save, tile */
+/* global S, LW, Ext, $, api, ask, flash, forget, t, xt, esc, svg, chipBtn, closeDetails, day, money, priceHtml, renderBar, renderPanel, save, tile */
 // The Offers page, filled by plugins of type "offers": each has a tab with a grid of what shops and brands
 // give away or sell for less. A plugin returns offers (LW.cleanOffers); lwnchr draws them, counts down to them and opens
-// their pages in the browser. Nothing is requested until the page is open, and lwnchr never enters or claims anything.
+// their pages in the browser or the shop's app. Nothing is requested until the page is open, and lwnchr never enters or claims anything.
 
 // id: the plugin whose tab is open. when: '' (all), 'now', 'soon' or 'page'. shop: one shop, or ''. open: the offer in the details
 // panel, kept as it was listed, so a search or a refresh doesn't empty the panel.
@@ -92,6 +92,7 @@ Offers.panelHtml = () => {
   const c = !o.page && Ext.hooks[p.id]?.includes('compare') ? ask(p, 'compare', { offer: { id: o.id, title: o.title } }) : null, v = c?.value;
   const date = x => o.approx ? day(x) : new Date(x).toLocaleString(S.settings.lang, { dateStyle: 'medium', timeStyle: 'short' });
   const dated = !o.page && (o.start || o.end || o.eligibility), none = xt('offerNotGiven');
+  const app = LW.launcherLink(o.url, S.info.platform);
   const rows = [[xt('offerShop'), o.shop], [xt('offerKind'), o.kind], [xt('offerPlatforms'), o.platforms],
     ...(dated ? [[xt(o.approx ? 'offerListed' : 'offerStart'), o.start ? date(o.start) : none], [xt('offerEnd'), o.end ? date(o.end) : none], [xt('offerDuration'), offerLasts(o) || none]] : []),
     [xt('offerWho'), o.eligibility]].filter(x => x[1]);
@@ -103,7 +104,7 @@ Offers.panelHtml = () => {
         ${v?.lowest ? tile(t('lowest'), `${esc(money(v.lowest.price.cents, v.lowest.price.currency))}${v.lowest.t ? ` <small>${esc(day(v.lowest.t))}</small>` : ''}`) : ''}</div>` : ''}
       ${o.description && o.description !== o.title ? `<p class="desc store-desc">${esc(o.description)}</p>` : ''}
       <dl class="kv">${rows.map(([k, x]) => `<dt>${esc(k)}</dt><dd>${esc(x)}</dd>`).join('')}</dl>
-      <div class="actions"><a class="btn primary" href="${esc(o.url)}">${svg('external')}${esc(xt('offerOpen'))}</a></div>
+      <div class="actions">${app ? `<button class="btn" data-act="offer-launch">${svg('external')}${esc(xt('offerLaunch', app.name))}</button>` : ''}<a class="btn primary" href="${esc(o.url)}">${svg('external')}${esc(xt('offerOpen'))}</a></div>
       ${!c ? '' : `<h3>${esc(xt('offerCompare'))}</h3>${c.busy ? `<p class="note">${esc(t('loading'))}</p>` : c.error ? `<p class="note ext-warn">${esc(xt('statsError', p.manifest.name, c.error))}</p>`
         : `${v?.deals.length ? `<ul class="st-links">${[...v.deals].sort((x, y) => x.price.cents - y.price.cents).map(d => `<li><a href="${esc(d.url)}">${esc(d.store)}</a><span class="price">${priceHtml(d)}</span></li>`).join('')}</ul>` : `<p class="note">${esc(xt('dbNone'))}</p>`}
           ${v?.links.length ? `<h3>${esc(xt('offerElsewhere'))}</h3><div class="db-links">${v.links.map(l => `<a href="${esc(l.url)}">${esc(l.label)}${svg('external')}</a>`).join('')}</div>` : ''}
@@ -126,7 +127,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => { if (e.target.id === 'offers-shop') { Offers.shop = e.target.value; Offers.render(); $('#offers-shop')?.focus(); } });
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-act^="offers-"], [data-act="offer-open"]');
+  const b = e.target.closest('[data-act^="offers-"], [data-act="offer-open"], [data-act="offer-launch"]');
   if (!b) return;
   switch (b.dataset.act) {
     case 'offers-tab':
@@ -135,6 +136,10 @@ document.addEventListener('click', e => {
       Offers.render(); $('#store').scrollTop = 0; return $('#db-tabs .on')?.focus();
     case 'offers-when': Offers.when = b.dataset.v; Offers.render(); return $('#store .chip-btn.on')?.focus();
     case 'offers-refresh': forget(offerPlugin()); return Offers.render();
+    case 'offer-launch': {
+      const app = LW.launcherLink(Offers.open?.url, S.info.platform);
+      return app && api.launch({ id: Offers.open.id, path: app.uri }).then(r => r.error && flash(esc(t('launchFail', r.error)), true));
+    }
     case 'offer-open':
       Offers.open = findOffer(b.dataset.key);
       if (!Offers.open) return;
