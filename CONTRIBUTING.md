@@ -52,7 +52,7 @@ There is no framework and no JavaScript build step: `src/` is served as is. The 
 | `src/offers.js` | The Offers page (giveaways, deals and price comparison), filled by `offers` plugins |
 | `src/pages.js` | About, Help, Legal, Setup, Changelog and Report a bug pages, plus their text |
 | `src/logos.js` | Platform logo paths vendored from Simple Icons (CC0) |
-| `src/plugins/`, `src/themes/`, `src/langs/` | Built-in plugins, themes and language packs, each listed in the folder's `index.json` |
+| `src/plugins/`, `src/themes/`, `src/bigthemes/`, `src/langs/` | Built-in plugins, themes, big screen themes and language packs, each listed in the folder's `index.json` |
 | `src/CHANGELOG.md` | Release notes, also shown on the in-app Changelog page |
 | `src-tauri/src/lib.rs` | Rust side: saving the library, file and registry reads, launching programs and tracking when they exit |
 | `src-tauri/tauri.conf.json` | Window, security policy and installer settings |

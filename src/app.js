@@ -701,14 +701,14 @@ function settingsSection(sec) {
       + setting(t('updates'), `<select class="input" id="s-updates">${[['stable', 'updStable'], ['nightly', 'updNightly'], ['off', 'updOff']].map(([k, l]) => opt(k, t(l), updateChannel())).join('')}</select>
         <p class="note">${esc(t('updNote'))}</p><div class="note" id="update-note" aria-live="polite">${updateNote()}</div>`, { id: 's-updates' })
       + setting(pt('setup'), `<div class="field"><button class="btn" data-act="page" data-page="setup">${esc(pt('runSetup'))}</button></div>`);
-    case 'themes': return setting(xt('navTitle'), `<label class="check"><input type="checkbox" class="switch" id="s-nav" ${barNav() ? 'checked' : ''}>${esc(xt('navBar'))}</label>
+    case 'themes': return Ext.themeTabs() + (Ext.ui.look === 'bigs' ? Ext.section('bigs') : setting(xt('navTitle'), `<label class="check"><input type="checkbox" class="switch" id="s-nav" ${barNav() ? 'checked' : ''}>${esc(xt('navBar'))}</label>
         <p class="note">${esc(xt('navNote'))}</p>`)
       + setting(t('accent'), `<div class="field wrap"><input type="color" id="s-color" value="${esc(a)}" aria-label="${esc(t('accent'))}">
         <input class="input hex" id="s-hex" value="${esc(a)}" maxlength="7" aria-label="HEX">
         ${rgb.map((v, i) => `<input class="input num" type="number" min="0" max="255" data-rgb="${i}" value="${v}" aria-label="${'RGB'[i]}">`).join('')}
         <button class="btn primary" data-act="apply">${t('apply')}</button></div>
         <p class="note">${esc(xt('themeAccentNote'))}</p>`)
-      + setting(xt('wallpaper'), Ext.wallpaperForm(), { id: 'wp-mode' }) + Ext.section('themes');
+      + setting(xt('wallpaper'), Ext.wallpaperForm(), { id: 'wp-mode' }) + Ext.section('themes'));
     case 'compat': return setting(t('compatDefault'), `<select class="input" id="s-compat">${compatOptions(S.settings.compatDefault || 'native')}</select>
         <p class="note">${t('compatNote')}</p>`, { id: 's-compat' })
       + setting(t('profiles'), `<p class="note">${esc(S.compat.tools.length ? t('ppHint') : t('noTools'))}</p>

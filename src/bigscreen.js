@@ -1,5 +1,5 @@
 'use strict';
-/* global LW, api, Ext, S, $, esc, t, svg, src, fit, game, chip, ago, launch, toggleFav, runApp, loadPlaytime, listOf, platLabel, platIcon, achList, currentWallpaper, currentTheme */
+/* global LW, api, Ext, S, $, esc, t, svg, src, fit, game, chip, ago, launch, toggleFav, runApp, loadPlaytime, listOf, platLabel, platIcon, achList, currentWallpaper, bigTheme, bigStyleOf */
 // Big screen: the library in large type for a TV or a handheld, driven by a gamepad, the arrow keys or the mouse.
 // Tabs along the top (Home, All games, Favorites, each platform, Apps), tiles below, and a page for the game you open.
 
@@ -57,6 +57,13 @@ function bigHints() {
     .map(([k, l]) => `<span>${keys[k].split(' ').map(x => `<kbd>${x}</kbd>`).join('')}${esc(t(l))}</span>`).join('');
 }
 
+const bigHtml = (tabs, tab, body, g) => `<header class="big-head">
+      ${g ? '<span></span>' : `<nav class="big-tabs">${tabs.map(([k, label, icon]) => `<button class="${tab === k ? 'on' : ''}" data-big="tab" data-tab="${esc(k)}" data-k="tab/${esc(k)}" ${tab === k ? 'aria-current="page"' : ''}>${icon}${esc(label)}</button>`).join('')}</nav>`}
+      <time id="big-clock"></time><button data-big="exit" data-k="exit">${svg('close')}${esc(t('bigExit'))}</button></header>
+    ${g || tab === 'apps' ? '' : '<div id="big-now" class="big-now"></div>'}
+    <div id="big-body" class="big-body">${body}</div>
+    <footer class="big-foot"><div id="big-hints">${bigHints()}</div><div id="big-note" role="status"></div></footer>`;
+
 // Redraws the page and puts focus and scrolling back where they were.
 Big.render = () => {
   if (!Big.on) return;
@@ -66,31 +73,39 @@ Big.render = () => {
   if (!tabs.some(([k]) => k === Big.tab)) Big.tab = 'home';
   const note = $('#big-note'); // a message on screen outlives the redraw
   const page = g ? `game/${g.id}` : Big.tab, same = ui.dataset.page === page;
-  const top = same ? $('#big-body')?.scrollTop : 0, rows = same ? Object.fromEntries([...ui.querySelectorAll('.big-row')].map(r => [r.dataset.row, r.scrollLeft])) : {};
+  // A theme may scroll the page and its rows either way.
+  const at = same ? [...ui.querySelectorAll('#big-body, .big-row')].map(r => [r.dataset.row, r.scrollLeft, r.scrollTop]) : [];
   ui.dataset.page = page;
-  ui.innerHTML = `<header class="big-head">
-      ${g ? '<span></span>' : `<nav class="big-tabs">${tabs.map(([k, label, icon]) => `<button class="${Big.tab === k ? 'on' : ''}" data-big="tab" data-tab="${esc(k)}" data-k="tab/${esc(k)}" ${Big.tab === k ? 'aria-current="page"' : ''}>${icon}${esc(label)}</button>`).join('')}</nav>`}
-      <time id="big-clock"></time><button data-big="exit" data-k="exit">${svg('close')}${esc(t('bigExit'))}</button></header>
-    ${g || Big.tab === 'apps' ? '' : '<div id="big-now" class="big-now"></div>'}
-    <div id="big-body" class="big-body">${g ? bigGame(g) : bigBody()}</div>
-    <footer class="big-foot"><div id="big-hints">${bigHints()}</div><div id="big-note" role="status"></div></footer>`;
+  ui.innerHTML = bigHtml(tabs, Big.tab, g ? bigGame(g) : bigBody(), g);
   if (note) $('#big-note').replaceWith(note);
   bigClock();
-  for (const r of ui.querySelectorAll('.big-row')) r.scrollLeft = rows[r.dataset.row] || 0;
-  $('#big-body').scrollTop = top || 0;
+  for (const r of ui.querySelectorAll('#big-body, .big-row')) { const p = at.find(x => x[0] === r.dataset.row); if (p) [, r.scrollLeft, r.scrollTop] = p; }
   const all = [...ui.querySelectorAll('[data-k]')];
-  (all.find(b => b.dataset.k === Big.key) || $('#big-body [data-k]') || all.find(b => b.classList.contains('on')) || all[0]).focus({ preventScroll: same });
+  const now = all.find(b => b.dataset.k === Big.key) || $('#big-body [data-k]') || all.find(b => b.classList.contains('on')) || all[0];
+  now.focus({ preventScroll: same });
+  // A redraw stops a scroll on its way to the tile the keys just reached, so finish it. With the mouse, the page stays put.
+  if (same && $('#big').classList.contains('no-mouse')) now.scrollIntoView({ block: 'center', inline: 'center' });
 };
 const bigClock = () => { const c = $('#big-clock'); if (c) c.textContent = new Date().toLocaleTimeString(S.settings.lang, { hour: 'numeric', minute: '2-digit' }); };
 
-// The theme's bigScreen section, and the wallpaper: your own picture, else the theme's for big screen, else the app's.
+// Behind an app theme: your own picture, else the theme's for big screen, else the app's. Behind a big screen theme: its own
+// wallpaper, else your picture; nothing comes from the app's theme.
+function bigPaper(theme, st) {
+  const own = S.settings.wallpaper?.mode;
+  if (st.attrs.background === 'plain') return null;
+  return theme ? st.wallpaper || (own === 'image' ? currentWallpaper() : null) : own === 'none' ? null : own === 'image' ? currentWallpaper() : st.wallpaper || currentWallpaper();
+}
+// The big screen theme, or the app theme's bigScreen section.
 Big.style = () => {
-  const el = $('#big'), st = LW.themeStyle(currentTheme().theme).big;
+  const el = $('#big'), theme = bigTheme(), st = bigStyleOf(theme);
+  // Either theme's CSS could restyle the other's page, so only the one on screen applies.
+  $('#big-css').textContent = Big.on ? st.css : '';
+  $('#theme-css').disabled = Big.on && !!theme;
   el.removeAttribute('style');
   for (const [k, v] of Object.entries(st.vars)) el.style.setProperty(k, v);
   Object.assign(el.dataset, st.attrs);
-  const own = S.settings.wallpaper?.mode, w = own === 'none' ? null : own === 'image' ? currentWallpaper() : st.wallpaper || currentWallpaper();
-  $('#big-paper').hidden = !w || st.attrs.background === 'plain';
+  const w = bigPaper(theme, st);
+  $('#big-paper').hidden = !w;
   if (!w) return;
   $('#big-paper > i').style.backgroundImage = w.image;
   for (const [k, v] of Object.entries(w.vars)) el.style.setProperty(k, v);
@@ -126,6 +141,7 @@ Big.stop = () => {
   clearInterval(Big.clock); clearTimeout(bigArtTimer);
   $('#big').hidden = true;
   document.body.classList.remove('big-on');
+  Big.style();
   if (!Big.wasFull) api.fullscreen(false).catch(() => {});
 };
 
@@ -220,3 +236,25 @@ document.addEventListener('focusin', e => {
   if (g || b.dataset.big === 'app') bigArt(g);
 });
 document.addEventListener('mousemove', () => { if (Big.on) $('#big').classList.remove('no-mouse'); });
+
+// Settings → Themes: big screen in miniature, in the theme data-id names. It is the real page with made-up games, drawn at
+// 1280 x 720 and scaled down, in a shadow root so that neither the app's styles nor the theme's CSS cross over.
+const bigSample = [['#1f7a5a', '#0b2f33'], ['#d9694f', '#4b1f49'], ['#3f7fd0', '#16264f'], ['#e0a63a', '#6b2d1f'], ['#8a5bd6', '#241a4d'], ['#4aa7a0', '#1d3140'], ['#c74a68', '#331a35']].map(([a, b], i) => ({
+  id: String(i), name: ['Glimmerfen', 'Saltmarsh Line', 'Tidewarden', 'Dune Surveyor', 'Orbit Ninety-One', 'Kite Season', 'Quiet Reactor'][i],
+  image: `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 92 43" preserveAspectRatio="xMidYMid slice"><linearGradient id="g" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><path fill="url(#g)" d="M0 0h92v43H0z"/><circle cx="62" cy="15" r="8" fill="#fff" opacity=".35"/><path fill="${b}" d="M0 34l18-12 16 9 20-14 38 20v6H0z"/></svg>`)}`,
+}));
+if (window.customElements) customElements.define('big-shot', class extends HTMLElement {
+  connectedCallback() {
+    const theme = Ext.bigs.find(x => x.id === this.dataset.id), st = bigStyleOf(theme), w = bigPaper(theme, st);
+    const css = Object.entries({ ...st.vars, ...w?.vars }).map(([k, v]) => `${k}:${v}`).join(';'), focus = bigTile(bigSample[0], 'a').replace('class="', 'class="focus ');
+    const row = (id, name, tiles) => `<section><h2>${esc(name)}</h2><div class="big-row" data-row="${id}">${tiles}</div></section>`, tiles = l => l.map(g => bigTile(g, 'a')).join('');
+    this.attachShadow({ mode: 'open' }).innerHTML = `<link rel="stylesheet" href="style.css"><style>.big .focus { outline: 3px solid var(--accent); outline-offset: 3px; }</style><style id="css"></style>
+      <div class="big shot-big" style="${esc(css)}" data-background="${st.attrs.background}" data-tiles="${st.attrs.tiles}">
+        <div class="wallpaper" ${w ? '' : 'hidden'}><i style="${esc(w ? `background-image:${w.image}` : '')}"></i></div>
+        <div class="big-art">${st.attrs.background === 'game' ? `<img src="${esc(bigSample[0].image)}" alt="">` : ''}</div>
+        <div class="big-ui" data-page="home">${bigHtml(Big.tabs().slice(0, 4), 'home', row('a', t('bigRecent'), focus + tiles(bigSample.slice(1))) + row('b', t('favorites'), tiles(bigSample.slice(2, 6))), null)}</div></div>`;
+    this.shadowRoot.querySelector('#css').textContent = st.css.replace(/:focus(?![\w-])/g, '.focus'); // as text: CSS from a theme is no HTML
+    this.shadowRoot.querySelector('#big-now').innerHTML = `<h1>${esc(bigSample[0].name)}</h1><p class="big-meta">24h 10m</p>`;
+    this.shadowRoot.querySelector('#big-clock').textContent = '20:45';
+  }
+});

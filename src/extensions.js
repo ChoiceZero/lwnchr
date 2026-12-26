@@ -1,5 +1,5 @@
 'use strict';
-/* global Stats, Db, S, t, esc, svg, $, save, saveSoon, render, renderPanel, renderStore, refreshStore, loadApps, loadOwnedPlats, updateChannel, renderSide, platIcon, platLabel, flash, chipBtn, LW, api, STR, PAGE, DEV, setPage, setting, setOpt */
+/* global Stats, Db, S, t, esc, svg, $, save, saveSoon, render, renderPanel, renderStore, refreshStore, loadApps, loadOwnedPlats, updateChannel, renderSide, Big, platIcon, platLabel, flash, chipBtn, LW, api, STR, PAGE, DEV, setPage, setting, setOpt */
 // Plugins, themes, language packs and galleries.
 //
 // Plugin: a folder with plugin.json (manifest) and a JS entry file. Plugins call lwnchr.register({ scan, owned, achievements })
@@ -11,14 +11,15 @@
 // Database plugins, lwnchr.register({ charts, search, summary, info }), fill the Database tab and the facts next to a
 // game's description (database.js).
 // Theme: one JSON file with colors, font, radius, layout and extra CSS (see LW.themeStyle).
+// Big screen theme: one JSON file with the look and layout of big screen, whatever the app's theme is (see LW.bigStyle).
 // Language pack: one JSON file with the UI strings, by table (app, pages, plugins). Missing strings fall back to English.
-// Built-ins ship in src/plugins, src/themes and src/langs. User copies live in the app data folder and replace a built-in
+// Built-ins ship in src/plugins, src/themes, src/bigthemes and src/langs. User copies live in the app data folder and replace a built-in
 // with the same id. Galleries are GitHub repos with a gallery.json that lists what to install.
 
 const DEFAULT_GALLERY = 'https://github.com/ChoiceZero/lwnchr-plugins';
 const GALLERY_SITE = 'https://choicezero.github.io/lwnchr-plugins/';
 const PERMS = ['fs', 'registry', 'network', 'library'];
-const Ext = { plugins: [], themes: [], langs: [], galleries: {}, ui: { open: null, edit: null, gal: 'plugins', repos: { text: '', bad: false }, link: null } };
+const Ext = { plugins: [], themes: [], bigs: [], langs: [], galleries: {}, ui: { open: null, edit: null, gal: 'plugins', look: 'themes', repos: { text: '', bad: false }, link: null } };
 
 const XS = {
   en: {
@@ -40,10 +41,11 @@ const XS = {
     langNote: 'Language packs translate lwnchr. Strings a pack leaves out show in English, and its text may only use simple formatting. Each game can also have its own language, in its editor.',
     builtin: 'Built-in', userItem: 'Installed', overrides: 'Replaces built-in', off: 'Off',
     configure: 'Settings', edit: 'Edit', remove: 'Remove', reset: 'Reset to built-in', update: 'Update to {0}', plugUpdates: 'Plugin updates', install: 'Install', installed: 'Installed',
-    newPlugin: 'New plugin', newTheme: 'New theme', duplicate: 'Duplicate', use: 'Use', inUse: 'In use', repository: 'Repository', by: 'by {0}',
+    newPlugin: 'New plugin', newTheme: 'New theme', newBig: 'New big screen theme', bigs: 'Big screen themes', lookApp: 'App', lookBig: 'Big screen', bigFollow: 'Same as the app', bigFollowNote: 'Uses the colors and the wallpaper of the app\'s theme.', duplicate: 'Duplicate', use: 'Use', inUse: 'In use', repository: 'Repository', by: 'by {0}',
     permFs: 'Reads files', permRegistry: 'Reads the Windows registry', permNetwork: 'Network: {0}', permLibrary: 'Reads your library, playtime and sessions', permApps: 'Chooses the programs the Apps tab starts', permEmulators: 'Suggests the programs that start your games', noPerms: 'No special access',
     sandboxNote: 'Plugins run in a sandbox and can only use the access listed on their card. Install plugins only from galleries you trust.',
     themeNote: 'Themes set colors, fonts, corners, the wallpaper, big screen and the layout: where everything goes, which tabs there are, the icons and, with CSS, anything else. If a theme breaks the window, press Ctrl+Shift+D to go back to Dark.',
+    bigNote: 'Layouts for big screen (B), with their own colors, font and wallpaper. They don\'t change the app, and the app\'s theme doesn\'t change them. If one breaks big screen, press Ctrl+Shift+D there.',
     galleries: 'Plugin repositories', repoCounts: '{0} plugins, {1} themes, {2} languages', addGallery: 'Add', galleryPh: 'https://github.com/owner/repo', badGallery: 'Use a GitHub repository link, like https://github.com/owner/repo, or an https link to a folder with a gallery.json file.',
     galleryEmpty: 'This gallery lists nothing yet.', galleryError: "Couldn't load this gallery: {0}", galleryNote: 'Add as many as you like: paste one link per line. A gallery is a GitHub repository or a web folder with a gallery.json file. The format is described in the default gallery\'s README.',
     editTitle: 'Edit {0}', newTitle: 'New {0}', save: 'Save', cancel: 'Cancel', saved: 'Saved {0}', installedMsg: 'Installed {0}', newPermsOff: 'Installed {0}. It asks for new access ({1}), so it is off until you turn it on.', removed: 'Removed {0}',
@@ -69,7 +71,7 @@ const XS = {
     wallpaper: 'Wallpaper', wpTheme: 'From the theme', wpImage: 'My own image', wpNone: 'None', wpNoTheme: 'The theme in use has no wallpaper.', wpPath: 'Image', wpDim: 'Darken', wpBlur: 'Blur', wpPanels: 'Panel opacity', wpNote: 'Also behind big screen, for themes that show it there.',
     themeAccentNote: 'Replaces the theme\'s own accent until you pick another theme.',
     browseSite: 'Browse the gallery site',
-    linkPlugin: 'Install this plugin?', linkTheme: 'Install this theme?', linkLang: 'Install this language pack?',
+    linkPlugin: 'Install this plugin?', linkTheme: 'Install this theme?', linkBig: 'Install this big screen theme?', linkLang: 'Install this language pack?',
     linkOfficial: 'From lwnchr\'s own gallery.', linkThird: 'Third-party: this is not from lwnchr\'s gallery.',
     linkHistory: '{0} from another gallery is installed. This one replaces it and gets the history it saved. To keep that history from it, cancel and delete the installed plugin\'s data first.',
     linkThirdText: 'It comes from {0}. The lwnchr developers haven\'t checked it and aren\'t responsible for what it does: it could hold malware or a scam. Install it only if you trust whoever runs that gallery.',
@@ -106,10 +108,11 @@ const XS = {
     langNote: 'Los paquetes de idioma traducen lwnchr. Los textos que falten se muestran en inglés, y solo pueden usar formato sencillo. Cada juego también puede tener su propio idioma, en su editor.',
     builtin: 'Incluido', userItem: 'Instalado', overrides: 'Sustituye al incluido', off: 'Desactivado',
     configure: 'Ajustes', edit: 'Editar', remove: 'Quitar', reset: 'Volver al incluido', update: 'Actualizar a {0}', plugUpdates: 'Actualizaciones de plugins', install: 'Instalar', installed: 'Instalado',
-    newPlugin: 'Nuevo plugin', newTheme: 'Nuevo tema', duplicate: 'Duplicar', use: 'Usar', inUse: 'En uso', repository: 'Repositorio', by: 'de {0}',
+    newPlugin: 'Nuevo plugin', newTheme: 'Nuevo tema', newBig: 'Nuevo tema de pantalla grande', bigs: 'Temas de pantalla grande', lookApp: 'Aplicación', lookBig: 'Pantalla grande', bigFollow: 'Igual que la aplicación', bigFollowNote: 'Usa los colores y el fondo del tema de la aplicación.', duplicate: 'Duplicar', use: 'Usar', inUse: 'En uso', repository: 'Repositorio', by: 'de {0}',
     permFs: 'Lee archivos', permRegistry: 'Lee el registro de Windows', permNetwork: 'Red: {0}', permLibrary: 'Lee tu biblioteca, tiempo de juego y sesiones', permApps: 'Elige los programas que abre la pestaña Aplicaciones', permEmulators: 'Sugiere los programas que inician tus juegos', noPerms: 'Sin accesos especiales',
     sandboxNote: 'Los plugins se ejecutan aislados y solo pueden usar los accesos que muestra su tarjeta. Instala plugins solo de galerías de confianza.',
     themeNote: 'Los temas definen colores, fuentes, esquinas, el fondo, la pantalla grande y la disposición: dónde va cada cosa, qué pestañas hay, los iconos y, con CSS, todo lo demás. Si un tema rompe la ventana, pulsa Ctrl+Mayús+D para volver al tema Dark.',
+    bigNote: 'Disposiciones para la pantalla grande (B), con sus propios colores, fuente y fondo. No cambian la aplicación, y el tema de la aplicación no las cambia. Si uno rompe la pantalla grande, pulsa ahí Ctrl+Mayús+D.',
     galleries: 'Repositorios de plugins', repoCounts: '{0} plugins, {1} temas, {2} idiomas', addGallery: 'Añadir', galleryPh: 'https://github.com/usuario/repo', badGallery: 'Usa un enlace a un repositorio de GitHub, como https://github.com/usuario/repo, o un enlace https a una carpeta con un archivo gallery.json.',
     galleryEmpty: 'Esta galería aún no tiene nada.', galleryError: 'No se pudo cargar esta galería: {0}', galleryNote: 'Añade todos los que quieras: pega un enlace por línea. Una galería es un repositorio de GitHub o una carpeta web con un archivo gallery.json. El formato está descrito en el README de la galería predeterminada.',
     editTitle: 'Editar {0}', newTitle: 'Nuevo: {0}', save: 'Guardar', cancel: 'Cancelar', saved: 'Guardado: {0}', installedMsg: 'Instalado: {0}', newPermsOff: 'Instalado: {0}. Pide accesos nuevos ({1}), así que queda apagado hasta que lo actives.', removed: 'Quitado: {0}',
@@ -135,7 +138,7 @@ const XS = {
     wallpaper: 'Fondo', wpTheme: 'El del tema', wpImage: 'Mi propia imagen', wpNone: 'Ninguno', wpNoTheme: 'El tema en uso no tiene fondo.', wpPath: 'Imagen', wpDim: 'Atenuar', wpBlur: 'Desenfoque', wpPanels: 'Opacidad de los paneles', wpNote: 'También detrás de la pantalla grande, con los temas que lo muestran ahí.',
     themeAccentNote: 'Sustituye al acento del tema hasta que elijas otro tema.',
     browseSite: 'Ver la web de la galería',
-    linkPlugin: '¿Instalar este plugin?', linkTheme: '¿Instalar este tema?', linkLang: '¿Instalar este paquete de idioma?',
+    linkPlugin: '¿Instalar este plugin?', linkTheme: '¿Instalar este tema?', linkBig: '¿Instalar este tema de pantalla grande?', linkLang: '¿Instalar este paquete de idioma?',
     linkOfficial: 'De la galería propia de lwnchr.', linkThird: 'De terceros: no es de la galería de lwnchr.',
     linkHistory: 'Ya tienes {0} de otra galería. Este lo sustituye y recibe el historial que guardó. Para que no lo reciba, cancela y borra antes los datos del plugin instalado.',
     linkThirdText: 'Viene de {0}. Los desarrolladores de lwnchr no lo han revisado y no se hacen responsables de lo que haga: podría contener malware o una estafa. Instálalo solo si confías en quien lleva esa galería.',
@@ -236,9 +239,10 @@ async function loadPlugins() {
   stopRuns();
 }
 
-// Themes and language packs are single JSON files; the record keeps the parsed file under its kind (x.theme, x.lang).
+// Themes and language packs are single JSON files; the record keeps the parsed file under its kind (x.theme, x.big, x.lang).
 const FILES = {
   theme: { dir: 'themes', idRe: ID_RE, check: x => themeError(x), list: () => Ext.themes },
+  big: { dir: 'bigthemes', idRe: ID_RE, check: x => themeError(x), list: () => Ext.bigs },
   lang: { dir: 'langs', idRe: LANG_ID, check: x => langError(x), list: () => Ext.langs },
 };
 
@@ -259,6 +263,7 @@ async function loadFiles(kind, core = []) {
   return [...list.values()];
 }
 const loadThemes = async () => { Ext.themes = await loadFiles('theme'); };
+const loadBigs = async () => { Ext.bigs = await loadFiles('big'); };
 
 /* ---------- plugin state ---------- */
 const pluginState = id => { const all = S.settings.plugins ??= {}; return Object.prototype.hasOwnProperty.call(all, id) ? all[id] : (all[id] = {}); };
@@ -853,7 +858,7 @@ async function loadGallery(url, force) {
     const g = await api.getJSON(`${base}gallery.json`);
     const entries = (list, kind) => (Array.isArray(list) ? list : []).filter(e => (FILES[kind]?.idRe || ID_RE).test(e?.id || '') && /^[\w./-]+$/.test(e.path || '') && !e.path.includes('..'))
       .map(e => ({ ...e, kind, name: str(e.name) || e.id }));
-    Ext.galleries[url] = { base, name: str(g.name) || url, description: str(g.description, 1000), plugins: entries(g.plugins, 'plugin'), themes: entries(g.themes, 'theme'), langs: entries(g.languages, 'lang') };
+    Ext.galleries[url] = { base, name: str(g.name) || url, description: str(g.description, 1000), plugins: entries(g.plugins, 'plugin'), themes: entries(g.themes, 'theme'), bigs: entries(g.bigThemes, 'big'), langs: entries(g.languages, 'lang') };
   } catch (e) {
     Ext.galleries[url] = { error: String(e?.message || e) };
   }
@@ -1041,7 +1046,7 @@ async function installLink() {
     if (!galleries().includes(l.url)) { galleries().push(l.url); save(); }
     closeLink();
     // Show the new item, unless that would close setup or an editor.
-    if (['view', 'settings'].includes(S.mode) && !Ext.ui.edit) { S.mode = 'settings'; S.setSec = l.kind + 's'; render(); }
+    if (['view', 'settings'].includes(S.mode) && !Ext.ui.edit) { S.mode = 'settings'; S.setSec = l.kind === 'big' ? 'themes' : l.kind + 's'; if (S.setSec === 'themes') Ext.ui.look = l.kind + 's'; render(); }
   }
   renderPanel();
   return Ext.takeLink(); // one that arrived during the install was left waiting
@@ -1053,7 +1058,7 @@ Ext.linkHtml = () => {
   const policy = l.manifest?.dataPolicy && (l.review || can), asks = policy && can;
   const note = (text, warn) => `<p class="note ${warn ? 'ext-warn' : ''}">${esc(text)}</p>`;
   return `<div class="island ask" role="dialog" aria-modal="true" aria-labelledby="ov-title" tabindex="-1">
-    <h2 id="ov-title">${esc(xt(l.review ? 'policy' : { plugin: 'linkPlugin', theme: 'linkTheme', lang: 'linkLang' }[l.kind]))}</h2>
+    <h2 id="ov-title">${esc(xt(l.review ? 'policy' : { plugin: 'linkPlugin', theme: 'linkTheme', big: 'linkBig', lang: 'linkLang' }[l.kind]))}</h2>
     <div class="island-body">
       ${!l.ready ? note(xt('loading')) : ''}
       ${l.error ? note(l.error, true) : ''}
@@ -1079,6 +1084,7 @@ Ext.linkHtml = () => {
 async function saveFile(kind, data) {
   await api.user.write(FILES[kind].dir, `${data.id}.json`, JSON.stringify(data, null, 2));
   if (kind === 'theme') { await loadThemes(); if ((S.settings.theme || 'dark') === data.id) applyTheme(); }
+  else if (kind === 'big') { await loadBigs(); Big.style(); }
   else { await loadLangs(); applyLangs(); render(); }
 }
 
@@ -1124,9 +1130,9 @@ async function openEditor(kind, id, copy) {
       files = [['plugin.json', JSON.stringify(manifest, null, 2)], ['main.js', NEW_PLUGIN_CODE]];
       copy = true;
     }
-  } else if (kind === 'theme') {
-    const src = (Ext.themes.find(x => x.id === id) || currentTheme()).theme;
-    const theme = copy ? { ...src, id: uniqueId('my-theme'), name: `${src.name || 'Theme'} (copy)`, author: '', repository: '' } : src;
+  } else if (kind !== 'lang') {
+    const src = (FILES[kind].list().find(x => x.id === id) || (kind === 'theme' ? currentTheme() : bigTheme() || Ext.bigs[0]))[kind];
+    const theme = copy ? { ...src, id: kind === 'theme' ? uniqueId('my-theme') : uniqueId('my-big-theme', Ext.bigs), name: `${src.name || 'Theme'} (copy)`, author: '', repository: '' } : src;
     files = [[`${theme.id}.json`, JSON.stringify(theme, null, 2)]];
   } else {
     // A new language starts as a full copy of English, so every string is there to translate.
@@ -1195,6 +1201,7 @@ async function removeItem(kind, id) {
   } finally { if (kind === 'plugin') replacing.delete(id); }
   if (kind === 'plugin') invalidateScans();
   else if (kind === 'theme') { await loadThemes(); if (!Ext.themes.some(x => x.id === S.settings.theme)) S.settings.theme = 'dark'; applyTheme(); }
+  else if (kind === 'big') { await loadBigs(); if (!bigTheme()) delete S.settings.bigTheme; Big.style(); }
   else { await loadLangs(); applyLangs(); render(); }
   save(); flash(esc(xt('removed', rec.manifest?.name || rec[kind]?.name || id))); renderPanel();
 }
@@ -1308,7 +1315,7 @@ function langCard(x) {
   </div>`;
 }
 
-const entryIcon = e => e.kind === 'plugin' ? platIcon(e.platform) || svg(TYPE_ICON[e.type] || 'plugins') : svg(e.kind === 'lang' ? 'globe' : 'palette');
+const entryIcon = e => e.kind === 'plugin' ? platIcon(e.platform) || svg(TYPE_ICON[e.type] || 'plugins') : svg({ lang: 'globe', big: 'big' }[e.kind] || 'palette');
 // How a gallery entry compares with what is here. action: 'install', 'update' or '' (nothing newer); why: what keeps a
 // plugin from running on this lwnchr or system.
 function entryState(e) {
@@ -1323,12 +1330,12 @@ function entryState(e) {
 // The added repositories: name, address, what each one lists, and Remove for all but the default one.
 const reposHtml = () => `<ul class="repos">${galleries().map(url => {
   const g = Ext.galleries[url];
-  const has = !g || g.loading ? xt('loading') : g.error ? xt('galleryError', g.error) : xt('repoCounts', g.plugins.length, g.themes.length, g.langs.length);
+  const has = !g || g.loading ? xt('loading') : g.error ? xt('galleryError', g.error) : xt('repoCounts', g.plugins.length, g.themes.length + g.bigs.length, g.langs.length);
   return `<li>${svg('github')}<div><b>${esc(g?.name || url)}</b><a href="${esc(url)}">${esc(url.replace(/^https:\/\//, ''))}</a><span class="note ${g?.error ? 'ext-warn' : ''}">${esc(has)}</span></div>
     ${url === DEFAULT_GALLERY ? `<span class="tag">${esc(xt('builtin'))}</span>` : `<button class="icon-btn" data-act="ext-gal-remove" data-url="${esc(url)}" title="${esc(xt('remove'))}" aria-label="${esc(`${xt('remove')}: ${g?.name || url}`)}">${svg('deleting')}</button>`}</li>`;
 }).join('')}</ul>`;
 
-// One gallery's plugins, themes or languages (Ext.ui.gal).
+// One gallery's plugins, themes, big screen themes or languages (Ext.ui.gal).
 function galleryHtml(url) {
   const g = Ext.galleries[url];
   const head = `<div class="gal-h">${svg('github')}<a href="${esc(url)}">${esc(g?.name || url)}</a></div>`;
@@ -1355,7 +1362,7 @@ function galleryHtml(url) {
 
 function editorHtml(ed) {
   const name = ed.id ? (ed.kind === 'plugin' ? Ext.plugins.find(p => p.id === ed.id)?.manifest?.name : FILES[ed.kind].list().find(x => x.id === ed.id)?.[ed.kind]?.name) || ed.id
-    : xt({ plugin: 'newPlugin', theme: 'newTheme', lang: 'newLang' }[ed.kind]);
+    : xt({ plugin: 'newPlugin', theme: 'newTheme', big: 'newBig', lang: 'newLang' }[ed.kind]);
   return setPage(ed.id ? xt('editTitle', name) : name, `${ed.files.map((f, i) => setting(f.name,
       `<textarea class="input mono code" id="ext-f${i}" data-ext-file="${i}" spellcheck="false" autocomplete="off">${esc(f.text)}</textarea>`, { id: `ext-f${i}` })).join('')}
     ${ed.error ? `<p class="note ext-warn">${esc(ed.error)}</p>` : ''}
@@ -1364,9 +1371,11 @@ function editorHtml(ed) {
 
 // "New plugin", "New theme" or "New language", shown beside that list's title.
 Ext.newButton = tab => {
-  const n = { plugins: ['plugin', 'newPlugin'], themes: ['theme', 'newTheme'], langs: ['lang', 'newLang'] }[tab];
+  const n = { plugins: ['plugin', 'newPlugin'], themes: ['theme', 'newTheme'], bigs: ['big', 'newBig'], langs: ['lang', 'newLang'] }[tab];
   return n ? `<button class="btn" data-act="ext-new" data-kind="${n[0]}">${svg('new')}${esc(xt(n[1]))}</button>` : '';
 };
+// The two panels of Settings → Themes: the app's themes, and those of big screen.
+Ext.themeTabs = () => `<div class="chips gal-tabs">${[['themes', 'lookApp'], ['bigs', 'lookBig']].map(([k, l]) => chipBtn('ext-look', k, Ext.ui.look, xt(l))).join('')}</div>`;
 // One plugins, themes, languages or gallery section of the Settings page (or the editor, while it is open).
 Ext.section = tab => {
   if (Ext.ui.edit) return editorHtml(Ext.ui.edit);
@@ -1375,14 +1384,15 @@ Ext.section = tab => {
   if (tab === 'plugins') setTimeout(checkAll);
   const disclaimer = `<p class="note warn disclaimer">${svg('warn')}<span>${esc(xt('disclaimer'))}</span></p>`;
   return tab === 'plugins' ? `<p class="set-intro">${esc(xt('sandboxNote'))}</p>${disclaimer}${[...Ext.plugins].sort((a, b) => !!pluginUpdate(b) - !!pluginUpdate(a)).map(pluginCard).join('')}`
-    : tab === 'themes' ? setting(xt('themes'), `<p class="note">${esc(xt('themeNote'))}</p><div class="theme-grid">${Ext.themes.map(themeCard).join('')}</div>`, { acts: Ext.newButton('themes') })
+    : tab === 'themes' ? setting(xt('themes'), `<p class="note">${esc(xt('themeNote'))}</p><div class="theme-grid">${Ext.themes.map(x => themeCard(x)).join('')}</div>`, { acts: Ext.newButton('themes') })
+    : tab === 'bigs' ? bigSection()
     : tab === 'langs' ? `<p class="set-intro">${esc(xt('langNote'))}</p>${languages().map(l => langCard(Ext.langs.find(x => x.id === l.id))).join('')}`
     : tab === 'data' ? dataHtml()
     : disclaimer + setting(xt('galleries'), `${reposHtml()}
       <div class="field"><textarea class="input ${repos.bad ? 'bad' : ''}" id="ext-gal-url" rows="2" placeholder="${esc(xt('galleryPh'))}" spellcheck="false" aria-describedby="ext-gal-note">${esc(repos.text)}</textarea>
         <button class="btn" data-act="ext-gal-add">${svg('new')}${esc(xt('addGallery'))}</button></div>
       <p class="note ${repos.bad ? 'ext-warn' : ''}" id="ext-gal-note" aria-live="polite">${repos.bad ? esc(xt('badGallery')) : `${esc(xt('galleryNote'))} <a href="${GALLERY_SITE}">${esc(xt('browseSite'))}</a>`}</p>`, { id: 'ext-gal-url' })
-      + `<div class="chips gal-tabs">${['plugins', 'themes', 'langs'].map(k => chipBtn('ext-gal-tab', k, Ext.ui.gal, xt(k))).join('')}</div>
+      + `<div class="chips gal-tabs">${['plugins', 'themes', 'bigs', 'langs'].map(k => chipBtn('ext-gal-tab', k, Ext.ui.gal, xt(k))).join('')}</div>
       ${galleries().map(galleryHtml).join('')}`;
 };
 
@@ -1437,10 +1447,11 @@ document.addEventListener('click', async e => {
       if (kind === 'plugin' && pluginState(id).data) { Ext.ui.wipe = { id, remove: true }; return renderPanel(); }
       return removeItem(kind, id);
     case 'ext-wp-pick': { const p = await api.pick('image'); if (p) { setWallpaper({ image: p }); renderPanel(); } return; }
-    case 'ext-use': return kind === 'lang' ? setLang(id) : setTheme(id);
+    case 'ext-use': return kind === 'lang' ? setLang(id) : kind === 'big' ? setBigTheme(id) : setTheme(id);
     case 'ext-install': return install(url, kind, id);
     case 'ext-link-close': closeLink(); return renderPanel();
     case 'ext-link-install': return Ext.ui.link.review ? acceptPolicy() : installLink();
+    case 'ext-look': Ext.ui.look = b.dataset.v; return renderPanel();
     case 'ext-gal-tab': Ext.ui.gal = b.dataset.v; return renderPanel();
     case 'ext-update': {
       const src = updateSource(kind, id);
@@ -1483,7 +1494,7 @@ document.addEventListener('change', e => {
 
 document.addEventListener('keydown', e => {
   // Escape hatch for a theme that makes the window unusable.
-  if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'd') { e.preventDefault(); setTheme('dark'); }
+  if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'd') { e.preventDefault(); if (Big.on && bigTheme()) setBigTheme(''); else setTheme('dark'); }
   // Tab inserts two spaces in the code editor instead of leaving it.
   if (e.key === 'Tab' && e.target.dataset?.extFile && !e.shiftKey) {
     e.preventDefault();
@@ -1494,7 +1505,7 @@ document.addEventListener('keydown', e => {
 });
 
 Ext.init = async () => {
-  await Promise.all([loadPlugins().catch(() => {}), loadThemes().catch(() => {}), loadLangs().catch(e => console.error(e))]);
+  await Promise.all([loadPlugins().catch(() => {}), loadThemes().catch(() => {}), loadBigs().catch(() => {}), loadLangs().catch(e => console.error(e))]);
   // lwnchr no longer has the PlayStation Network plugin, so the sign-in token it kept goes, unless a copy still uses it.
   if (S.settings.plugins?.psn && Ext.plugins.length && !Ext.plugins.some(p => p.id === 'psn')) { delete S.settings.plugins.psn; save(); }
   if (BASE) applyLangs();

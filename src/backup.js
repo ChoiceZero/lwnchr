@@ -6,10 +6,10 @@
 const secretKeys = () => Object.fromEntries(Object.entries(S.settings.plugins || {}).filter(([, st]) => st?.config)
   .map(([id, st]) => [id, secretOf(Ext.plugins.find(p => p.id === id)?.manifest, st.config)]));
 
-// The user's own plugins, themes and language packs: { plugins|themes|langs: { relative path: text } }.
+// The user's own plugins, themes and language packs: { plugins|themes|bigthemes|langs: { relative path: text } }.
 async function userFiles() {
   const files = {};
-  for (const kind of ['plugins', 'themes', 'langs']) {
+  for (const kind of LW.BACKUP_KINDS) {
     for (const name of await api.user.list(kind)) {
       const paths = kind === 'plugins' ? (await api.user.list(kind, name)).map(f => `${name}/${f}`) : [name];
       for (const path of paths) {
@@ -56,7 +56,7 @@ async function applyImport(mode) {
     const keys = secretKeys();
     for (const id of LW.backupIds(b.files, 'plugins')) delete keys[id];
     const have = {};
-    for (const kind of ['plugins', 'themes', 'langs']) have[kind] = new Set(await api.user.list(kind));
+    for (const kind of LW.BACKUP_KINDS) have[kind] = new Set(await api.user.list(kind));
     // Merge installs a plugin only where none is installed. Settings left behind by a removed plugin of that id
     // (its keys too) belong to other code, so the backup's settings for it are used instead.
     const settingsHere = { ...S.settings, plugins: { ...S.settings.plugins } };
@@ -89,7 +89,7 @@ async function applyImport(mode) {
     S.games = r.games;
     S.settings = staged;
     await persist();
-    for (const kind of ['plugins', 'themes', 'langs']) {
+    for (const kind of LW.BACKUP_KINDS) {
       // plugin.json goes last, so a plugin cut short has no manifest and doesn't run.
       const files = Object.entries(b.files[kind] || {}).sort(([a], [z]) => a.endsWith('/plugin.json') - z.endsWith('/plugin.json'));
       for (const [path, text] of files) {
@@ -117,7 +117,7 @@ async function applyImport(mode) {
 function dataHtml() {
   const imp = Ext.ui.import, b = imp?.backup;
   const count = kind => b ? LW.backupIds(b.files, kind).length : 0;
-  const summary = b && xt('importSummary', b.games.length, count('plugins'), count('themes'), count('langs'),
+  const summary = b && xt('importSummary', b.games.length, count('plugins'), count('themes') + count('bigthemes'), count('langs'),
     b.exported ? new Date(b.exported).toLocaleDateString(S.settings.lang, { dateStyle: 'medium' }) : '?', b.app || '?');
   return `<p class="set-intro">${esc(xt('dataNote'))}</p>
     ${setting(xt('exportTitle'), `<label class="check"><input type="checkbox" id="ext-secrets" ${Ext.ui.secrets ? 'checked' : ''}> ${esc(xt('includeSecrets'))}</label>
