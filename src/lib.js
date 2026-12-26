@@ -711,7 +711,7 @@ function cleanMeta(m) {
 }
 const cleanPrice = p => p && Number.isFinite(p.cents) && p.cents >= 0
   ? { cents: Math.round(p.cents), base: num0(p.base), discount: num0(p.discount), currency: /^[A-Z]{3}$/.test(p.currency) ? p.currency : 'USD' } : null;
-// A store item: { key, service, name, image, hero, url, steamAppId?, description, meta, price, players?, badge?, adult?, dlc? }, or null without a name.
+// A store item: { key, service, name, image, hero, url, steamAppId?, description, meta, price, players?, badge?, adult?, dlc?, tempUrl? }, or null without a name.
 function cleanStoreItem(x, fallbackService) {
   const name = text(x?.name, 200);
   if (!name) return null;
@@ -719,10 +719,15 @@ function cleanStoreItem(x, fallbackService) {
   return {
     key: `${service}:${text(String(x.id ?? ''), 200) || steamAppId || norm(name)}`, service, name, image, hero: https(x.hero) || image, steamAppId,
     url: https(x.url) || storeUrl({ name, platform: service }) || '', description: text(x.description, 4000), meta: cleanMeta(x.meta),
-    price: cleanPrice(x.price), players: num0(x.players), badge: x.badge === 'freeNow' ? 'freeNow' : undefined, adult: x.adult === true || undefined, dlc: x.dlc === true || undefined,
+    price: cleanPrice(x.price), players: num0(x.players), badge: x.badge === 'freeNow' ? 'freeNow' : undefined, adult: x.adult === true || undefined, dlc: x.dlc === true || undefined, tempUrl: x.tempUrl === true || undefined,
   };
 }
 
+// A link from a library plugin that starts or installs a game in its launcher ("lutris://…"), or ''. Web pages, files and
+// Windows' own handlers (ms-*, search-ms) aren't launchers.
+const launchUri = v => /^[a-z][\w+.-]*:\/\/\S+$/i.test(text(v, 2000)) && !/^(file|https?|ms|search)\b/i.test(v) ? text(v, 2000) : '';
+
+// shortcut: only for copies of the Epic, GOG and Heroic plugins that don't return "launch" yet; delete it once those are gone.
 // The link that starts an Epic, GOG or Amazon game in Heroic, from its store item key ("gog:<app name>"). Heroic offers to
 // install a game that isn't installed. Null for other stores and for ids that don't belong in a link.
 function heroicUri(key) {
@@ -739,19 +744,21 @@ function launcherLink(url, platform) {
   return app ? { name: 'Steam', uri: `steam://store/${app}` } : null;
 }
 
-// The shortcut editor's starting values for a store item. A game the user owns starts through Steam, or through Heroic when
-// that is where it was found (g.heroic); any other may be owned somewhere else, so its store and path are left for the user to fill in.
+// The shortcut editor's starting values for a store item. A game the user owns starts through Steam, or with the link
+// its library plugin gave (g.launch); any other may be owned somewhere else, so its store and path are left for the user to fill in.
 function draftFromStore(g, owned) {
   return { name: g.name, image: g.image, hero: g.hero, description: g.description, meta: g.meta, steamAppId: g.steamAppId,
-    platform: owned ? g.service : '', path: g.heroic || (owned && g.service === 'steam' && g.steamAppId ? `steam://rungameid/${g.steamAppId}` : '') };
+    platform: owned ? g.service : '', path: g.launch || (owned && g.service === 'steam' && g.steamAppId ? `steam://rungameid/${g.steamAppId}` : '') };
 }
 
 // The games the user put on their wishlist here (settings.wishlist) with g first, or without it when it was there.
-// Prices, player counts and CheapShark's links to a deal go out of date, so they aren't kept.
-function toggleWish(mine, g) {
+// Prices, player counts and links a plugin marked as temporary (tempUrl) go out of date, so they aren't kept. search: the
+// store's search page for the game, when a plugin gives one.
+function toggleWish(mine, g, search) {
   if (mine.some(w => w.key === g.key)) return mine.filter(w => w.key !== g.key);
-  const { price, players, badge, ...kept } = g;
-  if (kept.url.startsWith('https://www.cheapshark.com/')) kept.url = storeUrl({ name: g.name, platform: g.service }) || '';
+  const { price, players, badge, tempUrl, ...kept } = g;
+  // shortcut: CheapShark's links by address, for copies of its plugin before 1.2.1; drop it once those are gone.
+  if (tempUrl || kept.url.startsWith('https://www.cheapshark.com/')) kept.url = search || storeUrl({ name: g.name, platform: g.service }) || '';
   return [kept, ...mine];
 }
 // The Wishlist tab: the games added here, with the fresh details in loaded when they are there, then the ones a service lists.
@@ -1176,5 +1183,5 @@ function typeahead(labels, at, text) {
   return -1;
 }
 
-const LW = { cleanTabs, navTabs, cleanPages, PAGE_IDS, cleanOffers, offerState, fmtSpan, tagChoices, placeMenu, typeahead, isFavorite, toggleFavorite, syncFavorites, nearest, padPress, wallpaper, WALLPAPER, applyEdits, updateKeepsKeys, revertEdits, anySignal, pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, heroicUri, launcherLink, draftFromStore, toggleWish, wishItems, cleanEmulator, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, parseInstallLink, isNewer, pickUpdate, cleanStats, cleanDb, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, parseDesktopEntry, desktopExec, appCategory, macCategory, APP_CATS, iniValue, parseIconTheme, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, fmtDuration, appendPrice, dailyTotals };
+const LW = { cleanTabs, navTabs, cleanPages, cleanOffers, offerState, fmtSpan, tagChoices, placeMenu, typeahead, isFavorite, toggleFavorite, syncFavorites, nearest, padPress, wallpaper, WALLPAPER, applyEdits, updateKeepsKeys, revertEdits, anySignal, pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, launchUri, heroicUri, launcherLink, draftFromStore, toggleWish, wishItems, cleanEmulator, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, parseInstallLink, isNewer, pickUpdate, cleanStats, cleanDb, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, parseDesktopEntry, desktopExec, appCategory, macCategory, APP_CATS, iniValue, parseIconTheme, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, fmtDuration, appendPrice, dailyTotals };
 if (typeof module === 'object') module.exports = LW;

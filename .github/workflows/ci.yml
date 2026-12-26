@@ -42,7 +42,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      # Every library plugin against the runner's real files, registry and Xbox query.
+      # Every library plugin against the runner's real files, registry and package query.
       - run: npm run smoke
       - name: Install WebKitGTK
         if: runner.os == 'Linux'

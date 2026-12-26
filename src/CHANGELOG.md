@@ -7,6 +7,18 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 ### Added
 - **Game giveaways** links to Amazon Luna's page, where Prime members claim their games. Amazon doesn't let programs read its site, so lwnchr doesn't list the games. The plugin's settings turn the link off.
 - **Open in Epic Games** in the details of an offer on the Epic Games Store, on Windows and macOS. Offers that link to a Steam page get **Open in Steam**.
+- Plugins can bring what a new store needs without a new lwnchr: its logo (`icon`) and search page (`storeUrl`) in `plugin.json`, and the link that installs a game in its launcher (`launch`, from the `owned` hook).
+- Metadata plugins can show prices and player counts for games that aren't on Steam. The `live` and `prices` hooks get the games of the plugin's `platform`.
+- Metadata plugins can mark a link that stops working (`tempUrl`), so the wishlist doesn't keep it.
+
+### Changed
+- A plugin made for a newer lwnchr still runs when it lists a metadata hook or a tab position this version doesn't know. Before, lwnchr refused the whole plugin.
+- The **Xbox** plugin now decides which installed packages are games, so an update of the plugin alone can fix it. It asks for file access for that. Other plugins can list the packages too, with `ctx.windows.query('packages')`.
+- The sidebar and Settings draw faster with many plugins.
+
+### Fixed
+- The store filter in **Not installed**, **Explore** and **Wishlist** left out Amazon and every store a plugin adds.
+- A plugin that reads a slow network folder or a named pipe no longer freezes the window.
 
 ## 1.1.1
 

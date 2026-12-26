@@ -314,11 +314,16 @@ test('draftFromStore opens an owned Steam game through Steam, and leaves the sto
   assert.deepEqual([other.name, other.image, other.path, L.platformOf(other)], ['Portal', 'https://x/a.jpg', '', '']);
 });
 
+test('launchUri keeps launcher links, not web pages, files or Windows system handlers', () => {
+  for (const v of ['heroic://launch/gog/1', 'lutris://rungameid/3', 'com.epicgames.launcher://apps/x?action=launch']) assert.equal(L.launchUri(v), v);
+  for (const v of ['https://x.com', 'HTTP://x.com', 'file:///bin/sh', '/bin/sh', 'C:\\a.exe', 'ms-officecmd://x', 'search-ms://x', 'javascript:alert(1)', 'a://b c', 'a://', '', null, 7]) assert.equal(L.launchUri(v), '');
+});
+
 test('heroicUri links the games of the stores Heroic runs, and a draft starts there', () => {
   assert.deepEqual(['gog:1207658924', 'epic:Quail', 'amazon:a.b-c'].map(L.heroicUri), ['heroic://launch/gog/1207658924', 'heroic://launch/legendary/Quail', 'heroic://launch/nile/a.b-c']);
   assert.deepEqual(['steam:400', 'gog:1?gui=false', 'gog:a/b', 'gog:', undefined].map(L.heroicUri), [null, null, null, null, null]);
-  const g = { ...L.cleanStoreItem({ id: '1207658924', name: 'Game' }, 'gog'), heroic: L.heroicUri('gog:1207658924') };
-  assert.deepEqual([L.draftFromStore(g, true).path, L.draftFromStore(g, true).platform], [g.heroic, 'gog']);
+  const g = { ...L.cleanStoreItem({ id: '1207658924', name: 'Game' }, 'gog'), launch: L.heroicUri('gog:1207658924') };
+  assert.deepEqual([L.draftFromStore(g, true).path, L.draftFromStore(g, true).platform], [g.launch, 'gog']);
 });
 
 test('cleanStoreItem keeps known fields and drops unsafe values', () => {
@@ -734,7 +739,24 @@ test('the GOG plugin gives the Steam id Heroic saved, never the cover on GOG ser
     '/h/.config/heroic/store_cache/gog_api_info.json': { gog_1: { game: { releases: [{ platform_id: 'gog', external_id: '1' }, { platform_id: 'steam', external_id: '400' }] } } },
   };
   const got = await plugin('gog').owned({ platform: 'linux', home: '/h', config: {}, join: (...p) => p.join('/'), lines: () => [], fs: { readJSON: async p => files[p] ?? null } });
-  assert.deepEqual(got.map(g => [g.name, g.steamAppId, g.image]), [['One', '400', undefined], ['Two', undefined, undefined]]);
+  assert.deepEqual(got.map(g => [g.name, g.steamAppId, g.image, g.launch]), [['One', '400', undefined, 'heroic://launch/gog/1'], ['Two', undefined, undefined, 'heroic://launch/gog/2']]);
+});
+
+test('the Xbox plugin finds games among the packages, and asks older lwnchr versions the old way', async () => {
+  const files = {
+    'W\\Gdk\\MicrosoftGame.config': '<Game><ShellVisuals StoreLogo="a.png" DefaultDisplayName="Forza &amp; Co" /></Game>', 'W\\Gdk\\AppxManifest.xml': '<Package><Applications><Application Id="Game" /></Applications></Package>',
+    'W\\Res\\MicrosoftGame.config': '<Game><ShellVisuals DefaultDisplayName="ms-resource:Name"/></Game>', 'W\\Res\\AppxManifest.xml': "<DisplayName>ms-resource:Name</DisplayName><Application Executable='a.exe' Id='App'>",
+    'W\\Uwp\\xboxservices.config': '{}', 'W\\Uwp\\AppxManifest.xml': '<DisplayName>Old Game</DisplayName><Application Id="App">',
+    'W\\Bare\\xboxservices.config': '{}', 'W\\Bare\\AppxManifest.xml': '<DisplayName>ms-resource:x</DisplayName><Application Id="App">',
+    'W\\Broken\\MicrosoftGame.config': '', 'W\\Calc\\AppxManifest.xml': '<Application Id="App">',
+  };
+  const packages = ['Gdk', 'Res', 'Uwp', 'Bare', 'Broken', 'Calc'].map(n => ({ name: `Pkg.${n}`, pfn: `${n}_1`, dir: `W\\${n}` }));
+  const ctx = query => ({ windows: { query }, join: (...p) => p.join('\\'), fs: { exists: async p => p in files, read: async p => files[p] ?? null } });
+  const scan = async query => (await plugin('xbox').scan(ctx(query))).map(g => [g.name, g.path]);
+  assert.deepEqual(await scan(async kind => kind === 'packages' && JSON.stringify({ packages, start: { 'Res_1!App': 'Résumé' } })), [['Forza & Co', 'shell:AppsFolder\\Gdk_1!Game'],
+    ['Résumé', 'shell:AppsFolder\\Res_1!App'], ['Old Game', 'shell:AppsFolder\\Uwp_1!App'], ['Pkg.Bare', 'shell:AppsFolder\\Bare_1!App']]);
+  assert.deepEqual(await scan(async kind => { if (kind !== 'xbox') throw new Error('Unknown Windows query'); return '{"name":"Halo","pfn":"H_1","app":"Game"}'; }), [['Halo', 'shell:AppsFolder\\H_1!Game']]);
+  assert.deepEqual(await scan(async () => ''), []);
 });
 
 test('DLC comes only when lwnchr asks for it, marked as such', async () => {
@@ -763,9 +785,11 @@ test('the Steam wishlist is read for the account on this computer, or the one en
 
 test('a wishlist joins the games added here with the ones a service lists', () => {
   const g = (id, x) => ({ ...L.cleanStoreItem({ id, name: `Game ${id}`, url: `https://store/${id}`, price: { cents: 500, currency: 'EUR' }, ...x }, 'steam') });
-  const epic = g('e', { service: 'epic', url: 'https://www.cheapshark.com/redirect?dealID=a' });
+  const epic = g('e', { service: 'epic', url: 'https://deals.example/redirect?id=a', tempUrl: true });
   const mine = L.toggleWish(L.toggleWish([], g(1)), epic);
   assert.deepEqual(mine.map(x => [x.key, 'price' in x, x.url]), [['epic:e', false, 'https://store.epicgames.com/browse?q=Game%20e'], ['steam:1', false, 'https://store/1']]);
+  // A copy of the CheapShark plugin from before tempUrl.
+  assert.equal(L.toggleWish([], g('c', { service: 'epic', url: 'https://www.cheapshark.com/redirect?dealID=a' }))[0].url, 'https://store.epicgames.com/browse?q=Game%20c');
   const loaded = [{ ...g(1), listed: true }, { ...g(2), listed: true }, g(3)];
   assert.deepEqual(L.wishItems(mine, loaded).map(x => [x.key, x.price?.cents]), [['epic:e', undefined], ['steam:1', 500], ['steam:2', 500]]);
   assert.deepEqual(L.toggleWish(mine, epic).map(x => x.key), ['steam:1']);
@@ -783,7 +807,7 @@ test('CheapShark lists Epic games with its own links and US dollar prices', asyn
   const ctx = { query: 'a&b', fetchJSON: async u => { asked.push(u); return [deal, { ...deal, gameID: '8', steamAppID: null }]; } };
   const [a, b] = (await plugin('cheapshark').search(ctx)).map(g => L.cleanStoreItem(g, 'cheapshark'));
   assert.match(asked[0], /storeID=25&.*title=a%26b$/);
-  assert.deepEqual([a.key, a.url, a.image, a.steamAppId, b.image], ['epic:cs-7', 'https://www.cheapshark.com/redirect?dealID=a%3D', '', '400', 'https://x/s.jpg']);
+  assert.deepEqual([a.key, a.url, a.tempUrl, a.image, a.steamAppId, b.image], ['epic:cs-7', 'https://www.cheapshark.com/redirect?dealID=a%3D', true, '', '400', 'https://x/s.jpg']);
   assert.deepEqual([a.price.cents, a.price.discount, a.price.currency], [500, 50, 'USD']);
   assert.deepEqual(await plugin('cheapshark').trending({ ...ctx, kind: 'popular' }), []);
 });
