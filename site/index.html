@@ -10,7 +10,7 @@
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/site.css">
 </head>
-<body>
+<body class="landing">
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="in">
   <a class="brand" href="index.html"><img src="assets/icon.svg" alt="" width="26" height="26"><span>lwnchr</span></a>
@@ -19,56 +19,94 @@
     <a href="docs/plugins.html" class="hide-sm">Plugins</a>
     <a href="docs/faq.html" class="hide-sm">FAQ</a>
     <a href="https://github.com/ChoiceZero/lwnchr" class="hide-sm">GitHub</a>
-    <a class="btn primary" href="https://github.com/ChoiceZero/lwnchr/releases">Download</a>
+    <a class="btn primary" href="#download">Download</a>
   </nav>
 </div></header>
 <main id="main">
-<section class="hero wrap">
-  <h1 class="wordmark"><span class="sr-only">lwnchr</span><span class="ink" aria-hidden="true">l<span class="drop">au</span><span class="add">w</span>nch<span class="drop e">e</span>r</span></h1>
-  <p class="tagline">A launcher with the extra letters taken out.</p>
-  <p class="lede">lwnchr puts your Steam, Epic, GOG and emulated games, your apps and your scripts in one quiet list. It's a download of a few megabytes, it starts fast, and it never asks for an account.</p>
-  <div class="cta">
-    <a class="btn primary" href="https://github.com/ChoiceZero/lwnchr/releases">Download lwnchr</a>
-    <a class="btn" href="docs/index.html">Read the docs</a>
+<section class="hero">
+  <div class="scene" aria-hidden="true">
+    <img src="assets/covers/tidewarden.svg" width="960" height="540" alt="">
+    <img class="s2" src="assets/covers/glimmerfen.svg" width="960" height="540" alt="">
+    <img class="s3" src="assets/covers/cinderwick.svg" width="960" height="540" alt="">
+    <img class="s4" src="assets/covers/kite-season.svg" width="960" height="540" alt="">
+    <img class="s5" src="assets/covers/orbit-ninety-one.svg" width="960" height="540" alt="">
+    <img class="s6" src="assets/covers/dune-surveyor.svg" width="960" height="540" alt="">
+    <img class="s7" src="assets/covers/saltmarsh-line.svg" width="960" height="540" alt="">
+    <img class="s8" src="assets/covers/frostbell-pass.svg" width="960" height="540" alt="">
+    <img class="s9" src="assets/covers/quiet-reactor.svg" width="960" height="540" alt="">
   </div>
-  <p class="cta-note">Free for Windows, Linux and macOS. GPL-3.0-or-later.</p>
-  <figure class="shot"><img src="assets/screenshot.webp" width="1800" height="1091" alt="The lwnchr window: a sidebar of platforms, tabs for favorites, collections and hidden games, a list of games with artwork, and a details panel showing playtime stats for the selected game."></figure>
+  <div class="wrap">
+    <h1 class="wordmark"><span class="sr-only">lwnchr</span><span class="ink" aria-hidden="true">l<span class="drop">au</span><span class="add">w</span>nch<span class="drop e">e</span>r</span></h1>
+    <p class="tagline">A launcher with the extra letters taken out.</p>
+    <p class="lede">Your Steam, Epic, GOG and emulated games, your apps and your scripts in one quiet list. It starts fast and never asks for an account.</p>
+    <div class="cta">
+      <a class="btn primary" href="#download">Download lwnchr</a>
+      <a class="btn" href="docs/index.html">Read the docs</a>
+    </div>
+    <p class="note">Free for Windows, Linux and macOS.</p>
+    <fieldset class="shelf">
+      <legend class="sr-only">Pick a game to fill the page with its art</legend>
+      <label style="--at: 67% 30%"><input type="radio" name="game" id="g1" checked><img src="assets/covers/tidewarden.svg" width="960" height="540" alt=""><span class="spine" aria-hidden="true">Tidewarden</span><span class="open"><strong>Tidewarden</strong> <span>93 hours played, Steam</span></span></label>
+      <label style="--at: 67% 50%"><input type="radio" name="game" id="g2"><img src="assets/covers/glimmerfen.svg" width="960" height="540" alt=""><span class="spine" aria-hidden="true">Glimmerfen</span><span class="open"><strong>Glimmerfen</strong> <span>240 hours played, Steam</span></span></label>
+      <label style="--at: 69% 50%"><input type="radio" name="game" id="g3"><img src="assets/covers/cinderwick.svg" width="960" height="540" alt=""><span class="spine" aria-hidden="true">Cinderwick</span><span class="open"><strong>Cinderwick</strong> <span>91 hours played, Steam</span></span></label>
+      <label style="--at: 68% 30%"><input type="radio" name="game" id="g4"><img src="assets/covers/kite-season.svg" width="960" height="540" alt=""><span class="spine" aria-hidden="true">Kite Season</span><span class="open"><strong>Kite Season</strong> <span>93 hours played, Steam</span></span></label>
+      <label style="--at: 67% 50%"><input type="radio" name="game" id="g5"><img src="assets/covers/orbit-ninety-one.svg" width="960" height="540" alt=""><span class="spine" aria-hidden="true">Orbit Ninety-One</span><span class="open"><strong>Orbit Ninety-One</strong> <span>43 hours played, Steam</span></span></label>
+      <label style="--at: 68% 50%"><input type="radio" name="game" id="g6"><img src="assets/covers/dune-surveyor.svg" width="960" height="540" alt=""><span class="spine" aria-hidden="true">Dune Surveyor</span><span class="open"><strong>Dune Surveyor</strong> <span>79 hours played, Steam</span></span></label>
+      <label style="--at: 68% 50%"><input type="radio" name="game" id="g7"><img src="assets/covers/saltmarsh-line.svg" width="960" height="540" alt=""><span class="spine" aria-hidden="true">Saltmarsh Line</span><span class="open"><strong>Saltmarsh Line</strong> <span>95 hours played, GOG</span></span></label>
+      <label style="--at: 67% 50%"><input type="radio" name="game" id="g8"><img src="assets/covers/frostbell-pass.svg" width="960" height="540" alt=""><span class="spine" aria-hidden="true">Frostbell Pass</span><span class="open"><strong>Frostbell Pass</strong> <span>92 hours played, Epic Games</span></span></label>
+      <label style="--at: 66% 50%"><input type="radio" name="game" id="g9"><img src="assets/covers/quiet-reactor.svg" width="960" height="540" alt=""><span class="spine" aria-hidden="true">Quiet Reactor</span><span class="open"><strong>Quiet Reactor</strong> <span>108 hours played, GOG</span></span></label>
+    </fieldset>
+    <p class="note">Pick a game to see its art, as in lwnchr's big screen. These games are made up, and their covers were drawn for lwnchr.</p>
+  </div>
 </section>
-
-<div class="stores"><div class="wrap">
-  <p>Scans <strong>Steam</strong>, <strong>Epic Games</strong>, <strong>GOG</strong>, <strong>Heroic</strong>, <strong>Lutris</strong>, <strong>itch.io</strong>, <strong>Battle.net</strong> and <strong>Xbox</strong>. Launches emulators, Wine and Proton, programs, scripts, files and links.</p>
-</div></div>
 
 <section class="section wrap" aria-labelledby="why">
   <div class="section-head">
-    <h2 id="why">Everything a launcher needs, and very little else.</h2>
-    <p>One window for every game and app you own, built to stay out of your way.</p>
+    <h2 id="why">Every store in one list.</h2>
+    <p>One scan brings in your installed games from Steam, Epic Games, GOG, Heroic, Lutris, itch.io, Battle.net and Xbox. Add any other program, script, file or link by hand.</p>
   </div>
-  <div class="grid">
-    <div><h3>Every store in one list</h3><p>Import installed games from eight platforms in one scan, add any program or link by hand, and launch ROMs with emulator profiles. Tag games into collections and filter by platform.</p><span class="tag">Games, apps, emulators, scripts</span></div>
-    <div><h3>A few megabytes</h3><p>lwnchr is built on Tauri, so it uses the web view your system already has. There's no bundled browser in the download.</p><span class="tag">Windows, Linux and macOS</span></div>
-    <div><h3>Quick to open</h3><p>A native web view and plain JavaScript keep startup fast and memory use low. Press <kbd>/</kbd> to search, <kbd>Enter</kbd> to play.</p><span class="tag">Keyboard first</span></div>
-    <div><h3>Styled your way</h3><p>JSON themes set colors, fonts, corners, wallpapers and the whole layout. Pick any accent color, and use lwnchr in six languages or a pack you write.</p><span class="tag">Fourteen themes included</span></div>
-    <div><h3>Built from plugins</h3><p>Library scanners, artwork and price providers, and achievement sources are sandboxed plugins. Turn them off, install more from galleries, or write your own.</p><span class="tag">Library, metadata, achievements</span></div>
-    <div><h3>Private by default</h3><p>No account and no telemetry. Your library is one file on your computer, and each online service is contacted only while its plugin is on.</p><span class="tag"><a href="docs/privacy.html">What lwnchr contacts</a></span></div>
+  <figure class="shot"><img src="assets/screenshot.webp" width="1800" height="1091" loading="lazy" alt="The lwnchr window: a sidebar of platforms, tabs for favorites, collections and hidden games, a list of games with artwork, and a details panel showing playtime stats for the selected game."></figure>
+</section>
+
+<section class="section wrap" aria-labelledby="features">
+  <div class="section-head">
+    <h2 id="features">From the desk to the sofa.</h2>
+    <p>Keep it as a small list beside your work, or fill the TV and pick up a controller.</p>
+  </div>
+  <div class="bento">
+    <figure class="cell w7"><img src="assets/big-screen.webp" width="1400" height="848" loading="lazy" alt="Big screen in lwnchr: the selected game fills the background, with rows of large tiles for recently played games, favorites and a collection."><figcaption><h3>Big screen</h3><p>Your library in large type, for a TV or a handheld. Use a controller, the arrow keys or the mouse.</p></figcaption></figure>
+    <figure class="cell w5 stats"><img src="assets/statistics.webp" width="1400" height="848" loading="lazy" alt="The Statistics tab: longest and average session, and charts of playtime by month, day of the week and hour of the day."><figcaption><h3>Statistics and Wrapped</h3><p>An optional plugin works out your habits and your year in games, on your computer.</p></figcaption></figure>
+    <div class="cell w5"><h3>Quick from the keyboard</h3>
+      <dl class="keys"><div><dt><kbd>/</kbd></dt><dd>Search</dd></div><div><dt><kbd>Enter</kbd></dt><dd>Play</dd></div><div><dt><kbd>F</kbd></dt><dd>Favorite</dd></div><div><dt><kbd>N</kbd></dt><dd>Add a shortcut</dd></div><div><dt><kbd>B</kbd></dt><dd>Big screen</dd></div></dl></div>
+    <div class="cell w7"><h3>Your emulators, found for you</h3><p>lwnchr looks for these 17, Flatpaks and RetroArch cores included, and fills in how to start each one.</p>
+      <p class="names">RetroArch, Dolphin, PCSX2, DuckStation, RPCS3, PPSSPP, Cemu, Ryujinx, Azahar, melonDS, mGBA, Snes9x, Rosalie's Mupen GUI, Flycast, xemu, ares, DOSBox Staging</p></div>
+    <div class="cell w7"><h3>Private by default</h3><p>No account and no telemetry. Your library is one file on your computer, and each online service is contacted only while its plugin is on. <a href="docs/privacy.html">See what lwnchr contacts</a>.</p></div>
+    <div class="cell w5"><h3>A few megabytes</h3><p>lwnchr uses the web view your system already has, so most downloads don't carry a browser inside.</p></div>
   </div>
 </section>
 
 <section class="section wrap" aria-labelledby="look">
   <div class="section-head">
-    <h2 id="look">From the desk to the sofa.</h2>
-    <p>Use lwnchr as a list, a grid of artwork, or full screen with a controller.</p>
+    <h2 id="look">Try a theme on this page.</h2>
+    <p>These are nine of the fourteen that come with lwnchr. A theme is one JSON file, and it can also move the panels, change the fonts and add a wallpaper. <a href="docs/tutorial-theme.html">Make your own</a>.</p>
   </div>
-  <div class="shots">
-    <figure><img src="assets/big-screen.webp" width="1400" height="848" loading="lazy" alt="Big screen in lwnchr: the selected game fills the background, with rows of large tiles for recently played games, favorites and a collection."><figcaption><strong>Big screen</strong> puts your library in large type for a TV or handheld. Use a controller, the arrow keys or the mouse.</figcaption></figure>
-    <figure><img src="assets/aurora.webp" width="1400" height="848" loading="lazy" alt="The lwnchr library as a grid of artwork, with the Aurora theme coloring the panels over a green and violet wallpaper."><figcaption><strong>Themes</strong> recolor every panel and can add a wallpaper. This is Aurora, in grid view.</figcaption></figure>
-    <figure><img src="assets/statistics.webp" width="1400" height="848" loading="lazy" alt="The Statistics tab: longest and average session, and charts of playtime by month, day of the week and hour of the day."><figcaption><strong>Advanced statistics</strong> is an optional plugin from the gallery. It works out your totals, habits and yearly Wrapped on your computer.</figcaption></figure>
-  </div>
+  <fieldset class="swatches">
+      <legend class="sr-only">Theme of this page</legend>
+      <label class="swatch t-dark"><input type="radio" name="theme" id="t-dark" checked><span class="mini" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Dark</span></label>
+      <label class="swatch t-midnight"><input type="radio" name="theme" id="t-midnight"><span class="mini" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Midnight</span></label>
+      <label class="swatch t-moss"><input type="radio" name="theme" id="t-moss"><span class="mini" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Moss</span></label>
+      <label class="swatch t-ember"><input type="radio" name="theme" id="t-ember"><span class="mini" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Ember</span></label>
+      <label class="swatch t-plum"><input type="radio" name="theme" id="t-plum"><span class="mini" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Plum</span></label>
+      <label class="swatch t-lagoon"><input type="radio" name="theme" id="t-lagoon"><span class="mini" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Lagoon</span></label>
+      <label class="swatch t-cherry"><input type="radio" name="theme" id="t-cherry"><span class="mini" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Cherry</span></label>
+      <label class="swatch t-paper"><input type="radio" name="theme" id="t-paper"><span class="mini" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Paper</span></label>
+      <label class="swatch t-lilac"><input type="radio" name="theme" id="t-lilac"><span class="mini" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Lilac</span></label>
+  </fieldset>
 </section>
 
 <section class="section wrap" aria-labelledby="how">
   <div class="section-head">
-    <h2 id="how">How plugins work</h2>
+    <h2 id="how">Built from plugins you can read.</h2>
     <p>Every store, metadata source and achievement sync in lwnchr is a plugin: a small manifest and one JavaScript file.</p>
   </div>
   <div class="plugins">
@@ -79,32 +117,48 @@
       <li><h3>You stay in control</h3><p>Turn any plugin on or off, configure it, read or edit its code, and install more from galleries.</p></li>
     </ol>
     <div>
-      <div class="code-card"><p class="file">plugin.json</p><pre><code>{
+      <div class="code-card t-dark"><p class="file">plugin.json</p><pre><code>{
   <span class="tok-p">"id"</span>: <span class="tok-s">"games-folder"</span>,
   <span class="tok-p">"type"</span>: <span class="tok-s">"library"</span>,
   <span class="tok-p">"entry"</span>: <span class="tok-s">"main.js"</span>,
   <span class="tok-p">"permissions"</span>: [<span class="tok-s">"fs"</span>]
 }</code></pre></div>
-      <div class="code-card"><p class="file">main.js</p><pre><code>lwnchr.register({
+      <div class="code-card t-dark"><p class="file">main.js</p><pre><code>lwnchr.register({
   <span class="tok-k">async</span> scan(ctx) {
     <span class="tok-k">const</span> dir = ctx.join(ctx.home, <span class="tok-s">'Games'</span>);
     <span class="tok-k">return</span> (<span class="tok-k">await</span> ctx.fs.list(dir))
       .map(name =&gt; ({ name, path: ctx.join(dir, name) }));
   },
 });</code></pre></div>
-      <p class="cta-note"><a href="docs/tutorial-plugin.html">Write your first plugin</a> or read the <a href="docs/plugins.html">plugin docs</a>.</p>
+      <p class="note"><a href="docs/tutorial-plugin.html">Write your first plugin</a> or read the <a href="docs/plugins.html">plugin docs</a>.</p>
     </div>
   </div>
   <div class="callout" role="note"><p><strong>Third-party plugins</strong> are made by others and used at your own risk, and lwnchr does not endorse piracy. <a href="docs/legal.html#third-party">Read the full notice</a>.</p></div>
 </section>
 
-<section class="wrap">
-  <div class="closing">
-    <h2>Free, open source, and yours to keep.</h2>
-    <p>lwnchr is free software under the GPL-3.0-or-later. If it earns a place on your computer, you can support its development.</p>
-    <div class="cta">
-      <a class="btn primary" href="https://github.com/ChoiceZero/lwnchr/releases">Download lwnchr</a>
-      <a class="btn" href="https://buymeacoffee.com/choicezero">Buy me a coffee</a>
+<section class="section wrap faq" aria-labelledby="faq">
+  <h2 id="faq">Questions</h2>
+  <div>
+    <details><summary>Is lwnchr free?</summary><p>Yes. It's free software under the GPL-3.0-or-later: you can read, change and share the code.</p></details>
+    <details><summary>Does it replace Steam or the Epic Games launcher?</summary><p>No. You still buy and install games there. lwnchr lists the installed ones and asks Steam or Epic to start them.</p></details>
+    <details><summary>Why does Windows or macOS warn me?</summary><p>lwnchr builds aren't code-signed yet, so the system can't tell who made them. <a href="docs/install.html#unsigned">See how to open it</a>.</p></details>
+    <details><summary>Does lwnchr support piracy?</summary><p>No. It launches games and software you have the right to use.</p></details>
+    <p><a href="docs/faq.html">All questions</a></p>
+  </div>
+</section>
+
+<section class="closing" aria-labelledby="download">
+  <div class="wrap">
+    <h2 id="download">Download lwnchr</h2>
+    <p>Pick your system to open the newest release, then choose the file that fits. The <a href="docs/install.html">install guide</a> has every step.</p>
+    <p>lwnchr is free. If it earns a place on your computer, you can <a href="https://buymeacoffee.com/choicezero">buy the developer a coffee</a>.</p>
+    <div class="systems">
+      <div><h3>Windows</h3><a class="btn primary" href="https://github.com/ChoiceZero/lwnchr/releases/latest">Get it for Windows</a>
+        <dl><dt>setup.exe</dt><dd>Installer, no admin rights needed</dd><dt>portable.exe</dt><dd>Runs without installing</dd></dl></div>
+      <div><h3>Linux</h3><a class="btn primary" href="https://github.com/ChoiceZero/lwnchr/releases/latest">Get it for Linux</a>
+        <dl><dt>.deb</dt><dd>Debian, Ubuntu and derivatives</dd><dt>.rpm</dt><dd>Fedora and derivatives</dd><dt>portable.tar.gz</dt><dd>Unpack it, then run it</dd><dt>.AppImage</dt><dd>One file with its own web view, about 80&nbsp;MB</dd></dl></div>
+      <div><h3>macOS</h3><a class="btn primary" href="https://github.com/ChoiceZero/lwnchr/releases/latest">Get it for macOS</a>
+        <dl><dt>.dmg</dt><dd>Apple silicon and Intel, macOS 11 or newer</dd></dl></div>
     </div>
   </div>
 </section>
