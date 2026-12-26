@@ -33,7 +33,7 @@ A quiet launcher for games and apps on Windows, Linux and macOS. Tauri 2: a Rust
 - Before an `offers` plugin reads a new service, check its terms and `robots.txt`. The terms of PlayStation, Microsoft, Nintendo and Amazon (Luna), and of most hardware brands, forbid automated requests, so only link to them. CheapShark requires its own redirect links and requests made when the user acts, not on a timer.
 - Don't bring back a PlayStation Network plugin: Sony's terms (10.7) forbid scripts with an account, and it signed in as Sony's own app. Don't request anything from GOG's store either: its agreement (11.1 e) forbids making or distributing programs that collect information about its services. `gog-catalog` is kept in a private repository until GOG permits it.
 - Don't query Epic's store for its catalog: Epic staff say it isn't supported, and its `robots.txt` blocks search pages. `cheapshark` lists Epic's games instead, from an API that allows it.
-- Use only free images from Wikipedia, and made-up games in published screenshots.
+- Use only free images from Wikipedia, and made-up games in published screenshots. The landing page is the one exception: it shows real covers, and `site/README.md` says how to remove one.
 - `brand-giveaways` only links to the brands' official pages and says so in its note. Don't add their prize draws by hand: they go out of date between releases.
 - `LW.TYPE_HOOKS` lists the plugin types and their hooks. What a hook returns is untrusted: pass it through a `clean*` function in `lib.js` before it reaches `S` or the page.
 - A plugin with the `library` permission must state a `dataPolicy`, and runs only after the user accepts it. A changed policy asks again.

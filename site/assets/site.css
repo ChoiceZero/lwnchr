@@ -69,7 +69,7 @@ pre code { background: none; border: 0; padding: 0; font-size: 1em; }
 .landing .top { border-bottom: 0; }
 .landing .top .btn { color: var(--text); }
 .landing .foot { margin-top: 0; }
-.landing :is(h1, h2, h3), .box, .statement, .names, .finds dt { font-family: var(--display); }
+.landing :is(h1, h2, h3), .statement, .names, .finds dt { font-family: var(--display); }
 .landing h2 { margin: 0; font-size: clamp(2.75rem, 8.4vw, 7rem); line-height: .96; font-weight: 600; letter-spacing: -.035em; scroll-margin-top: 48px; }
 .landing h2.mid { font-size: clamp(2.25rem, 5.6vw, 4.75rem); line-height: 1; letter-spacing: -.03em; }
 /* The second line of a big heading steps to the right. */
@@ -93,11 +93,10 @@ pre code { background: none; border: 0; padding: 0; font-size: 1em; }
 :root:has(#t-paper:checked), .t-paper { --bg: #f1e9d8; --panel: #fbf6ea; --raise: #e8dcc4; --hover: #ddcfb2; --line: rgba(51, 41, 28, .1); --line2: rgba(51, 41, 28, .18); --text: #33291c; --text2: #51442f; --muted: #66563f; --accent: #984321; --accent-text: #984321; --on-accent: #ffffff; color-scheme: light; }
 :root:has(#t-lilac:checked), .t-lilac { --bg: #eee9f6; --panel: #fbf9fe; --raise: #e3daf1; --hover: #d8cdea; --line: rgba(42, 33, 56, .1); --line2: rgba(42, 33, 56, .18); --text: #2a2138; --text2: #473b5a; --muted: #5e5274; --accent: #6c41b6; --accent-text: #6c41b6; --on-accent: #ffffff; color-scheme: light; }
 
-/* A made-up game's box, cut from its cover. */
-.box { position: absolute; width: var(--w); aspect-ratio: 3 / 4; rotate: var(--r); overflow: hidden; border-radius: 4px 8px 8px 4px; color: #fff; font-size: calc(var(--w) * .13); font-weight: 600; line-height: 1; }
-.box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--at, 67%) 50%; }
-.box::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(to right, rgba(0, 0, 0, .35) 3%, rgba(255, 255, 255, .28) 3%, transparent 6%), linear-gradient(rgba(0, 0, 0, .6), transparent 38%); }
-.box b { position: absolute; z-index: 1; top: 9%; left: 12%; right: 8%; font-weight: inherit; }
+/* A game's box, tossed on the page. */
+.box { position: absolute; width: var(--w); aspect-ratio: 2 / 3; rotate: var(--r); overflow: hidden; border-radius: 4px 8px 8px 4px; }
+.box img { width: 100%; height: 100%; object-fit: cover; }
+.box::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(to right, rgba(0, 0, 0, .35) 3%, rgba(255, 255, 255, .28) 3%, transparent 6%); }
 
 .hero { position: relative; }
 .hero .wrap { position: relative; z-index: 1; height: 920px; padding-top: 88px; }
@@ -123,35 +122,27 @@ pre code { background: none; border: 0; padding: 0; font-size: 1em; }
 
 .statement { margin: 0; color: var(--muted); font-size: clamp(1.75rem, 4.4vw, 3.5rem); line-height: 1.12; font-weight: 600; letter-spacing: -.025em; }
 .statement b { color: var(--text); font-weight: inherit; }
-.statement .box { position: relative; display: inline-block; --w: .72em; font-size: inherit; vertical-align: -.12em; margin: 0 .04em; border-radius: 4px; }
+.statement .box { position: relative; display: inline-block; --w: .6em; vertical-align: -.12em; margin: 0 .04em; border-radius: 4px; }
 .statement .box::after { display: none; }
 
-/* The checked game on the shelf fills this section with its cover, as in big screen. */
+/* The checked game on the shelf fills this section with its art, as in big screen. Hidden art isn't downloaded. */
 .sofa { position: relative; margin-top: 160px; padding: 96px 0; isolation: isolate; }
 .scene { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
-.scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 67% 50%; visibility: hidden; opacity: 0; transition: opacity .4s var(--ease), visibility .4s; }
-.scene img:first-child { visibility: visible; opacity: 1; }
-.sofa:has(#g2:checked) .s2, .sofa:has(#g3:checked) .s3, .sofa:has(#g4:checked) .s4, .sofa:has(#g5:checked) .s5, .sofa:has(#g6:checked) .s6, .sofa:has(#g7:checked) .s7, .sofa:has(#g8:checked) .s8, .sofa:has(#g9:checked) .s9 { visibility: visible; opacity: 1; }
+.scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--at) 50%; display: none; }
+.sofa:has(#g1:checked) .scene img:first-child,
+.sofa:has(#g2:checked) .s2, .sofa:has(#g3:checked) .s3, .sofa:has(#g4:checked) .s4, .sofa:has(#g5:checked) .s5, .sofa:has(#g6:checked) .s6, .sofa:has(#g7:checked) .s7, .sofa:has(#g8:checked) .s8, .sofa:has(#g9:checked) .s9 { display: block; animation: lit .4s var(--ease); }
 .scene::after { content: ""; position: absolute; inset: 0; background: linear-gradient(var(--bg), transparent 22%, transparent 55%, var(--bg)), linear-gradient(to right, color-mix(in srgb, var(--bg) 88%, transparent), color-mix(in srgb, var(--bg) 78%, transparent) max(50% - 20px, 560px), transparent max(50% + 270px, 840px)); }
 .sofa .say { max-width: 44ch; }
+.sofa .note { max-width: 56ch; }
 
-.shelf { display: flex; gap: 8px; height: 192px; margin: 112px 0 0; padding: 0; border: 0; min-width: 0; }
-.shelf label { position: relative; flex: 1 1 0; min-width: 0; overflow: hidden; border-radius: 4px; cursor: pointer; }
-.shelf label:has(:checked) { flex-grow: 4.4; border-radius: 8px; box-shadow: 0 0 0 2px var(--bg), 0 0 0 5px var(--accent-text); }
+.shelf { display: grid; grid-template-columns: repeat(9, 1fr); gap: 12px; margin: 96px 0 0; padding: 0; border: 0; min-width: 0; }
+.shelf label { position: relative; aspect-ratio: 2 / 3; border-radius: 6px; cursor: pointer; transition: translate .2s var(--ease); }
+.shelf label:hover { translate: 0 -4px; }
+.shelf label:has(:checked) { translate: 0 -12px; box-shadow: 0 0 0 2px var(--bg), 0 0 0 5px var(--accent-text); }
 .shelf label:has(:focus-visible) { outline: 3px solid var(--text); outline-offset: 6px; }
 .shelf input, .swatches input { position: absolute; opacity: 0; pointer-events: none; }
-.shelf img { width: 100%; height: 100%; object-fit: cover; object-position: var(--at); }
-.shelf :checked ~ :is(img, .open) { animation: lit .4s var(--ease); }
+.shelf img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 @keyframes lit { from { opacity: 0; } }
-.shelf label::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0, 0, 0, .75), rgba(0, 0, 0, .1) 70%); }
-.shelf label:not(:has(:checked)):hover::after { background: linear-gradient(to top, rgba(0, 0, 0, .5), transparent 70%); }
-.shelf span { color: #fff; }
-.spine, .open { position: absolute; z-index: 1; bottom: 12px; }
-.spine { left: 50%; writing-mode: vertical-rl; transform: translateX(-50%) rotate(180deg); font-family: var(--display); font-size: 14px; font-weight: 600; white-space: nowrap; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
-.open { left: 16px; font-size: 14px; line-height: 1.35; white-space: nowrap; opacity: 0; }
-.open strong { display: block; font-family: var(--display); font-size: 1.25rem; line-height: 1.2; font-weight: 500; }
-.shelf :checked ~ .spine { opacity: 0; }
-.shelf :checked ~ .open { opacity: 1; }
 
 .keys { margin: 72px 0 0; display: flex; flex-wrap: wrap; gap: 24px 48px; align-items: flex-end; }
 .keys div { rotate: var(--r); }
@@ -196,7 +187,7 @@ pre code { background: none; border: 0; padding: 0; font-size: 1em; }
 .faq details[open] summary::after { transform: rotate(-135deg); }
 .faq details p { margin: 0 0 20px; color: var(--text2); max-width: 62ch; }
 
-.closing { padding: 160px 0 max(46vw, 480px); background: linear-gradient(var(--bg) 12%, transparent 64%) 50% 100% / 100% max(56.25vw, 507px) no-repeat, url(covers/saltmarsh-line.svg) 50% 100% / max(100%, 900px) auto no-repeat; }
+.closing { padding: 160px 0 max(40vw, 420px); background: linear-gradient(var(--bg) 6%, transparent 60%) 50% 100% / 100% max(46vw, 480px) no-repeat, url(covers/firewatch-hero.avif) 30% 100% / auto max(46vw, 480px) no-repeat; }
 .systems { margin: 56px 0 0; display: grid; align-items: start; grid-template-columns: repeat(3, 1fr); gap: 48px 24px; }
 .systems h3 { margin-bottom: 16px; }
 .systems dl { margin: 24px 0 0; }
@@ -270,7 +261,7 @@ pre code { background: none; border: 0; padding: 0; font-size: 1em; }
   .drop, .drop.e { animation: none; max-width: 0; opacity: 0; }
   .add { animation: none; max-width: .9em; }
   .landing, .landing * { transition: none !important; }
-  .shelf :checked ~ :is(img, .open) { animation: none; }
+  .scene img { animation: none !important; }
 }
 @media (max-width: 960px) {
   .hero .wrap { height: auto; padding-top: 64px; }
@@ -304,10 +295,8 @@ pre code { background: none; border: 0; padding: 0; font-size: 1em; }
   .hero .cta .btn { padding: 0 16px; }
   .swatches { gap: 16px 8px; }
   .mini { height: 72px; gap: 4px; padding: 4px; }
-  .shelf { height: 168px; }
-  .shelf label:nth-of-type(n + 7) { display: none; }
-  .shelf label:has(:checked) { flex-grow: 4; }
-  .open { right: 12px; left: 12px; white-space: normal; }
+  .shelf { grid-template-columns: repeat(5, 1fr); gap: 16px 8px; margin-top: 64px; }
+  .scene img { object-position: var(--at-sm) 50%; }
   .section, .closing { padding-top: 112px; }
   .sofa { margin-top: 112px; }
   .foot .in { grid-template-columns: 1fr; }
