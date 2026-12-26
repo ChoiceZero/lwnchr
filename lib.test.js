@@ -991,6 +991,35 @@ test('launcherLink: only game pages on Epic and Steam, and Epic only where its a
   for (const u of ['https://store.epicgames.com/free-games', 'https://store.epicgames.com/p/a%22b', 'https://evil.example/https://store.steampowered.com/app/730', 'https://luna.amazon.com/claims', undefined]) assert.equal(L.launcherLink(u, 'windows'), null);
 });
 
+test('keyOf: names a key press the same way on every keyboard', () => {
+  const on = (key, mods = {}, altGr = false) => L.keyOf({ key, ...mods, getModifierState: k => k === 'AltGraph' && altGr });
+  assert.deepEqual([on('n'), on('N'), on('N', { shiftKey: true }), on('k', { ctrlKey: true, altKey: true }), on('F5', { shiftKey: true }), on(' ')], ['N', 'N', 'Shift N', 'Ctrl Alt K', 'Shift F5', 'Space']);
+  assert.equal(on('/', { shiftKey: true }), '/'); // Shift+7 on a Spanish keyboard
+  assert.equal(on('@', { ctrlKey: true, altKey: true }, true), '@'); // AltGr is Ctrl+Alt on Windows
+  assert.deepEqual([on('Shift', { shiftKey: true }), on('Dead'), on(undefined)], ['', '', '']);
+});
+
+test('keys: the user\'s choice, else the default, and one action for each key', () => {
+  assert.equal(L.keyFor(undefined, 'new'), 'N');
+  assert.equal(L.keyFor({ new: 7 }, 'new'), 'N'); // a hand-edited library.json
+  const keys = { new: 'Ctrl N', fullscreen: 'G' };
+  assert.deepEqual([L.keyAction(keys, 'app', 'Ctrl N'), L.keyAction(keys, 'app', 'N'), L.keyAction(keys, 'app', 'F'), L.keyAction(keys, 'big', 'F'), L.keyAction(keys, 'big', 'G')], ['new', undefined, 'fav', 'bigFav', 'fullscreen']);
+  assert.deepEqual([L.keyTaken(keys, 'new', 'D'), L.keyTaken(keys, 'new', 'Enter'), L.keyTaken(keys, 'new', 'N'), L.keyTaken(keys, 'new', 'Ctrl N')], ['details', 'fixed', '', '']);
+  // Big screen has keys of its own, except fullscreen's.
+  assert.deepEqual([L.keyTaken(keys, 'new', 'P'), L.keyTaken(keys, 'bigPlay', 'G'), L.keyTaken(keys, 'fullscreen', 'P')], ['', 'fullscreen', 'bigPlay']);
+  assert.deepEqual(['F11', 'Shift F5', 'Ctrl G', 'G', 'Shift G', 'Home'].map(L.keyTypes), [false, false, false, true, true, true]);
+  for (const [id, key] of L.KEYS) assert.equal(L.keyTaken({}, id, key), '', id);
+});
+
+test('placeCard: beside the part it is about, and inside the window', () => {
+  const at = (left, top, width, height) => Object.values(L.placeCard({ left, top, width, height, right: left + width, bottom: top + height }, 360, 200, 1320, 800));
+  assert.deepEqual(at(0, 0, 40, 40), [8, 54]); // a toolbar button: below
+  assert.deepEqual(at(0, 40, 196, 760), [210, 320]); // the sidebar: to its right
+  assert.deepEqual(at(900, 40, 420, 760), [526, 320]); // the details panel: to its left
+  assert.deepEqual(at(0, 760, 1320, 40), [480, 546]); // a toolbar at the bottom: above
+  assert.deepEqual(at(0, 0, 1320, 800), [480, 300]); // no room beside it: over it
+});
+
 test('game-giveaways: Epic\'s next mystery game, GamerPower\'s titles, and one entry per game', async () => {
   let p;
   new Function('lwnchr', 'LW', require('node:fs').readFileSync('src/plugins/game-giveaways/main.js', 'utf8'))({ register: x => { p = x; } }, L);

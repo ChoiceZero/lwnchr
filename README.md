@@ -59,8 +59,8 @@
 - **Themes:** JSON files set colors, fonts, corners, wallpapers, big screen, icons, the tabs and the whole layout, and their CSS can restyle everything else: the look lwnchr comes with is only its official theme. Fourteen themes are included: Dark, Light, Studio, seven dark palettes (Midnight, Moss, Ember, Plum, Lagoon, Cherry and Pitch), two light ones (Paper and Lilac), Aurora, which has a wallpaper, and Console, which rearranges the whole window.
 - **Plugins:** library scanners, metadata providers (artwork, store charts, prices) and achievement sources are sandboxed JavaScript plugins. See, configure, edit, turn on and off, or write your own in **Settings**, and install more from plugin galleries.
 - **Languages:** English, Spanish, French, German, Portuguese and Italian, plus language packs you install or write. Each game can also run in its own language.
-- **Make it yours:** set any accent color.
-- **Settings in one place:** a full-window Settings page with General, Themes, Compatibility (Linux), Emulators, Plugins, Languages, Gallery and Data sections.
+- **Make it yours:** set any accent color, and change the keys.
+- **Settings in one place:** a full-window Settings page with General, Themes, Keyboard, Compatibility (Linux), Emulators, Plugins, Languages, Gallery and Data sections.
 - **Export and import:** save your library, settings and add-ons to one file, then merge or restore it on any computer.
 - **Private by design:** no account, no telemetry, and your library stays on your computer.
 
@@ -88,7 +88,7 @@ lwnchr checks GitHub for a newer version and your galleries for plugin updates, 
 
 ## Using lwnchr
 
-On first start, setup walks you through five steps: language, theme and accent color, the game services to scan, the metadata providers to use, a short tour, and your first shortcut. Run it again from **Settings**.
+On first start, setup walks you through five steps: language, theme and accent color, the game services to scan, the metadata providers to use, a short tour, and your first shortcut. Run it again from **Settings**. The walkthrough then shows each part of the window on the window itself. Start it from the end of setup, **Help** or **Settings → General**.
 
 Press <kbd>N</kbd> or **+** to add a shortcut. Give it a name and a path. If you leave **Image** empty, lwnchr fetches the artwork when you save.
 
@@ -112,6 +112,8 @@ Press <kbd>N</kbd> or **+** to add a shortcut. Give it a name and a path. If you
 | <kbd>B</kbd> | Big screen |
 | <kbd>F11</kbd> | Fullscreen |
 | <kbd>Esc</kbd> | Cancel a launch, close the panel, or leave delete mode |
+
+Change these keys, and the ones of big screen, in **Settings → Keyboard**.
 
 ### Platform libraries
 

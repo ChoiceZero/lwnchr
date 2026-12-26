@@ -899,3 +899,31 @@ label.ask-accept { margin: 0; padding: 12px 22px 0; border-top: 1px solid var(--
   .wrap-body > :nth-child(n + 3) { animation-delay: .16s; }
   @keyframes wrap-in { from { opacity: 0; transform: translateY(8px); } }
 }
+
+/* Settings → Keyboard */
+.key-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-height: 28px; }
+.key-row > span:first-child { flex: 1; min-width: 0; }
+.set-c .key-row .note { flex-basis: 100%; max-width: none; text-align: right; }
+.key-row .note:empty { display: none; }
+.key { min-width: 64px; justify-content: center; }
+.key.on { border-color: var(--accent); }
+
+/* The walkthrough: one part of the window lit up, and a card about it beside it */
+a.btn { text-decoration: none; }
+.learn { flex-wrap: wrap; margin-bottom: 4px; }
+.walk { position: fixed; inset: 0; z-index: 9; overflow: hidden; }
+.walk[hidden] { display: none; }
+.walk-hole { position: absolute; border-radius: var(--radius); outline: 2px solid var(--accent); box-shadow: 0 0 0 200vmax color-mix(in srgb, var(--bg) 40%, rgba(0, 0, 0, .62)); }
+.walk-hole.none { outline: 0; }
+.walk-card { position: absolute; width: min(360px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow-y: auto; padding: 16px 18px; border: 1px solid var(--line2); border-radius: calc(var(--radius) * 1.2); background: var(--panel); box-shadow: 0 24px 70px -12px rgba(0, 0, 0, .55); outline: none; }
+[data-wallpaper] .walk-card { background: var(--panel-s); }
+.walk-card h2 { margin: 2px 0 6px; font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+.walk-card p { margin: 0 0 10px; color: var(--text2); line-height: 1.55; }
+.walk-card a { color: var(--text); text-underline-offset: 3px; text-decoration-color: var(--line2); }
+.walk-acts { display: flex; gap: 6px; margin-top: 14px; }
+.walk-acts span { flex: 1; }
+:is(.key-row, .walk-card, .search) kbd { font-family: inherit; font-size: 11px; padding: 1px 6px; border: 1px solid var(--line2); border-radius: 4px; }
+.key-row .key kbd { padding: 0; border: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .walk-hole { transition: left .22s ease-out, top .22s ease-out, width .22s ease-out, height .22s ease-out; }
+}

@@ -45,6 +45,8 @@ There is no framework and no JavaScript build step: `src/` is served as is. The 
 | `src/backup.js` | Settings → Data: export and import |
 | `src/plugin-host.html`, `src/plugin-host.js` | The sandboxed frame each plugin hook runs in |
 | `src/bigscreen.js` | Big screen |
+| `src/keys.js` | The keys the user can change, and Settings → Keyboard |
+| `src/walkthrough.js` | The walkthrough that points at each part of the window |
 | `src/dropdown.js` | The menu every `<select>` opens |
 | `src/nav.js` | The sidebar, the bar of tabs that can replace it, and the pages `pages` plugins add |
 | `src/stats.js` | The Statistics tab and Wrapped, filled by `stats` plugins |
