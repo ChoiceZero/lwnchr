@@ -1003,12 +1003,33 @@ test('keys: the user\'s choice, else the default, and one action for each key', 
   assert.equal(L.keyFor(undefined, 'new'), 'N');
   assert.equal(L.keyFor({ new: 7 }, 'new'), 'N'); // a hand-edited library.json
   const keys = { new: 'Ctrl N', fullscreen: 'G' };
-  assert.deepEqual([L.keyAction(keys, 'app', 'Ctrl N'), L.keyAction(keys, 'app', 'N'), L.keyAction(keys, 'app', 'F'), L.keyAction(keys, 'big', 'F'), L.keyAction(keys, 'big', 'G')], ['new', undefined, 'fav', 'bigFav', 'fullscreen']);
-  assert.deepEqual([L.keyTaken(keys, 'new', 'D'), L.keyTaken(keys, 'new', 'Enter'), L.keyTaken(keys, 'new', 'N'), L.keyTaken(keys, 'new', 'Ctrl N')], ['details', 'fixed', '', '']);
+  const rows = L.bindKeys(keys), act = (where, key) => L.keyAction(rows, where, key), taken = (id, key) => L.keyTaken(rows, id, key);
+  assert.deepEqual([act('app', 'Ctrl N'), act('app', 'N'), act('app', 'F'), act('big', 'F'), act('big', 'G'), act('app', '')], ['new', undefined, 'fav', 'bigFav', 'fullscreen', undefined]);
+  assert.deepEqual([taken('new', 'D'), taken('new', 'Enter'), taken('new', 'N'), taken('new', 'Ctrl N')], ['details', 'fixed', '', '']);
   // Big screen has keys of its own, except fullscreen's.
-  assert.deepEqual([L.keyTaken(keys, 'new', 'P'), L.keyTaken(keys, 'bigPlay', 'G'), L.keyTaken(keys, 'fullscreen', 'P')], ['', 'fullscreen', 'bigPlay']);
+  assert.deepEqual([taken('new', 'P'), taken('bigPlay', 'G'), taken('fullscreen', 'P')], ['', 'fullscreen', 'bigPlay']);
   assert.deepEqual(['F11', 'Shift F5', 'Ctrl G', 'G', 'Shift G', 'Home'].map(L.keyTypes), [false, false, false, true, true, true]);
-  for (const [id, key] of L.KEYS) assert.equal(L.keyTaken({}, id, key), '', id);
+  for (const [id, key] of L.KEYS) assert.equal(L.keyTaken(L.bindKeys(), id, key), '', id);
+});
+
+test('bindKeys: plugins get only keys that are free, and the user can change or drop them', () => {
+  const at = (keys, more) => Object.fromEntries(L.bindKeys(keys, more).slice(L.KEYS.length).map(r => [r.id, r.key]));
+  const more = [{ id: 'a:one', first: 'W' }, { id: 'a:two', first: 'n' }, { id: 'a:three' }, { id: 'b:one', first: 'w' }, { id: 'b:two', first: 'Enter' }];
+  assert.deepEqual(at(undefined, more), { 'a:one': 'W', 'a:two': '', 'a:three': '', 'b:one': '', 'b:two': '' });
+  // A key the user gave to one plugin's action goes before another's own.
+  assert.deepEqual(at({ 'b:one': 'W', 'a:three': 'Ctrl J', new: 'K' }, more), { 'a:one': '', 'a:two': 'N', 'a:three': 'Ctrl J', 'b:one': 'W', 'b:two': '' });
+  assert.deepEqual(at({ 'a:one': '' }, more), { 'a:one': '', 'a:two': '', 'a:three': '', 'b:one': 'W', 'b:two': '' });
+  assert.deepEqual(at({ 'a:one': 'D' }, more.slice(0, 1)), { 'a:one': '' }); // lwnchr's own key wins over a saved one
+  assert.deepEqual(['Ctrl+Shift+k', 'shift ctrl K', 'cmd+j', 'F5', 'Space', 'Ctrl', 'Hyper+K', 'constructor+K', 'ctrl+foo', '', null].map(L.parseKey), ['Ctrl Shift K', 'Ctrl Shift K', 'Meta J', 'F5', 'Space', '', '', '', '', '', '']);
+});
+
+test('keys of plugins: what their hook returns, and what their check finds', () => {
+  assert.deepEqual(L.cleanKey({ text: 'Done', url: 'javascript:alert(1)', tab: 1, more: 2 }), { text: 'Done', url: '', tab: false });
+  assert.equal(L.cleanKey('Done'), null);
+  const found = (m, hooks) => L.pluginIssues({ permissions: [], ...m }, 'lwnchr.register({})', { hooks }).filter(i => i.key !== 'missingField').map(i => i.key);
+  assert.deepEqual(found({ type: 'keys', keys: [{ id: 'a', label: 'A', key: 'W' }] }, ['key']), []);
+  assert.deepEqual(found({ type: 'library', keys: [{ id: 'a', label: 'A', key: 'N' }, { id: 'b', label: 'B', key: 'Ctrl+F' }] }, ['scan']), ['keyTaken', 'keyTaken', 'missingHook']);
+  assert.deepEqual(found({ type: 'library' }, ['scan', 'key']), ['noKeys']);
 });
 
 test('placeCard: beside the part it is about, and inside the window', () => {

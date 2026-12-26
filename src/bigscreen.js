@@ -1,5 +1,5 @@
 'use strict';
-/* global LW, api, Ext, S, $, esc, t, svg, src, fit, game, chip, ago, launch, toggleFav, runApp, loadPlaytime, listOf, platLabel, platIcon, achList, currentWallpaper, bigTheme, bigStyleOf, keyName */
+/* global LW, api, Ext, S, $, esc, t, svg, src, fit, game, chip, ago, launch, toggleFav, runApp, loadPlaytime, listOf, platLabel, platIcon, achList, currentWallpaper, bigTheme, bigStyleOf, keyName, keyRows */
 // Big screen: the library in large type for a TV or a handheld, driven by a gamepad, the arrow keys or the mouse.
 // Tabs along the top (Home, All games, Favorites, each platform, Apps), tiles below, and a page for the game you open.
 
@@ -199,7 +199,7 @@ const BIG_ACTS = { bigPrev: 'prev', bigNext: 'next', bigFav: 'fav', bigPlay: 'pl
 // Enter and Space press the focused button by themselves.
 Big.onKey = e => {
   bigInput(false);
-  const key = LW.keyOf(e), k = BIG_KEYS[key] || BIG_ACTS[LW.keyAction(S.settings.keys, 'big', key)];
+  const key = LW.keyOf(e), k = BIG_KEYS[key] || BIG_ACTS[LW.keyAction(keyRows(), 'big', key)];
   if (!k) return;
   e.preventDefault();
   Big.act(k);

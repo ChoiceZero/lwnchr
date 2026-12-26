@@ -45,7 +45,9 @@ Db.reset = () => {
 /* ---------- facts with a game's description ---------- */
 // Shown for a library game or a store item. Asked a moment after the game is selected, so moving through the list asks nothing.
 let summaryTimer;
-const summaryArgs = g => ({ game: { name: g.name, platform: g.service || LW.platformOf(g) || 'local', steamAppId: g.steamAppId || LW.steamIdFromPath(g.path) || '' } });
+// What a plugin learns about the game on screen; also for its keys (Ext.runKey).
+const gameFacts = g => ({ name: g.name, platform: g.service || LW.platformOf(g) || 'local', steamAppId: g.steamAppId || LW.steamIdFromPath(g.path) || '' });
+const summaryArgs = g => ({ game: gameFacts(g) });
 Db.summaryHtml = g => Ext.dbPlugins().map(p => {
   const a = Db.answers.get(JSON.stringify([p.id, 'summary', summaryArgs(g)]));
   return !a?.value ? '' : `<section class="db-sum"><h3>${esc(p.manifest.name)}</h3>${a.value.blocks.map(blockHtml).join('')}

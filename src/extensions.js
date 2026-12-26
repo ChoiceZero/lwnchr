@@ -1,5 +1,5 @@
 'use strict';
-/* global Stats, Db, S, t, esc, svg, $, save, saveSoon, render, renderPanel, renderStore, refreshStore, loadApps, loadOwnedPlats, updateChannel, renderSide, Big, platIcon, platLabel, flash, chipBtn, LW, api, STR, PAGE, DEV, setPage, setting, setOpt */
+/* global Stats, Db, S, t, esc, svg, $, save, saveSoon, render, renderPanel, renderStore, refreshStore, loadApps, loadOwnedPlats, updateChannel, renderSide, Big, platIcon, platLabel, flash, chipBtn, LW, api, STR, PAGE, DEV, setPage, setting, setOpt, keyText, cur, select, openTab, gameFacts */
 // Plugins, themes, language packs and galleries.
 //
 // Plugin: a folder with plugin.json (manifest) and a JS entry file. Plugins call lwnchr.register({ scan, owned, achievements })
@@ -10,6 +10,7 @@
 // data usage policy, and doesn't run until the user accepts it.
 // Database plugins, lwnchr.register({ charts, search, summary, info }), fill the Database tab and the facts next to a
 // game's description (database.js).
+// Any plugin can add keys: "keys" in its manifest lists them, and lwnchr.register({ key }) runs when one is pressed.
 // Theme: one JSON file with colors, font, radius, layout and extra CSS (see LW.themeStyle).
 // Big screen theme: one JSON file with the look and layout of big screen, whatever the app's theme is (see LW.bigStyle).
 // Language pack: one JSON file with the UI strings, by table (app, pages, plugins). Missing strings fall back to English.
@@ -42,7 +43,7 @@ const XS = {
     builtin: 'Built-in', userItem: 'Installed', overrides: 'Replaces built-in', off: 'Off',
     configure: 'Settings', edit: 'Edit', remove: 'Remove', reset: 'Reset to built-in', update: 'Update to {0}', plugUpdates: 'Plugin updates', install: 'Install', installed: 'Installed',
     newPlugin: 'New plugin', newTheme: 'New theme', newBig: 'New big screen theme', bigs: 'Big screen themes', lookApp: 'App', lookBig: 'Big screen', bigFollow: 'Same as the app', bigFollowNote: 'Uses the colors and the wallpaper of the app\'s theme.', duplicate: 'Duplicate', use: 'Use', inUse: 'In use', repository: 'Repository', by: 'by {0}',
-    permFs: 'Reads files', permRegistry: 'Reads the Windows registry', permNetwork: 'Network: {0}', permLibrary: 'Reads your library, playtime and sessions', permApps: 'Chooses the programs the Apps tab starts', permEmulators: 'Suggests the programs that start your games', noPerms: 'No special access',
+    permFs: 'Reads files', permRegistry: 'Reads the Windows registry', permNetwork: 'Network: {0}', permLibrary: 'Reads your library, playtime and sessions', permKeys: 'Keys: {0}', permLinks: 'Opens pages on: {0}', keysTag: 'Keys', issKeyTaken: 'lwnchr uses {0} itself, so the action starts without a key. Suggest another one.', issNoKeys: 'The code has a key hook, but plugin.json lists no "keys", so it never runs.', permApps: 'Chooses the programs the Apps tab starts', permEmulators: 'Suggests the programs that start your games', noPerms: 'No special access',
     sandboxNote: 'Plugins run in a sandbox and can only use the access listed on their card. Install plugins only from galleries you trust.',
     themeNote: 'Themes set colors, fonts, corners, the wallpaper, big screen and the layout: where everything goes, which tabs there are, the icons and, with CSS, anything else. If a theme breaks the window, press Ctrl+Shift+D to go back to Dark.',
     bigNote: 'Layouts for big screen (B), with their own colors, font and wallpaper. They don\'t change the app, and the app\'s theme doesn\'t change them. If one breaks big screen, press Ctrl+Shift+D there.',
@@ -109,7 +110,7 @@ const XS = {
     builtin: 'Incluido', userItem: 'Instalado', overrides: 'Sustituye al incluido', off: 'Desactivado',
     configure: 'Ajustes', edit: 'Editar', remove: 'Quitar', reset: 'Volver al incluido', update: 'Actualizar a {0}', plugUpdates: 'Actualizaciones de plugins', install: 'Instalar', installed: 'Instalado',
     newPlugin: 'Nuevo plugin', newTheme: 'Nuevo tema', newBig: 'Nuevo tema de pantalla grande', bigs: 'Temas de pantalla grande', lookApp: 'Aplicación', lookBig: 'Pantalla grande', bigFollow: 'Igual que la aplicación', bigFollowNote: 'Usa los colores y el fondo del tema de la aplicación.', duplicate: 'Duplicar', use: 'Usar', inUse: 'En uso', repository: 'Repositorio', by: 'de {0}',
-    permFs: 'Lee archivos', permRegistry: 'Lee el registro de Windows', permNetwork: 'Red: {0}', permLibrary: 'Lee tu biblioteca, tiempo de juego y sesiones', permApps: 'Elige los programas que abre la pestaña Aplicaciones', permEmulators: 'Sugiere los programas que inician tus juegos', noPerms: 'Sin accesos especiales',
+    permFs: 'Lee archivos', permRegistry: 'Lee el registro de Windows', permNetwork: 'Red: {0}', permLibrary: 'Lee tu biblioteca, tiempo de juego y sesiones', permKeys: 'Teclas: {0}', permLinks: 'Abre páginas de: {0}', keysTag: 'Teclas', issKeyTaken: 'lwnchr usa {0}, así que la acción empieza sin tecla. Sugiere otra.', issNoKeys: 'El código tiene la función key, pero plugin.json no tiene "keys", así que nunca se ejecuta.', permApps: 'Elige los programas que abre la pestaña Aplicaciones', permEmulators: 'Sugiere los programas que inician tus juegos', noPerms: 'Sin accesos especiales',
     sandboxNote: 'Los plugins se ejecutan aislados y solo pueden usar los accesos que muestra su tarjeta. Instala plugins solo de galerías de confianza.',
     themeNote: 'Los temas definen colores, fuentes, esquinas, el fondo, la pantalla grande y la disposición: dónde va cada cosa, qué pestañas hay, los iconos y, con CSS, todo lo demás. Si un tema rompe la ventana, pulsa Ctrl+Mayús+D para volver al tema Dark.',
     bigNote: 'Disposiciones para la pantalla grande (B), con sus propios colores, fuente y fondo. No cambian la aplicación, y el tema de la aplicación no las cambia. Si uno rompe la pantalla grande, pulsa ahí Ctrl+Mayús+D.',
@@ -162,7 +163,7 @@ const xt = (k, ...a) => (XS[S.settings.lang]?.[k] ?? XS.en[k]).replace(/\{(\d)\}
 /* ---------- validation ---------- */
 const ID_RE = /^[a-z0-9][a-z0-9-]{0,40}$/;
 const LANG_ID = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/;
-const TYPES = ['library', 'achievements', 'metadata', 'apps', 'emulators', 'stats', 'database', 'offers', 'pages'];
+const TYPES = ['library', 'achievements', 'metadata', 'apps', 'emulators', 'stats', 'database', 'offers', 'pages', 'keys'];
 // A data usage policy: one object of these texts per language, English at least. "collects" is a list.
 const POLICY_KEYS = ['collects', 'purpose', 'storage', 'sharing', 'retention', 'control'];
 const META_HOOKS = LW.TYPE_HOOKS.metadata;
@@ -190,6 +191,9 @@ function manifestError(m) {
   const field = f => f && typeof f === 'object' && typeof f.key === 'string' && f.key && (f.type !== 'select' || (Array.isArray(f.options) && f.options.every(o => typeof o === 'string' || Number.isFinite(o))))
     && (f.type !== 'range' || (Number.isFinite(f.min) && Number.isFinite(f.max) && f.min < f.max));
   if (m.settings != null && (!Array.isArray(m.settings) || !m.settings.every(field))) return 'settings must be a list of fields with a key (and options for a select, or min and max for a range)';
+  const keyOk = k => k && typeof k === 'object' && ID_RE.test(k.id || '') && str(k.label).trim() && (k.key == null || (typeof k.key === 'string' && LW.parseKey(k.key)));
+  if (m.keys != null && (!Array.isArray(m.keys) || m.keys.length > 20 || !m.keys.every(keyOk) || new Set(m.keys.map(k => k.id)).size < m.keys.length)) return 'keys must be a list of up to 20 { "id", "label", "key" }, each with its own id, a label and, if it has one, a key like "Ctrl+Shift+K"';
+  if (m.type === 'keys' && !m.keys?.length) return 'a plugin of type "keys" must list its keys';
   const policy = d => d && typeof d === 'object' && POLICY_KEYS.every(k => k === 'collects' ? Array.isArray(d[k]) && d[k].length && d[k].every(v => str(v).trim()) : str(d[k]).trim());
   if (m.dataPolicy != null && (!policy(m.dataPolicy.en) || !Object.values(m.dataPolicy).every(policy))) return `dataPolicy needs, for "en" and any other language: ${POLICY_KEYS.join(', ')}`;
   if (m.permissions.includes('library') && !m.dataPolicy) return 'a plugin with the "library" permission needs a dataPolicy';
@@ -522,6 +526,28 @@ Ext.statsPlugins = () => activePlugins().filter(p => p.manifest.type === 'stats'
 // Plugins for the Database tab and the facts next to a description (database.js runs them).
 // Plugins a tab can open: those of type "pages", and one tab of the Offers or Database page (nav.js).
 Ext.tabPlugins = () => activePlugins().filter(p => ['pages', 'offers', 'database'].includes(p.manifest.type));
+// The keys plugins add, for LW.bindKeys and Settings → Keyboard.
+Ext.keys = () => activePlugins().flatMap(p => (p.manifest.keys || []).map(k => ({ id: `${p.id}:${k.id}`, first: k.key, label: str(k.label, 60), plugin: p })));
+const keyRuns = new Set();
+// Runs the action of a plugin's key, once at a time. What it returns can show a message, open the plugin's tab or a page on its hosts.
+Ext.runKey = async id => {
+  const k = Ext.keys().find(x => x.id === id), g = S.mode === 'view' && cur();
+  if (!k || keyRuns.has(id)) return;
+  const p = k.plugin, m = p.manifest;
+  keyRuns.add(id);
+  try {
+    const r = LW.cleanKey(await runPlugin(p, 'key', { key: id.slice(p.id.length + 1), game: g ? gameFacts(g) : null }));
+    if (!r || !mayRun(p)) return;
+    if (r.text) flash(esc(r.text));
+    if (r.tab && Ext.tabPlugins().includes(p)) { if (S.mode !== 'view') select(S.sel); openTab({ open: `plugin:${p.id}` }); }
+    if (r.url) {
+      const host = new URL(r.url).hostname;
+      // The page's address can carry data out like a request does, so it has the same limit.
+      if ((m.hosts || []).some(h => h.toLowerCase() === host)) await api.open(r.url);
+      else { noteIssue(p, 'error', 'denied', `${host} is not in this plugin's hosts`); flash(esc(xt('statsError', m.name, `${host} is not in this plugin's hosts`)), true); }
+    }
+  } catch (e) { flash(esc(xt('statsError', m.name, e?.message || e)), true); } finally { keyRuns.delete(id); }
+};
 Ext.dbPlugins = () => activePlugins().filter(p => p.manifest.type === 'database');
 // Plugins for the Offers page (offers.js runs them), lowest priority number first.
 Ext.offerPlugins = () => activePlugins().filter(p => p.manifest.type === 'offers').sort((a, b) => (a.manifest.priority ?? 50) - (b.manifest.priority ?? 50));
@@ -1217,8 +1243,9 @@ const metaLine = (m, extra = '') => `<div class="ext-meta">${[
   httpsOnly(m.repository) && `<a href="${esc(m.repository)}">${esc(xt('repository'))}</a>`, extra,
 ].filter(Boolean).join(' · ')}</div>`;
 const permsLine = m => {
-  const p = m.permissions || [];
-  const parts = [m.type === 'apps' && xt('permApps'), m.type === 'emulators' && xt('permEmulators'), p.includes('fs') && xt('permFs'), p.includes('registry') && xt('permRegistry'), p.includes('network') && xt('permNetwork', (m.hosts || []).join(', ') || '—'), p.includes('library') && xt('permLibrary')].filter(Boolean);
+  const p = m.permissions || [], keys = Array.isArray(m.keys) ? m.keys.filter(k => str(k?.label)) : []; // a gallery's list isn't checked
+  const parts = [m.type === 'apps' && xt('permApps'), m.type === 'emulators' && xt('permEmulators'), p.includes('fs') && xt('permFs'), p.includes('registry') && xt('permRegistry'), p.includes('network') && xt('permNetwork', (m.hosts || []).join(', ') || '—'), p.includes('library') && xt('permLibrary'),
+    keys.length && xt('permKeys', keys.map(k => `${str(k.label, 60)}${k.key ? ` (${keyText(LW.parseKey(k.key))})` : ''}`).join(', ')), keys.length && m.hosts?.length && !p.includes('network') && xt('permLinks', m.hosts.join(', '))].filter(Boolean);
   return `<div class="ext-perms">${svg('legal')}${esc(parts.length ? parts.join(' · ') : xt('noPerms'))}</div>`;
 };
 // The gallery an item updates from: for a plugin, the one it was installed from while that gallery still lists it.
@@ -1251,7 +1278,7 @@ function configForm(p) {
 
 // A plugin's own section of settings, open in its card.
 const cardSettings = p => `<section class="ext-own" aria-label="${esc(xt('optionsOf', p.manifest?.name || p.id))}">${p.manifest?.settings?.length ? configForm(p) : `<p class="note">${esc(xt('noOptions'))}</p>`}</section>`;
-const TYPE_ICON = { offers: 'gift', pages: 'list', achievements: 'trophy', emulators: 'gamepad', stats: 'stats', database: 'database' };
+const TYPE_ICON = { offers: 'gift', pages: 'list', keys: 'keyboard', achievements: 'trophy', emulators: 'gamepad', stats: 'stats', database: 'database' };
 function pluginCard(p) {
   const m = p.manifest || { name: p.name || p.id };
   const on = pluginEnabled(p), blocked = pluginBlocked(p), open = Ext.ui.open === p.id;

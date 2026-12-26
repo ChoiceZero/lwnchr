@@ -61,7 +61,7 @@ const STR = {
     ppHud: 'Show FPS (DXVK HUD)', ppWayland: 'Native Wayland', ppNvapi: 'NVIDIA DLSS (NVAPI)', ppWined3d: 'OpenGL (WineD3D)',
     ppNoEsync: 'Turn off esync', ppNoFsync: 'Turn off fsync', ppLaa: 'Large address aware', ppLog: 'Proton log in your home folder',
     favorites: 'Favorites', favAdd: 'Add to favorites', favDel: 'Remove from favorites', favFrom: 'Favorite on {0}', favNone: 'No favorites here yet. Star a game here or in its own launcher.',
-    keysNote: 'Press a key below to change it, then press the new one. Combinations with Ctrl, Alt and Shift work too.', keysApp: 'Library', keysFixed: 'Keys that stay the same', keyPress: 'Press a key, or Esc to cancel', keyChange: '{0}: {1}. Change the key', keyReset: 'Go back to {0}', keysReset: 'Reset all keys', keyFixed: 'lwnchr always uses {0} for something else. Try another key.', keyUsed: '{0} is the key of “{1}”. Change that one first, or try another key.',
+    keysNote: 'Press a key below to change it, then press the new one. Combinations with Ctrl, Alt and Shift work too.', keysApp: 'Library', keysFixed: 'Keys that stay the same', keyPress: 'Press a key, or Esc to cancel', keyChange: '{0}: {1}. Change the key', keyReset: 'Go back to {0}', keysReset: 'Reset all keys', keyNone: 'No key', keyPressOwn: 'Press a key, Backspace for none, or Esc to cancel', keyClash: 'The plugin asks for {0}, which is taken. Choose another key.', keyFixed: 'lwnchr always uses {0} for something else. Try another key.', keyUsed: '{0} is the key of “{1}”. Change that one first, or try another key.',
     keySearch: 'Search', keyFav: 'Add to favorites, or remove', keyDetails: 'Open or close the details panel', keyPrev: 'Previous tab', keyNext: 'Next tab', keyMove: 'Move through the list, the tabs and big screen', keyEnter: 'Launch the selected game, after a 3-second countdown', keyEsc: 'Cancel a launch, or go back', keyFind: 'Search, besides the key above', keyDark: 'Go back to the Dark theme',
     hideDetails: 'Close the details panel (D)', showDetails: 'Open the details panel (D)', bigScreen: 'Big screen', bigExit: 'Exit big screen', bigHome: 'Home', bigRecent: 'Recently played', bigPlay: 'Play', bigBack: 'Back', bigSelect: 'Select', bigTabs: 'Switch tab', bigEmpty: 'Your library is empty. Leave big screen to add games.',
     noMatch: 'No games match “{0}”.', openStore: 'Open in {0} store', platNone: 'No {0} games in your library yet. The ones you own are in {1}.', installWith: 'Install with {0}', saveFail: 'Could not save the library: {0}', minimize: 'Minimize', fullscreen: 'Fullscreen', exitFullscreen: 'Exit fullscreen',
@@ -139,7 +139,7 @@ const STR = {
     ppHud: 'Mostrar FPS (DXVK HUD)', ppWayland: 'Wayland nativo', ppNvapi: 'NVIDIA DLSS (NVAPI)', ppWined3d: 'OpenGL (WineD3D)',
     ppNoEsync: 'Desactivar esync', ppNoFsync: 'Desactivar fsync', ppLaa: 'Large address aware', ppLog: 'Registro de Proton en tu carpeta',
     favorites: 'Favoritos', favAdd: 'Añadir a favoritos', favDel: 'Quitar de favoritos', favFrom: 'Favorito en {0}', favNone: 'Aún no hay favoritos aquí. Marca un juego con la estrella aquí o en su propio lanzador.',
-    keysNote: 'Pulsa una tecla de abajo para cambiarla y luego pulsa la nueva. También valen combinaciones con Ctrl, Alt y Mayús.', keysApp: 'Biblioteca', keysFixed: 'Teclas que no cambian', keyPress: 'Pulsa una tecla, o Esc para cancelar', keyChange: '{0}: {1}. Cambiar la tecla', keyReset: 'Volver a {0}', keysReset: 'Restablecer todas las teclas', keyFixed: 'lwnchr siempre usa {0} para otra cosa. Prueba otra tecla.', keyUsed: '{0} es la tecla de «{1}». Cambia esa primero o prueba otra.',
+    keysNote: 'Pulsa una tecla de abajo para cambiarla y luego pulsa la nueva. También valen combinaciones con Ctrl, Alt y Mayús.', keysApp: 'Biblioteca', keysFixed: 'Teclas que no cambian', keyPress: 'Pulsa una tecla, o Esc para cancelar', keyChange: '{0}: {1}. Cambiar la tecla', keyReset: 'Volver a {0}', keysReset: 'Restablecer todas las teclas', keyNone: 'Sin tecla', keyPressOwn: 'Pulsa una tecla, Retroceso para ninguna o Esc para cancelar', keyClash: 'El plugin pide {0}, que está ocupada. Elige otra tecla.', keyFixed: 'lwnchr siempre usa {0} para otra cosa. Prueba otra tecla.', keyUsed: '{0} es la tecla de «{1}». Cambia esa primero o prueba otra.',
     keySearch: 'Buscar', keyFav: 'Añadir a favoritos, o quitar', keyDetails: 'Abrir o cerrar el panel de detalles', keyPrev: 'Pestaña anterior', keyNext: 'Pestaña siguiente', keyMove: 'Moverse por la lista, las pestañas y la pantalla grande', keyEnter: 'Iniciar el juego seleccionado, tras una cuenta atrás de 3 segundos', keyEsc: 'Cancelar un inicio, o volver', keyFind: 'Buscar, además de la tecla de arriba', keyDark: 'Volver al tema Dark',
     hideDetails: 'Cerrar el panel de detalles (D)', showDetails: 'Abrir el panel de detalles (D)', bigScreen: 'Pantalla grande', bigExit: 'Salir de pantalla grande', bigHome: 'Inicio', bigRecent: 'Jugados recientemente', bigPlay: 'Jugar', bigBack: 'Volver', bigSelect: 'Elegir', bigTabs: 'Cambiar de pestaña', bigEmpty: 'Tu biblioteca está vacía. Sal de pantalla grande para añadir juegos.',
     noMatch: 'Ningún juego coincide con «{0}».', openStore: 'Abrir en la tienda de {0}', platNone: 'Aún no hay juegos de {0} en tu biblioteca. Los que tienes están en {1}.', installWith: 'Instalar con {0}', saveFail: 'No se pudo guardar la biblioteca: {0}', minimize: 'Minimizar', fullscreen: 'Pantalla completa', exitFullscreen: 'Salir de pantalla completa',
@@ -1813,8 +1813,8 @@ document.addEventListener('change', e => {
 });
 
 document.addEventListener('keydown', e => {
-  const typing = e.target.closest?.('input, textarea, select'), key = LW.keyOf(e), act = LW.keyAction(S.settings.keys, Big.on ? 'big' : 'app', key);
-  if (act === 'fullscreen' && !(typing && LW.keyTypes(key))) { e.preventDefault(); return api.fullscreen(); }
+  const typing = e.target.closest?.('input, textarea, select'), key = LW.keyOf(e), act = !(typing && LW.keyTypes(key)) && LW.keyAction(keyRows(), Big.on ? 'big' : 'app', key);
+  if (act === 'fullscreen') { e.preventDefault(); return api.fullscreen(); }
   if (Walk.at >= 0) return Walk.onKey(e);
   if (Big.on) return Big.onKey(e);
   if (Stats.wrap && !Ext.ui.link) return Stats.onKey(e);
@@ -1857,6 +1857,7 @@ document.addEventListener('keydown', e => {
     e.preventDefault();
     return tabs[(tabs.indexOf(e.target) + step) % tabs.length].click();
   }
+  if (act && act.includes(':')) { e.preventDefault(); return e.repeat || Ext.runKey(act); }
   if (act === 'big') { e.preventDefault(); return Big.start(); }
   if (act === 'details' && S.mode !== 'settings') { e.preventDefault(); return toggleDetails(); }
   if (S.main !== 'library') return;
