@@ -351,8 +351,8 @@ async function hostCall(p, fn, args, signal) {
       if (!has('registry')) refuse('This plugin has no "registry" permission');
       return api.winQuery('reg', (args || []).map(String).slice(0, 3));
     case 'win':
-      if (!has('registry') || arg !== 'packages') refuse('Unknown Windows query');
-      return api.winQuery('packages', []);
+      if (!has('registry') || !['packages', 'xbox'].includes(arg)) refuse('Unknown Windows query'); // 'xbox': see win_query in lib.rs
+      return api.winQuery(arg, []);
     case 'library':
       if (!has('library')) refuse('This plugin has no "library" permission');
       return Stats.library();
@@ -530,8 +530,9 @@ const storeItem = (x, p) => {
   return item;
 };
 // Where to look a game up in a platform's store: "storeUrl" in the manifest of the plugin that adds the platform, or ''.
+// Never for a store lwnchr knows: its button must not lead to another site.
 Ext.storeUrl = (platform, name) => {
-  const p = Ext.plugins.find(x => x.manifest?.storeUrl && x.manifest.platform === platform && pluginEnabled(x));
+  const p = !LW.storeUrl({ name, platform }) && Ext.plugins.find(x => x.manifest?.storeUrl && x.manifest.platform === platform && pluginEnabled(x) && !staticBlocked(x));
   return p ? p.manifest.storeUrl.replaceAll('{name}', encodeURIComponent(name)) : '';
 };
 
@@ -608,10 +609,13 @@ Ext.details = async (name, path) => {
 // own platform are asked, so the rest never see a game they can't know.
 const liveProviders = game => providers('live').filter(p => LW.appId(game.steamAppId) || (game.platform && p.manifest.platform === game.platform));
 Ext.hasLive = game => liveProviders(game).length > 0;
+// What a price provider learns about a game: its Steam id, and the rest only when it is for the game's platform. The path
+// only when it is a launcher's link (it holds the store's id): a file's path is the user's own business.
+const forProvider = (p, g) => ({ steamAppId: LW.appId(g.steamAppId), ...(g.platform && p.manifest.platform === g.platform && { name: str(g.name, 200), path: LW.launchUri(g.path), platform: g.platform }) });
 // Live stats for a game, merged from its providers: the first value for each field wins, store deals are joined.
 Ext.live = async g => {
-  const ps = liveProviders(g), game = { name: str(g.name, 200), path: str(g.path, 2000), platform: g.platform, steamAppId: LW.appId(g.steamAppId) };
-  const rs = await Promise.all(ps.map(p => runPlugin(p, 'live', { game }).catch(() => null)));
+  const ps = liveProviders(g);
+  const rs = await Promise.all(ps.map(p => runPlugin(p, 'live', { game: forProvider(p, g) }).catch(() => null)));
   const out = { players: null, lowest: null, deals: [], price: null, at: Date.now() };
   for (const r of rs) {
     if (!r || typeof r !== 'object') continue;
@@ -628,14 +632,17 @@ Ext.live = async g => {
 };
 
 // Today's prices of games { id, name, path, platform, steamAppId? }, for their history: { game id: price }. The first provider
-// with a price wins. Games without a Steam id are only shown to the providers for their platform.
+// with a price wins. Games without a Steam id are only shown to the providers for their platform, as "game:<id>" so that an
+// id can't be taken for a Steam one, and only those providers can price them.
 Ext.prices = async games => {
   const steamAppIds = [...new Set(games.map(g => LW.appId(g.steamAppId)).filter(Boolean))];
-  const rs = await Promise.all(providers('prices').map(p => {
-    const own = games.filter(g => !LW.appId(g.steamAppId) && g.platform && g.platform === p.manifest.platform).map(g => ({ id: g.id, name: g.name, path: g.path }));
-    return steamAppIds.length || own.length ? runPlugin(p, 'prices', { steamAppIds, games: own }).catch(() => null) : null;
+  const key = g => LW.appId(g.steamAppId) || `game:${g.id}`;
+  const rs = await Promise.all(providers('prices').map(async p => {
+    const own = games.filter(g => !LW.appId(g.steamAppId) && g.platform && g.platform === p.manifest.platform), asked = new Set([...steamAppIds, ...own.map(key)]);
+    const r = asked.size ? await runPlugin(p, 'prices', { steamAppIds, games: own.map(g => ({ id: key(g), name: str(g.name, 200), path: LW.launchUri(g.path) })) }).catch(() => null) : null;
+    return g => asked.has(key(g)) ? LW.cleanPrice(r?.[key(g)]) : null;
   }));
-  return Object.fromEntries(games.map(g => [g.id, rs.map(r => LW.cleanPrice(r?.[LW.appId(g.steamAppId) || g.id])).find(Boolean)]).filter(([, p]) => p));
+  return Object.fromEntries(games.map(g => [g.id, rs.map(price => price(g)).find(Boolean)]).filter(([, p]) => p));
 };
 
 // What each library plugin's "owned" hook returns. dlc: DLC too, marked as such; a plugin leaves it out unless asked.

@@ -13,7 +13,7 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 
 ### Changed
 - A plugin made for a newer lwnchr still runs when it lists a metadata hook or a tab position this version doesn't know. Before, lwnchr refused the whole plugin.
-- The **Xbox** plugin now decides which installed packages are games, so an update of the plugin alone can fix it. It asks for file access for that. Plugins that called `ctx.windows.query('xbox')` use `ctx.windows.query('packages')` instead.
+- The **Xbox** plugin now decides which installed packages are games, so an update of the plugin alone can fix it. It asks for file access for that. Other plugins can list the packages too, with `ctx.windows.query('packages')`.
 - The sidebar and Settings draw faster with many plugins.
 
 ### Fixed

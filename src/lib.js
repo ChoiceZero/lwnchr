@@ -757,7 +757,8 @@ function draftFromStore(g, owned) {
 function toggleWish(mine, g, search) {
   if (mine.some(w => w.key === g.key)) return mine.filter(w => w.key !== g.key);
   const { price, players, badge, tempUrl, ...kept } = g;
-  if (tempUrl) kept.url = search || storeUrl({ name: g.name, platform: g.service }) || '';
+  // shortcut: CheapShark's links by address, for copies of its plugin before 1.2.1; drop it once those are gone.
+  if (tempUrl || kept.url.startsWith('https://www.cheapshark.com/')) kept.url = search || storeUrl({ name: g.name, platform: g.service }) || '';
   return [kept, ...mine];
 }
 // The Wishlist tab: the games added here, with the fresh details in loaded when they are there, then the ones a service lists.

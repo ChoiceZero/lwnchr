@@ -788,6 +788,8 @@ test('a wishlist joins the games added here with the ones a service lists', () =
   const epic = g('e', { service: 'epic', url: 'https://deals.example/redirect?id=a', tempUrl: true });
   const mine = L.toggleWish(L.toggleWish([], g(1)), epic);
   assert.deepEqual(mine.map(x => [x.key, 'price' in x, x.url]), [['epic:e', false, 'https://store.epicgames.com/browse?q=Game%20e'], ['steam:1', false, 'https://store/1']]);
+  // A copy of the CheapShark plugin from before tempUrl.
+  assert.equal(L.toggleWish([], g('c', { service: 'epic', url: 'https://www.cheapshark.com/redirect?dealID=a' }))[0].url, 'https://store.epicgames.com/browse?q=Game%20c');
   const loaded = [{ ...g(1), listed: true }, { ...g(2), listed: true }, g(3)];
   assert.deepEqual(L.wishItems(mine, loaded).map(x => [x.key, x.price?.cents]), [['epic:e', undefined], ['steam:1', 500], ['steam:2', 500]]);
   assert.deepEqual(L.toggleWish(mine, epic).map(x => x.key), ['steam:1']);

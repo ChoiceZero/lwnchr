@@ -163,13 +163,10 @@ fn sys_info(app: AppHandle) -> Result<Info, String> {
 // Read-only helpers for the library scanners (Steam manifests, Heroic and Epic JSON). They run off the UI thread, so a slow
 // disk or network folder can't freeze the window.
 
-/// A text file, up to 64 MiB. Only regular files: reading a pipe or a device could wait or go on forever.
+/// A text file. Only regular files: reading a pipe or a device could wait or go on forever.
 #[tauri::command(async)]
 fn fs_read(path: String) -> Option<String> {
-    let meta = fs::metadata(&path).ok()?;
-    if !meta.is_file() || meta.len() > 64 << 20 {
-        return None;
-    }
+    fs::metadata(&path).ok().filter(|m| m.is_file())?;
     fs::read_to_string(path).ok()
 }
 
@@ -242,6 +239,23 @@ $packages = @(Get-AppxPackage | Where-Object { $_.InstallLocation -and -not $_.I
   [pscustomobject]@{ name = $_.Name; pfn = $_.PackageFamilyName; dir = $_.InstallLocation }
 })
 @{ packages = $packages; start = $start } | ConvertTo-Json -Compress -Depth 3"#;
+        // shortcut: only for copies of the Xbox plugin before 1.2.0, which the user may have installed; delete it once those are gone.
+        // GDK games ship MicrosoftGame.config; older UWP games with Xbox services ship xboxservices.config.
+        // Start menu names resolve the ms-resource: names most UWP manifests use.
+        const XBOX_PS: &str = r#"
+$start = @{}
+try { Get-StartApps -ErrorAction Stop | ForEach-Object { $start[$_.AppID] = $_.Name } } catch {}
+Get-AppxPackage | Where-Object { $_.InstallLocation -and -not $_.IsFramework -and ((Test-Path (Join-Path $_.InstallLocation 'MicrosoftGame.config')) -or (Test-Path (Join-Path $_.InstallLocation 'xboxservices.config'))) } | ForEach-Object {
+  $m = Get-AppxPackageManifest $_
+  $app = @($m.Package.Applications.Application)[0].Id
+  $gdk = Join-Path $_.InstallLocation 'MicrosoftGame.config'
+  $n = $null
+  if (Test-Path $gdk) { $n = ([xml](Get-Content -Raw $gdk)).Game.ShellVisuals.DefaultDisplayName }
+  if (-not $n -or $n -like 'ms-resource:*') { $n = $start["$($_.PackageFamilyName)!$app"] }
+  if (-not $n -or $n -like 'ms-resource:*') { $n = $m.Package.Properties.DisplayName }
+  if (-not $n -or $n -like 'ms-resource:*') { $n = $_.Name }
+  [pscustomobject]@{ name = $n; pfn = $_.PackageFamilyName; app = $app }
+} | ConvertTo-Json -Compress"#;
         // Paths come on stdin as JSON, never in the script. A shortcut's icon is its target's when the target is a file.
         const ICONS_PS: &str = r#"
 [Console]::InputEncoding = [Text.Encoding]::UTF8
@@ -270,9 +284,9 @@ $out | ConvertTo-Json -Compress"#;
                 c.arg("query").args(&args);
                 c
             }
-            "packages" => {
+            "packages" | "xbox" => {
                 let mut c = Command::new("powershell.exe");
-                c.args(["-NoProfile", "-NonInteractive", "-Command", PACKAGES_PS]);
+                c.args(["-NoProfile", "-NonInteractive", "-Command", if kind == "packages" { PACKAGES_PS } else { XBOX_PS }]);
                 c
             }
             // Only shortcuts and programs, and a bounded list.

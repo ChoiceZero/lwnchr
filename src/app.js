@@ -1383,8 +1383,10 @@ async function recordPrices() {
   const day = v => Math.floor(v / 864e5), cur = LW.STORE_REGIONS[S.settings.region] || 'USD';
   const missing = S.games.filter(g => !g.prices?.some(p => day(p.t) === day(Date.now()) && (p.currency || 'USD') === cur));
   if (!missing.length) return;
-  const got = await Ext.prices(missing.map(g => ({ id: g.id, ...liveGame(g) }))), at = Date.now();
-  for (const g of S.games) if (Object.hasOwn(got, g.id)) g.prices = LW.appendPrice(g.prices, { t: at, ...got[g.id] });
+  const asked = new Map(missing.map(g => [g.id, liveGame(g)])), got = await Ext.prices([...asked].map(([id, g]) => ({ id, ...g }))), at = Date.now();
+  // The user may have made the shortcut another game meanwhile; that one gets its price the next time.
+  const same = (a, b) => ['steamAppId', 'platform', 'path'].every(k => a[k] === b[k]);
+  for (const g of S.games) if (Object.hasOwn(got, g.id) && same(asked.get(g.id), liveGame(g))) g.prices = LW.appendPrice(g.prices, { t: at, ...got[g.id] });
   if (!Object.keys(got).length) return;
   save();
   if (S.mode === 'view' && S.tab === 'price') renderPanel();

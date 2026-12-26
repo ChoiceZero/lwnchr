@@ -18,6 +18,14 @@ const run = (cmd, args) => { try { return execFileSync(cmd, args, { encoding: 'u
 // The same PowerShell the app runs to list packages, read from lib.rs so the test can't drift from it.
 const PACKAGES_PS = /const PACKAGES_PS: &str = r#"([\s\S]*?)"#;/.exec(fs.readFileSync(join(root, 'src-tauri/src/lib.rs'), 'utf8'))[1];
 
+// A failing package script, or one with another answer, fails the test here: the Xbox plugin takes it for "no games".
+const packages = platform === 'windows' ? execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', PACKAGES_PS], { encoding: 'utf8', maxBuffer: 64 << 20 }) : '';
+if (packages) {
+  const { packages: list, start } = JSON.parse(packages);
+  if (!list.length || list.some(p => !p.name || !p.pfn || !fs.existsSync(p.dir))) throw new Error('A Windows package lacks its name, family name or folder');
+  console.log(`ok   Windows packages: ${list.length}, ${Object.keys(start).length} in the Start menu`);
+}
+
 const ctxFor = config => ({
   platform, arch: process.arch, home, appVersion: '1.0.0', lang: 'en', region: 'us', currency: 'USD', config,
   appdata: platform === 'windows' ? process.env.APPDATA : platform === 'macos' ? join(home, 'Library/Application Support') : join(home, '.config'),
@@ -33,8 +41,7 @@ const ctxFor = config => ({
     realpath: async p => { try { return fs.realpathSync(p); } catch { return p; } },
   },
   reg: async (...args) => platform === 'windows' ? run('reg', ['query', ...args.map(String).slice(0, 3)]) : '',
-  // A failing package script fails the test (reg query failing just means the key is missing).
-  windows: { query: async kind => platform === 'windows' && kind === 'packages' ? execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', PACKAGES_PS], { encoding: 'utf8', maxBuffer: 64 << 20 }) : '' },
+  windows: { query: async kind => kind === 'packages' ? packages : '' },
   fetchJSON: async () => { throw new Error('No network in the smoke test'); },
   fetch: async () => { throw new Error('No network in the smoke test'); },
   cache: { get: async () => null, set: async () => null },
