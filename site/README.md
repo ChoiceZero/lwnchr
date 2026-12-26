@@ -24,8 +24,8 @@ Then open <http://localhost:8000/>.
 | `assets/site.js` | Folds the docs sidebar on narrow screens |
 | `assets/icon.svg` | A copy of `src/assets/icon.svg` |
 | `assets/covers/*.svg` | Covers of made-up games, drawn for lwnchr. Don't replace them with real games' covers: those belong to their publishers. |
-| `assets/gabarito.woff2` | The heading font, [Gabarito](https://github.com/naipefoundry/gabarito), under the SIL Open Font License in `gabarito-OFL.txt` |
-| `assets/*.webp` | Screenshots. The repository's README shows them too. |
+| `assets/gabarito.woff2` | The heading font, [Gabarito](https://github.com/naipefoundry/gabarito), under the SIL Open Font License in `gabarito-OFL.txt`. To keep it small it holds only weights 500 to 700, basic Latin letters and common punctuation. |
+| `assets/*.webp` | Screenshots. The repository's README shows them too. The `-1080` copies are for phones and standard screens, and `statistics-charts.webp` is a crop. Make them again when you replace a screenshot. |
 
 To add a docs page, copy an existing one, then add a link to it in the sidebar of every page under `docs/`, and fix the "Previous" and "Next" links of its neighbors.
 

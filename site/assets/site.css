@@ -1,5 +1,5 @@
 /* lwnchr site. Colors come from the app's src/style.css (Dark theme). */
-@font-face { font-family: Gabarito; src: url(gabarito.woff2) format("woff2"); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: Gabarito; src: url(gabarito.woff2) format("woff2"); font-weight: 500 700; font-display: swap; }
 :root {
   --bg: #0e0f11;
   --panel: #141517;
@@ -45,7 +45,7 @@ pre code { background: none; border: 0; padding: 0; font-size: 1em; }
 .skip:focus { top: 12px; }
 
 /* Top bar */
-.top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 96%, transparent); border-bottom: 1px solid var(--line); }
 .top .in { max-width: var(--wrap); margin: 0 auto; height: 56px; padding: 0 20px; display: flex; align-items: center; gap: 20px; }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font: 600 1.2rem var(--display); }
 .brand img { width: 26px; height: 26px; }
@@ -83,9 +83,9 @@ pre code { background: none; border: 0; padding: 0; font-size: 1em; }
 .landing .foot { margin-top: 0; }
 .hero { position: relative; margin-top: -57px; padding: 137px 0 0; isolation: isolate; }
 .scene { position: absolute; inset: 0 0 90px; z-index: -1; overflow: hidden; }
-.scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 67% 50%; opacity: 0; transition: opacity .5s; }
-.scene img:first-child { opacity: 1; }
-.hero:has(#g2:checked) .s2, .hero:has(#g3:checked) .s3, .hero:has(#g4:checked) .s4, .hero:has(#g5:checked) .s5, .hero:has(#g6:checked) .s6, .hero:has(#g7:checked) .s7, .hero:has(#g8:checked) .s8, .hero:has(#g9:checked) .s9 { opacity: 1; }
+.scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 67% 50%; visibility: hidden; opacity: 0; transition: opacity .5s, visibility .5s; }
+.scene img:first-child { visibility: visible; opacity: 1; }
+.hero:has(#g2:checked) .s2, .hero:has(#g3:checked) .s3, .hero:has(#g4:checked) .s4, .hero:has(#g5:checked) .s5, .hero:has(#g6:checked) .s6, .hero:has(#g7:checked) .s7, .hero:has(#g8:checked) .s8, .hero:has(#g9:checked) .s9 { visibility: visible; opacity: 1; }
 .scene::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, var(--bg), transparent 45%), linear-gradient(to right, color-mix(in srgb, var(--bg) 88%, transparent), color-mix(in srgb, var(--bg) 78%, transparent) max(50% - 90px, 480px), transparent max(50% + 230px, 800px)); }
 .wordmark { margin: 0; font-family: var(--display); font-size: clamp(4.5rem, 13vw, 9rem); line-height: .95; font-weight: 700; letter-spacing: -.035em; }
 .wordmark .ink { display: inline-flex; align-items: flex-end; }
@@ -128,9 +128,7 @@ pre code { background: none; border: 0; padding: 0; font-size: 1em; }
 .cell p { margin: 0; color: var(--text2); max-width: 56ch; }
 figure.cell { padding: 0; display: flex; flex-direction: column; }
 figure.cell img { flex: 1; min-height: 0; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: 0 0; }
-.stats { position: relative; }
-/* Only the charts: the middle column of the window, below its toolbar. */
-figure.stats img { flex: 1 1 0; width: 213%; max-width: none; margin-left: -37%; aspect-ratio: auto; object-position: 0 19%; }
+figure.stats img { flex: 1 1 0; aspect-ratio: auto; }
 .cell figcaption { padding: 22px 28px 26px; }
 .keys { margin: 14px 0 0; display: grid; gap: 8px; }
 .keys div { display: flex; align-items: center; gap: 14px; }
@@ -239,7 +237,7 @@ figure.stats img { flex: 1 1 0; width: 213%; max-width: none; margin-left: -37%;
 }
 @media (max-width: 960px) {
   .w5, .w7 { grid-column: 1 / -1; }
-  figure.stats img { flex: none; aspect-ratio: 3 / 1; }
+  figure.stats img { flex: none; aspect-ratio: 16 / 10; }
   .swatches { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
   .systems, .faq { grid-template-columns: minmax(0, 1fr); }
   .plugins { grid-template-columns: minmax(0, 1fr); gap: 32px; }

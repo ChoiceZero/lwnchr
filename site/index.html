@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#0e0f11">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/gabarito.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/site.css">
 </head>
 <body class="landing">
@@ -65,7 +66,7 @@
     <h2 id="why">Every store in one list.</h2>
     <p>One scan brings in your installed games from Steam, Epic Games, GOG, Heroic, Lutris, itch.io, Battle.net and Xbox. Add any other program, script, file or link by hand.</p>
   </div>
-  <figure class="shot"><img src="assets/screenshot.webp" width="1800" height="1091" loading="lazy" alt="The lwnchr window: a sidebar of platforms, tabs for favorites, collections and hidden games, a list of games with artwork, and a details panel showing playtime stats for the selected game."></figure>
+  <figure class="shot"><img src="assets/screenshot.webp" srcset="assets/screenshot-1080.webp 1080w, assets/screenshot.webp 1800w" sizes="(max-width: 1120px) calc(100vw - 40px), 1080px" width="1800" height="1091" loading="lazy" alt="The lwnchr window: a sidebar of platforms, tabs for favorites, collections and hidden games, a list of games with artwork, and a details panel showing playtime stats for the selected game."></figure>
 </section>
 
 <section class="section wrap" aria-labelledby="features">
@@ -74,8 +75,8 @@
     <p>Keep it as a small list beside your work, or fill the TV and pick up a controller.</p>
   </div>
   <div class="bento">
-    <figure class="cell w7"><img src="assets/big-screen.webp" width="1400" height="848" loading="lazy" alt="Big screen in lwnchr: the selected game fills the background, with rows of large tiles for recently played games, favorites and a collection."><figcaption><h3>Big screen</h3><p>Your library in large type, for a TV or a handheld. Use a controller, the arrow keys or the mouse.</p></figcaption></figure>
-    <figure class="cell w5 stats"><img src="assets/statistics.webp" width="1400" height="848" loading="lazy" alt="The Statistics tab: longest and average session, and charts of playtime by month, day of the week and hour of the day."><figcaption><h3>Statistics and Wrapped</h3><p>An optional plugin works out your habits and your year in games, on your computer.</p></figcaption></figure>
+    <figure class="cell w7"><img src="assets/big-screen.webp" srcset="assets/big-screen-1080.webp 1080w, assets/big-screen.webp 1400w" sizes="(max-width: 960px) calc(100vw - 40px), 625px" width="1400" height="848" loading="lazy" alt="Big screen in lwnchr: the selected game fills the background, with rows of large tiles for recently played games, favorites and a collection."><figcaption><h3>Big screen</h3><p>Your library in large type, for a TV or a handheld. Use a controller, the arrow keys or the mouse.</p></figcaption></figure>
+    <figure class="cell w5 stats"><img src="assets/statistics-charts.webp" width="658" height="588" loading="lazy" alt="The Statistics tab: longest and average session, and charts of playtime by month and hour of the day."><figcaption><h3>Statistics and Wrapped</h3><p>An optional plugin works out your habits and your year in games, on your computer.</p></figcaption></figure>
     <div class="cell w5"><h3>Quick from the keyboard</h3>
       <dl class="keys"><div><dt><kbd>/</kbd></dt><dd>Search</dd></div><div><dt><kbd>Enter</kbd></dt><dd>Play</dd></div><div><dt><kbd>F</kbd></dt><dd>Favorite</dd></div><div><dt><kbd>N</kbd></dt><dd>Add a shortcut</dd></div><div><dt><kbd>B</kbd></dt><dd>Big screen</dd></div></dl></div>
     <div class="cell w7"><h3>Your emulators, found for you</h3><p>lwnchr looks for these 17, Flatpaks and RetroArch cores included, and fills in how to start each one.</p>
