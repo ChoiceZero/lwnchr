@@ -40,7 +40,9 @@ There is no framework and no JavaScript build step: `src/` is served as is. The 
 | `src/app.js` | App state, library list, side panel, charts, editor, General settings, update check, and the main UI strings |
 | `src/lib.js` | Pure helpers shared by the page and the tests |
 | `src/api.js` | The `window.api` bridge: HTTP client, file and registry reads for plugins, user plugin and theme files, Wine and Proton detection |
-| `src/extensions.js` | Plugins, themes and languages: loading, permission checks, data usage policies, achievements sync, galleries, wallpapers, and their sections of Settings, including export and import |
+| `src/extensions.js` | Plugins, themes and languages: loading, permission checks, data usage policies, achievements sync, galleries, and their sections of Settings |
+| `src/themes.js` | The theme and wallpaper in use, and the Themes section of Settings |
+| `src/backup.js` | Settings → Data: export and import |
 | `src/plugin-host.html`, `src/plugin-host.js` | The sandboxed frame each plugin hook runs in |
 | `src/bigscreen.js` | Big screen |
 | `src/dropdown.js` | The menu every `<select>` opens |

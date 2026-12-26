@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Runs every built-in library and emulators plugin against this computer's real files, registry and Xbox query, the way the app's
+// Runs every built-in library and emulators plugin against this computer's real files, registry and package query, the way the app's
 // sandbox would (without the network), and checks each plugin with LW.pluginIssues. CI runs it on Linux, Windows and macOS.
 // Usage: node scripts/plugin-smoke.mjs
 //        node scripts/plugin-smoke.mjs --live [plugin id...]
@@ -15,8 +15,8 @@ const LW = new Function(`${fs.readFileSync(join(root, 'src/lib.js'), 'utf8')}\nr
 const platform = { win32: 'windows', darwin: 'macos' }[process.platform] || 'linux';
 const home = os.homedir();
 const run = (cmd, args) => { try { return execFileSync(cmd, args, { encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return ''; } };
-// The same PowerShell the app runs for the Xbox scan, read from lib.rs so the test can't drift from it.
-const XBOX_PS = /const XBOX_PS: &str = r#"([\s\S]*?)"#;/.exec(fs.readFileSync(join(root, 'src-tauri/src/lib.rs'), 'utf8'))[1];
+// The same PowerShell the app runs to list packages, read from lib.rs so the test can't drift from it.
+const PACKAGES_PS = /const PACKAGES_PS: &str = r#"([\s\S]*?)"#;/.exec(fs.readFileSync(join(root, 'src-tauri/src/lib.rs'), 'utf8'))[1];
 
 const ctxFor = config => ({
   platform, arch: process.arch, home, appVersion: '1.0.0', lang: 'en', region: 'us', currency: 'USD', config,
@@ -33,8 +33,8 @@ const ctxFor = config => ({
     realpath: async p => { try { return fs.realpathSync(p); } catch { return p; } },
   },
   reg: async (...args) => platform === 'windows' ? run('reg', ['query', ...args.map(String).slice(0, 3)]) : '',
-  // A failing Xbox script fails the test (reg query failing just means the key is missing).
-  windows: { query: async kind => platform === 'windows' && kind === 'xbox' ? execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', XBOX_PS], { encoding: 'utf8', maxBuffer: 64 << 20 }) : '' },
+  // A failing package script fails the test (reg query failing just means the key is missing).
+  windows: { query: async kind => platform === 'windows' && kind === 'packages' ? execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', PACKAGES_PS], { encoding: 'utf8', maxBuffer: 64 << 20 }) : '' },
   fetchJSON: async () => { throw new Error('No network in the smoke test'); },
   fetch: async () => { throw new Error('No network in the smoke test'); },
   cache: { get: async () => null, set: async () => null },

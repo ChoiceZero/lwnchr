@@ -1,5 +1,5 @@
 'use strict';
-/* global Stats, Db, S, t, esc, svg, $, save, saveSoon, render, renderPanel, renderStore, refreshStore, loadApps, loadOwnedPlats, updateChannel, renderSide, platIcon, platLabel, flash, chipBtn, applyAccent, LW, api, STR, PAGE, DEV, setPage, setting, setOpt */
+/* global Stats, Db, S, t, esc, svg, $, save, saveSoon, render, renderPanel, renderStore, refreshStore, loadApps, loadOwnedPlats, updateChannel, renderSide, platIcon, platLabel, flash, chipBtn, LW, api, STR, PAGE, DEV, setPage, setting, setOpt */
 // Plugins, themes, language packs and galleries.
 //
 // Plugin: a folder with plugin.json (manifest) and a JS entry file. Plugins call lwnchr.register({ scan, owned, achievements })
@@ -175,11 +175,14 @@ function manifestError(m) {
   if (!/^[\w.-]+\.js$/.test(m.entry || '')) return 'entry must be a .js file name';
   if (!Array.isArray(m.permissions) || m.permissions.some(p => !PERMS.includes(p))) return `permissions must be a list of: ${PERMS.join(', ')}`;
   if (m.hosts && (!Array.isArray(m.hosts) || m.hosts.some(h => !/^[a-z0-9.-]+$/i.test(h)))) return 'hosts must be a list of host names';
-  if (m.type === 'metadata' && (!Array.isArray(m.provides) || !m.provides.length || m.provides.some(h => !META_HOOKS.includes(h)))) return `provides must be a list of: ${META_HOOKS.join(', ')}`;
+  // Hooks and pages of a newer lwnchr are ignored, not refused, so a plugin can use them and still run here.
+  if (m.type === 'metadata' && (!Array.isArray(m.provides) || m.provides.some(h => typeof h !== 'string') || !m.provides.some(h => META_HOOKS.includes(h)))) return `provides must be a list with at least one of: ${META_HOOKS.join(', ')}`;
   if (m.priority != null && !Number.isFinite(m.priority)) return 'priority must be a number';
   for (const k of ['requires', 'conflicts']) if (m[k] != null && (!Array.isArray(m[k]) || m[k].some(v => typeof v !== 'string'))) return `${k} must be a list of plugin ids`;
   if (m.platforms != null && (!Array.isArray(m.platforms) || m.platforms.some(v => typeof v !== 'string'))) return 'platforms must be a list of system names';
-  if (m.tab != null && (typeof m.tab !== 'object' || Array.isArray(m.tab) || (m.tab.label != null && typeof m.tab.label !== 'string') || (m.tab.before != null && !LW.PAGE_IDS.includes(m.tab.before)))) return `tab must be { "label": text, "before": one of ${LW.PAGE_IDS.join(', ')} }`;
+  if (m.tab != null && (typeof m.tab !== 'object' || Array.isArray(m.tab) || (m.tab.label != null && typeof m.tab.label !== 'string') || (m.tab.before != null && typeof m.tab.before !== 'string'))) return 'tab must be { "label": text, "before": page }';
+  if (m.icon != null && !/^M[\dA-Za-z\s.,+-]{1,8000}$/i.test(m.icon)) return 'icon must be the path data of a 24 by 24 SVG';
+  if (m.storeUrl != null && !(/^https:\/\/\S{1,500}$/.test(m.storeUrl) && m.storeUrl.includes('{name}'))) return 'storeUrl must be an https address with {name} in it';
   for (const k of ['version', 'minAppVersion', 'platform', 'description']) if (m[k] != null && typeof m[k] !== 'string') return `${k} must be text`;
   const field = f => f && typeof f === 'object' && typeof f.key === 'string' && f.key && (f.type !== 'select' || (Array.isArray(f.options) && f.options.every(o => typeof o === 'string' || Number.isFinite(o))))
     && (f.type !== 'range' || (Number.isFinite(f.min) && Number.isFinite(f.max) && f.min < f.max));
@@ -265,6 +268,9 @@ const pluginConfig = p => {
   for (const f of p.manifest?.settings || []) cfg[f.key] = f.default ?? (f.type === 'bool' ? false : '');
   return { ...cfg, ...pluginState(p.id).config };
 };
+// Saved settings of a plugin that may be secret: those its manifest marks secret, and any it doesn't declare (left
+// by a removed override or an older version). Without a manifest, all of them.
+const secretOf = (manifest, config) => Object.keys(config || {}).filter(k => { const fs = (manifest?.settings || []).filter(x => x?.key === k); return !fs.length || fs.some(f => f.secret); });
 // What accepting a plugin's data usage policy agrees to. A new policy, access or host asks again.
 const policyKey = m => m?.dataPolicy ? JSON.stringify([m.dataPolicy, m.permissions, m.hosts || []]) : '';
 const needsPolicy = p => !!p.manifest?.dataPolicy && pluginState(p.id).policy !== policyKey(p.manifest);
@@ -345,8 +351,8 @@ async function hostCall(p, fn, args, signal) {
       if (!has('registry')) refuse('This plugin has no "registry" permission');
       return api.winQuery('reg', (args || []).map(String).slice(0, 3));
     case 'win':
-      if (!has('registry') || arg !== 'xbox') refuse('Unknown Windows query');
-      return api.winQuery('xbox', []);
+      if (!has('registry') || arg !== 'packages') refuse('Unknown Windows query');
+      return api.winQuery('packages', []);
     case 'library':
       if (!has('library')) refuse('This plugin has no "library" permission');
       return Stats.library();
@@ -447,7 +453,11 @@ const codeGen = Object.create(null);
 // A record replaced by a reload or a removal is no longer in Ext.plugins, so its runs stop too.
 const mayRun = p => Ext.plugins.includes(p) && pluginEnabled(p) && !pluginBlocked(p) && !replacing.has(p.id);
 
-const activePlugins = () => Ext.plugins.filter(p => p.manifest && pluginEnabled(p) && !pluginBlocked(p));
+// The conflicts are worked out once for the whole list: pluginBlocked would do it again for every plugin.
+const activePlugins = () => {
+  const { blocked } = pluginConflictsNow();
+  return Ext.plugins.filter(p => p.manifest && pluginEnabled(p) && !staticBlocked(p) && !blocked.includes(p.id));
+};
 
 // Library scan for the Libraries page: one entry per enabled library plugin.
 // step(done, total) is called when the scan starts and as each plugin finishes.
@@ -514,7 +524,16 @@ Ext.offerPlugins = () => activePlugins().filter(p => p.manifest.type === 'offers
 /* ---------- metadata providers ---------- */
 // Store items share one shape: { key, service, name, image, hero, url, steamAppId?, description, meta, price?, owned?, installed?, players?, badge? }
 // Every store item a plugin returns goes through LW.cleanStoreItem; the service defaults to the plugin's platform.
-const storeItem = (x, p) => LW.cleanStoreItem(x, p.manifest.platform || p.id);
+const storeItem = (x, p) => {
+  const item = LW.cleanStoreItem(x, p.manifest.platform || p.id);
+  if (item) item.url ||= Ext.storeUrl(item.service, item.name);
+  return item;
+};
+// Where to look a game up in a platform's store: "storeUrl" in the manifest of the plugin that adds the platform, or ''.
+Ext.storeUrl = (platform, name) => {
+  const p = Ext.plugins.find(x => x.manifest?.storeUrl && x.manifest.platform === platform && pluginEnabled(x));
+  return p ? p.manifest.storeUrl.replaceAll('{name}', encodeURIComponent(name)) : '';
+};
 
 // Active metadata plugins that implement a hook, lowest priority number first.
 const providers = hook => activePlugins().filter(p => p.manifest.type === 'metadata' && p.manifest.provides.includes(hook))
@@ -585,9 +604,13 @@ Ext.details = async (name, path) => {
   return out || (error ? { error } : null);
 };
 
-// Live stats for a Steam game, merged from every provider: the first value for each field wins, store deals are joined.
-Ext.live = async steamAppId => {
-  const ps = providers('live'), game = { steamAppId: LW.appId(steamAppId) };
+// The providers of live stats for a game { name, path?, platform, steamAppId? }. Without a Steam id only the ones for its
+// own platform are asked, so the rest never see a game they can't know.
+const liveProviders = game => providers('live').filter(p => LW.appId(game.steamAppId) || (game.platform && p.manifest.platform === game.platform));
+Ext.hasLive = game => liveProviders(game).length > 0;
+// Live stats for a game, merged from its providers: the first value for each field wins, store deals are joined.
+Ext.live = async g => {
+  const ps = liveProviders(g), game = { name: str(g.name, 200), path: str(g.path, 2000), platform: g.platform, steamAppId: LW.appId(g.steamAppId) };
   const rs = await Promise.all(ps.map(p => runPlugin(p, 'live', { game }).catch(() => null)));
   const out = { players: null, lowest: null, deals: [], price: null, at: Date.now() };
   for (const r of rs) {
@@ -604,10 +627,15 @@ Ext.live = async steamAppId => {
   return out;
 };
 
-// Today's prices of Steam games, for their history: { app id: price }. The first provider with a price wins.
-Ext.prices = async steamAppIds => {
-  const rs = await Promise.all(providers('prices').map(p => runPlugin(p, 'prices', { steamAppIds }).catch(() => null)));
-  return Object.fromEntries(steamAppIds.map(id => [id, rs.map(r => LW.cleanPrice(r?.[id])).find(Boolean)]).filter(([, p]) => p));
+// Today's prices of games { id, name, path, platform, steamAppId? }, for their history: { game id: price }. The first provider
+// with a price wins. Games without a Steam id are only shown to the providers for their platform.
+Ext.prices = async games => {
+  const steamAppIds = [...new Set(games.map(g => LW.appId(g.steamAppId)).filter(Boolean))];
+  const rs = await Promise.all(providers('prices').map(p => {
+    const own = games.filter(g => !LW.appId(g.steamAppId) && g.platform && g.platform === p.manifest.platform).map(g => ({ id: g.id, name: g.name, path: g.path }));
+    return steamAppIds.length || own.length ? runPlugin(p, 'prices', { steamAppIds, games: own }).catch(() => null) : null;
+  }));
+  return Object.fromEntries(games.map(g => [g.id, rs.map(r => LW.cleanPrice(r?.[LW.appId(g.steamAppId) || g.id])).find(Boolean)]).filter(([, p]) => p));
 };
 
 // What each library plugin's "owned" hook returns. dlc: DLC too, marked as such; a plugin leaves it out unless asked.
@@ -617,7 +645,7 @@ Ext.ownedPlats = async () => [...new Set((await ownedLists(false)).flatMap(({ p,
   .map(g => !g?.installed && (storeItem({ ...g, service: g?.platform }, p)?.service || (LW.appId(g?.steamAppId) && 'steam')))).filter(Boolean))];
 
 // Owned games for the Not installed tab, as store items. Steam entries may carry only an app id; an "items" provider fills in the rest.
-// heroic: the link that starts or installs the game there. The built-in plugins read Epic, GOG and Amazon libraries from Heroic.
+// launch: the link that starts the game in its launcher, or installs it there.
 Ext.owned = async () => {
   const results = await ownedLists(true);
   const steamIds = new Map(), items = [];
@@ -626,7 +654,7 @@ Ext.owned = async () => {
       const id = LW.appId(g?.steamAppId);
       if (id && !str(g.name)) { steamIds.set(id, steamIds.get(id) || !!g.installed); continue; }
       const item = storeItem({ ...g, service: g?.platform, meta: { developer: g?.developer } }, p);
-      if (item) items.push({ ...item, owned: true, installed: !!g.installed, heroic: item.dlc ? null : LW.heroicUri(item.key) });
+      if (item) items.push({ ...item, owned: true, installed: !!g.installed, launch: item.dlc ? '' : LW.launchUri(g.launch) || LW.heroicUri(item.key) });
     }
   }
   const steam = steamIds.size && Ext.hasProvider('items')
@@ -714,77 +742,6 @@ function issuesHtml(p) {
   const { errors, warnings } = issueCount(list);
   return `<details class="ext-issues ${errors ? 'bad' : ''}"><summary>${svg('warn')}${esc([errors && xt('issErrors', errors), warnings && xt('issWarnings', warnings)].filter(Boolean).join(' · '))}</summary>
     <ul>${list.map(i => `<li class="${i.level}">${esc(issueText(i))}</li>`).join('')}</ul></details>`;
-}
-
-/* ---------- themes ---------- */
-let themeVars = [];
-const currentTheme = () => Ext.themes.find(x => x.id === S.settings.theme) || Ext.themes.find(x => x.id === 'dark') || { theme: {} };
-
-function applyTheme() {
-  const root = document.documentElement, main = $('main');
-  const st = LW.themeStyle(currentTheme().theme, { nav: S.settings.nav, noPanel: !!S.settings.hidePanel });
-  S.theme = { tabs: st.tabs, icons: st.icons }; // nav.js and svg() read them
-  for (const k of themeVars) root.style.removeProperty(k);
-  themeVars = Object.keys(st.vars);
-  for (const [k, v] of Object.entries(st.vars)) root.style.setProperty(k, v);
-  Object.assign(root.dataset, st.attrs);
-  root.style.colorScheme = st.scheme;
-  Object.assign(main.style, { gridTemplateAreas: st.grid.areas, gridTemplateColumns: st.grid.columns, gridTemplateRows: st.grid.rows });
-  ($('#theme-css') || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'theme-css' }))).textContent = st.css;
-  // A custom accent from Settings wins over the theme's.
-  if (S.settings.accent) applyAccent(S.settings.accent);
-  applyWallpaper();
-}
-
-// The wallpaper in use: the user's own picture, the theme's, or null. Values set in Settings replace the theme's.
-// settings.wallpaper: { mode: 'theme' | 'image' | 'none', image, dim, blur, panels }.
-function currentWallpaper() {
-  const own = S.settings.wallpaper || {};
-  if (own.mode === 'none') return null;
-  if (own.mode === 'image') return LW.wallpaper(own, typeof own.image === 'string' && own.image ? `url(${JSON.stringify(src(own.image))})` : '');
-  const { mode, image, ...values } = own;
-  return LW.wallpaper({ ...currentTheme().theme.wallpaper, ...values });
-}
-function applyWallpaper() {
-  const w = currentWallpaper(), root = document.documentElement;
-  $('#wallpaper').hidden = !w;
-  $('#wallpaper > i').style.backgroundImage = w?.image || '';
-  root.toggleAttribute('data-wallpaper', !!w);
-  for (const [, name] of LW.WALLPAPER) if (w) root.style.setProperty(name, w.vars[name]); else root.style.removeProperty(name);
-  Big.style();
-}
-function setWallpaper(change) {
-  S.settings.wallpaper = { ...S.settings.wallpaper, ...change };
-  applyWallpaper(); saveSoon();
-}
-Ext.wallpaperForm = () => {
-  const own = S.settings.wallpaper || {}, mode = own.mode || 'theme', w = currentWallpaper();
-  return `<select class="input" id="wp-mode">${[['theme', 'wpTheme'], ['image', 'wpImage'], ['none', 'wpNone']].map(([k, l]) => `<option value="${k}" ${mode === k ? 'selected' : ''}>${esc(xt(l))}</option>`).join('')}</select>
-    <p class="note">${esc(xt(mode === 'theme' && !w ? 'wpNoTheme' : 'wpNote'))}</p>
-    ${mode === 'image' ? setOpt(xt('wpPath'), `<div class="field"><input class="input" id="wp-image" value="${esc(own.image)}" placeholder="https://… or /path/to/image.jpg"><button class="btn" data-act="ext-wp-pick" aria-label="${esc(t('browse'))}">${svg('folder')}</button></div>`, 'wp-image') : ''}
-    ${w ? `<div class="opt-row">${LW.WALLPAPER.map(([k, name, min, max]) => setOpt(xt(`wp${k[0].toUpperCase()}${k.slice(1)}`),
-      `<input type="range" id="wp-${k}" data-wp="${k}" min="${min}" max="${max}" value="${parseFloat(w.vars[name])}">`, `wp-${k}`)).join('')}</div>` : ''}`;
-};
-document.addEventListener('input', e => { if (e.target.dataset.wp) setWallpaper({ [e.target.dataset.wp]: +e.target.value }); });
-document.addEventListener('change', e => {
-  if (e.target.id === 'wp-mode') { setWallpaper({ mode: e.target.value }); renderPanel(); }
-  if (e.target.id === 'wp-image') { setWallpaper({ image: e.target.value.trim() }); renderPanel(); }
-});
-
-// The user's choice between the sidebar and the bar of tabs. It is only kept while it differs from the theme's own.
-function setNav(want) {
-  if ((LW.themeStyle(currentTheme().theme).attrs.sidebar === 'hidden' ? 'bar' : 'sidebar') === want) delete S.settings.nav; else S.settings.nav = want;
-  applyTheme(); save(); render();
-  if (S.main !== 'library') renderStore();
-}
-
-function setTheme(id) {
-  S.settings.theme = id;
-  delete S.settings.accent;
-  // Your own picture stays; changes to the last theme's wallpaper don't.
-  if (S.settings.wallpaper?.mode !== 'image') delete S.settings.wallpaper;
-  document.documentElement.style.removeProperty('--accent');
-  applyTheme(); save(); render();
 }
 
 /* ---------- languages ---------- */
@@ -1326,37 +1283,6 @@ Ext.setupList = type => Ext.plugins.filter(p => p.manifest?.type === type).map(p
   </div>`;
 }).join('');
 
-// The main window in miniature, in a theme's own colors, corners and layout. Colors the theme leaves out are Dark's.
-function themeShot(th) {
-  const dark = Ext.themes.find(x => x.id === 'dark')?.theme.colors;
-  const st = LW.themeStyle({ ...th, colors: { ...dark, ...th.colors } }), size = v => v.replace(/var\(--(side|panel)-(w|h)\)/g, (_, a) => a === 'side' ? '24%' : '34%');
-  const css = [...Object.entries(st.vars).filter(([k]) => !k.startsWith('--font')), ['grid-template-areas', st.grid.areas], ['grid-template-columns', size(st.grid.columns)], ['grid-template-rows', size(st.grid.rows)]];
-  if (st.wallpaper) css.push(['background-image', st.wallpaper.image], ['background-size', 'cover'], ['--shot-glass', st.wallpaper.vars['--glass']]);
-  return `<span class="shot" aria-hidden="true" style="${esc(css.map(([k, v]) => `${k}:${v}`).join(';'))}">
-    <span class="shot-side"${st.attrs.sidebar === 'hidden' ? ' hidden' : ''}><i></i><i class="on"></i><i></i></span><span class="shot-nav"${st.attrs.sidebar === 'hidden' ? '' : ' hidden'}><i class="on"></i><i></i><i></i></span><span class="shot-list"><i></i><i class="on"></i><i></i></span><span class="shot-panel"><i></i><i></i><b></b></span></span>`;
-}
-// Theme choices for setup.
-Ext.themePicks = () => `<div class="theme-picks">${Ext.themes.map(x => `<button class="theme-pick ${currentTheme().id === x.id ? 'on' : ''}" data-act="ext-use" data-id="${esc(x.id)}" aria-pressed="${currentTheme().id === x.id}">${themeShot(x.theme)}<span>${esc(x.theme.name)}</span></button>`).join('')}</div>`;
-
-function themeCard(x) {
-  const th = x.theme, active = currentTheme().id === x.id;
-  const tag = x.source === 'builtin' ? xt('builtin') : x.overrides ? xt('overrides') : xt('userItem');
-  const newer = galleryVersion('theme', x.id);
-  return `<div class="ext ${active ? 'active' : ''}">
-    ${themeShot(th)}
-    <div class="ext-h"><b>${esc(th.name)}</b><span class="tag">${esc(tag)}</span>
-      ${active ? `<span class="tag on">${esc(xt('inUse'))}</span>` : `<button class="btn sm" data-act="ext-use" data-id="${esc(x.id)}">${esc(xt('use'))}</button>`}</div>
-    ${th.description ? `<p class="ext-d">${esc(th.description)}</p>` : ''}
-    ${metaLine(th)}
-    <div class="ext-actions">
-      <button class="btn" data-act="ext-edit" data-kind="theme" data-id="${esc(x.id)}">${svg('edit')}${esc(xt('edit'))}</button>
-      <button class="btn" data-act="ext-dup" data-kind="theme" data-id="${esc(x.id)}">${svg('copy')}${esc(xt('duplicate'))}</button>
-      ${newer && LW.isNewer(newer.version, th.version) ? `<button class="btn primary" data-act="ext-update" data-kind="theme" data-id="${esc(x.id)}">${esc(xt('update', newer.version))}</button>` : ''}
-      ${x.source === 'user' ? `<button class="btn" data-act="ext-remove" data-kind="theme" data-id="${esc(x.id)}">${svg('deleting')}${esc(x.overrides ? xt('reset') : xt('remove'))}</button>` : ''}
-    </div>
-  </div>`;
-}
-
 function langCard(x) {
   const l = x.lang, active = S.settings.lang === x.id;
   const tag = x.source === 'builtin' ? xt('builtin') : x.overrides ? xt('overrides') : xt('userItem');
@@ -1459,145 +1385,6 @@ function offerHtml(o) {
   return `<div class="note ext-warn ext-offer"><span>${esc(xt('offerNote', names))}</span>
     <div class="ext-actions"><button class="btn primary sm" data-act="ext-offer-off">${esc(xt('offerOff', names))}</button>
     <button class="btn sm" data-act="ext-offer-keep">${esc(xt('offerKeep'))}</button></div></div>`;
-}
-
-/* ---------- export and import ---------- */
-// Saved settings of a plugin that may be secret: those its manifest marks secret, and any it doesn't declare (left
-// by a removed override or an older version). Without a manifest, all of them.
-const secretOf = (manifest, config) => Object.keys(config || {}).filter(k => { const fs = (manifest?.settings || []).filter(x => x?.key === k); return !fs.length || fs.some(f => f.secret); });
-// Secret plugin settings by plugin: { id: [keys] }.
-const secretKeys = () => Object.fromEntries(Object.entries(S.settings.plugins || {}).filter(([, st]) => st?.config)
-  .map(([id, st]) => [id, secretOf(Ext.plugins.find(p => p.id === id)?.manifest, st.config)]));
-
-// The user's own plugins, themes and language packs: { plugins|themes|langs: { relative path: text } }.
-async function userFiles() {
-  const files = {};
-  for (const kind of ['plugins', 'themes', 'langs']) {
-    for (const name of await api.user.list(kind)) {
-      const paths = kind === 'plugins' ? (await api.user.list(kind, name)).map(f => `${name}/${f}`) : [name];
-      for (const path of paths) {
-        const text = path.endsWith('.tmp') ? null : await api.user.read(kind, path).catch(() => null); // binary or unreadable: not exported
-        if (text != null) (files[kind] ||= {})[path] = text;
-      }
-    }
-  }
-  return files;
-}
-
-async function exportData() {
-  const path = await api.saveFile(`lwnchr-${new Date().toISOString().slice(0, 10)}.json`);
-  if (!path) return;
-  try {
-    const b = LW.makeBackup({ games: S.games, settings: S.settings, files: await userFiles(), app: S.info.version, secretKeys: secretKeys(), secrets: !!Ext.ui.secrets });
-    await api.writeJson(path, JSON.stringify(b, null, 2));
-    flash(esc(xt('exported', path)));
-  } catch (e) {
-    flash(esc(xt('exportFailed', e?.message || e)), true);
-  }
-}
-
-async function pickImport() {
-  const path = await api.pick('json');
-  if (!path) return;
-  const r = LW.readBackup(await api.fs.read(path) || '');
-  Ext.ui.import = r.error ? { error: xt({ notJson: 'importNotJson', notBackup: 'importNotBackup', newer: 'importNewer' }[r.error]) } : { backup: r.backup };
-  renderPanel();
-}
-
-// Applies the picked backup, then reloads so plugins, themes and the language start from the imported state.
-async function applyImport(mode) {
-  const b = Ext.ui.import?.backup;
-  if (!b) return;
-  // What a failed import puts back: the library as it was, and each file as it was (or gone, if it is new).
-  const before = { games: S.games, settings: S.settings }, undo = [];
-  try {
-    if (mode === 'replace') {
-      const sep = S.info.platform === 'windows' ? '\\' : '/';
-      await api.writeJson(`${S.info.data_dir}${sep}library-before-import.json`, JSON.stringify({ games: S.games, settings: S.settings }, null, 2));
-    }
-    // Plugins the backup overwrites don't get this computer's keys: their code comes from the file.
-    const keys = secretKeys();
-    for (const id of LW.backupIds(b.files, 'plugins')) delete keys[id];
-    const have = {};
-    for (const kind of ['plugins', 'themes', 'langs']) have[kind] = new Set(await api.user.list(kind));
-    // Merge installs a plugin only where none is installed. Settings left behind by a removed plugin of that id
-    // (its keys too) belong to other code, so the backup's settings for it are used instead.
-    const settingsHere = { ...S.settings, plugins: { ...S.settings.plugins } };
-    if (mode === 'merge') for (const id of LW.backupIds(b.files, 'plugins')) if (!have.plugins.has(id)) delete settingsHere.plugins[id];
-    // A plugin whose code here is the user's own copy, and whose files this import doesn't write, keeps its own
-    // settings: the backup's for that id were made for other code (usually the built-in one).
-    const imported = LW.backupIds(b.files, 'plugins').filter(id => mode === 'replace' || !have.plugins.has(id));
-    const from = { ...b, settings: JSON.parse(JSON.stringify(b.settings || {})) };
-    for (const p of Ext.plugins) {
-      const st = p.source === 'user' && !imported.includes(p.id) && from.settings.plugins?.[p.id];
-      if (!st) continue;
-      const mine = S.settings.plugins?.[p.id]?.config;
-      if (mine) st.config = JSON.parse(JSON.stringify(mine)); else delete st.config;
-    }
-    // Whoever imports accepts the plugins' data usage policies themselves.
-    for (const st of Object.values(from.settings.plugins || {})) delete st?.policy;
-    // Where a plugin came from goes with its files: without them, this computer's record stays, so a later Update
-    // can't treat another gallery's code as the source of the keys saved here.
-    for (const [id, st] of Object.entries(from.settings.plugins || {})) {
-      if (imported.includes(id) || !st || typeof st !== 'object') continue;
-      const here = S.settings.plugins?.[id]?.gallery;
-      if (here) st.gallery = here; else delete st.gallery;
-    }
-    // Settings first, so a plugin the backup turns off is off before its files exist.
-    const r = LW.applyBackup({ games: S.games, settings: settingsHere }, from, mode, keys);
-    // Until their files are written, plugins whose code comes from the backup are off: a restart in between can't
-    // hand the backup's settings (keys too) to the code that was here.
-    const staged = { ...r.settings, plugins: { ...r.settings.plugins } };
-    for (const id of LW.backupIds(b.files, 'plugins')) if (mode === 'replace' || !have.plugins.has(id)) staged.plugins[id] = { ...staged.plugins[id], enabled: false };
-    S.games = r.games;
-    S.settings = staged;
-    await persist();
-    for (const kind of ['plugins', 'themes', 'langs']) {
-      // plugin.json goes last, so a plugin cut short has no manifest and doesn't run.
-      const files = Object.entries(b.files[kind] || {}).sort(([a], [z]) => a.endsWith('/plugin.json') - z.endsWith('/plugin.json'));
-      for (const [path, text] of files) {
-        const top = kind === 'plugins' ? path.split('/')[0] : path;
-        if (mode === 'merge' && have[kind].has(top)) continue;
-        if (!have[kind].has(top)) { if (!undo.some(u => u.kind === kind && u.remove === top)) undo.push({ kind, remove: top }); }
-        else { const text = await api.user.read(kind, path); undo.push(text == null ? { kind, remove: path } : { kind, path, text }); }
-        await api.user.write(kind, path, text);
-      }
-    }
-    S.settings = r.settings;
-    await persist();
-    location.reload();
-  } catch (e) {
-    for (const u of undo.reverse()) {
-      try { if (u.remove) await api.user.remove(u.kind, u.remove); else if (u.text != null) await api.user.write(u.kind, u.path, u.text); } catch { /* best effort */ }
-    }
-    S.games = before.games; S.settings = before.settings;
-    await persist().catch(() => {});
-    Ext.ui.import = { ...Ext.ui.import, failed: String(e?.message || e) };
-    renderPanel();
-  }
-}
-
-function dataHtml() {
-  const imp = Ext.ui.import, b = imp?.backup;
-  const count = kind => b ? LW.backupIds(b.files, kind).length : 0;
-  const summary = b && xt('importSummary', b.games.length, count('plugins'), count('themes'), count('langs'),
-    b.exported ? new Date(b.exported).toLocaleDateString(S.settings.lang, { dateStyle: 'medium' }) : '?', b.app || '?');
-  return `<p class="set-intro">${esc(xt('dataNote'))}</p>
-    ${setting(xt('exportTitle'), `<label class="check"><input type="checkbox" id="ext-secrets" ${Ext.ui.secrets ? 'checked' : ''}> ${esc(xt('includeSecrets'))}</label>
-      ${Ext.ui.secrets ? `<p class="note warn">${svg('warn')}<span>${esc(xt('secretsWarn'))}</span></p>` : ''}
-      <div class="field"><button class="btn primary" data-act="ext-export">${svg('external')}${esc(xt('exportBtn'))}</button></div>`)}
-    ${setting(xt('importTitle'), `<div class="field"><button class="btn" data-act="ext-import">${svg('folder')}${esc(xt('importBtn'))}</button></div>
-      ${imp?.error ? `<p class="note ext-warn">${esc(imp.error)}</p>` : ''}
-      ${b ? `<div class="import-box">
-        <p>${esc(summary)}</p>
-        ${b.secrets ? '' : `<p class="note">${esc(xt('importNoSecrets'))}</p>`}
-        <p class="note">${esc(xt('importMergeNote'))}</p>
-        <p class="note">${esc(xt('importReplaceNote'))}</p>
-        ${imp.failed ? `<p class="note ext-warn">${esc(xt('importFailed', imp.failed))}</p>` : ''}
-        <div class="ext-actions"><button class="btn" data-act="ext-import-cancel">${esc(xt('cancel'))}</button>
-          <button class="btn" data-act="ext-import-apply" data-mode="merge">${esc(xt('importMerge'))}</button>
-          <button class="btn primary" data-act="ext-import-apply" data-mode="replace">${esc(xt('importReplace'))}</button></div>
-      </div>` : ''}`)}`;
 }
 
 /* ---------- events ---------- */

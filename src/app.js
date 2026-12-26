@@ -62,7 +62,7 @@ const STR = {
     ppNoEsync: 'Turn off esync', ppNoFsync: 'Turn off fsync', ppLaa: 'Large address aware', ppLog: 'Proton log in your home folder',
     favorites: 'Favorites', favAdd: 'Add to favorites', favDel: 'Remove from favorites', favFrom: 'Favorite on {0}', favNone: 'No favorites here yet. Star a game here or in its own launcher.',
     hideDetails: 'Close the details panel (D)', showDetails: 'Open the details panel (D)', bigScreen: 'Big screen', bigExit: 'Exit big screen', bigHome: 'Home', bigRecent: 'Recently played', bigPlay: 'Play', bigBack: 'Back', bigSelect: 'Select', bigTabs: 'Switch tab', bigEmpty: 'Your library is empty. Leave big screen to add games.',
-    noMatch: 'No games match “{0}”.', openStore: 'Open in {0} store', platNone: 'No {0} games in your library yet. The ones you own are in {1}.', heroicInstall: 'Install with Heroic', saveFail: 'Could not save the library: {0}', minimize: 'Minimize', fullscreen: 'Fullscreen', exitFullscreen: 'Exit fullscreen',
+    noMatch: 'No games match “{0}”.', openStore: 'Open in {0} store', platNone: 'No {0} games in your library yet. The ones you own are in {1}.', installWith: 'Install with {0}', saveFail: 'Could not save the library: {0}', minimize: 'Minimize', fullscreen: 'Fullscreen', exitFullscreen: 'Exit fullscreen',
     achievements: 'Achievements', trophies: 'Trophies', achSync: 'Sync', achSyncing: 'Syncing…', achSynced: 'Synced from {0} · {1}', achNotSynced: 'Not synced',
     achNone: 'No achievements yet. Sync them from a platform, or add your own.',
     achNoSource: 'No plugin found achievements for this game. Turn on an achievements plugin in Plugins, themes and languages, or add them by hand.',
@@ -138,7 +138,7 @@ const STR = {
     ppNoEsync: 'Desactivar esync', ppNoFsync: 'Desactivar fsync', ppLaa: 'Large address aware', ppLog: 'Registro de Proton en tu carpeta',
     favorites: 'Favoritos', favAdd: 'Añadir a favoritos', favDel: 'Quitar de favoritos', favFrom: 'Favorito en {0}', favNone: 'Aún no hay favoritos aquí. Marca un juego con la estrella aquí o en su propio lanzador.',
     hideDetails: 'Cerrar el panel de detalles (D)', showDetails: 'Abrir el panel de detalles (D)', bigScreen: 'Pantalla grande', bigExit: 'Salir de pantalla grande', bigHome: 'Inicio', bigRecent: 'Jugados recientemente', bigPlay: 'Jugar', bigBack: 'Volver', bigSelect: 'Elegir', bigTabs: 'Cambiar de pestaña', bigEmpty: 'Tu biblioteca está vacía. Sal de pantalla grande para añadir juegos.',
-    noMatch: 'Ningún juego coincide con «{0}».', openStore: 'Abrir en la tienda de {0}', platNone: 'Aún no hay juegos de {0} en tu biblioteca. Los que tienes están en {1}.', heroicInstall: 'Instalar con Heroic', saveFail: 'No se pudo guardar la biblioteca: {0}', minimize: 'Minimizar', fullscreen: 'Pantalla completa', exitFullscreen: 'Salir de pantalla completa',
+    noMatch: 'Ningún juego coincide con «{0}».', openStore: 'Abrir en la tienda de {0}', platNone: 'Aún no hay juegos de {0} en tu biblioteca. Los que tienes están en {1}.', installWith: 'Instalar con {0}', saveFail: 'No se pudo guardar la biblioteca: {0}', minimize: 'Minimizar', fullscreen: 'Pantalla completa', exitFullscreen: 'Salir de pantalla completa',
     achievements: 'Logros', trophies: 'Trofeos', achSync: 'Sincronizar', achSyncing: 'Sincronizando…', achSynced: 'Sincronizado desde {0} · {1}', achNotSynced: 'Sin sincronizar',
     achNone: 'Aún no hay logros. Sincronízalos desde una plataforma o añade los tuyos.',
     achNoSource: 'Ningún plugin encontró logros para este juego. Activa un plugin de logros en Plugins, temas e idiomas, o añádelos a mano.',
@@ -222,6 +222,8 @@ const langLabel = code => { try { return new Intl.DisplayNames([S.settings.lang,
 const PLATS = ['steam', 'epic', 'gog', 'xbox', 'emulator', 'link', 'local'];
 // Platforms a plugin adds are labelled with the plugin's name.
 const platLabel = p => (STR[S.settings.lang] || STR.en).plat[p] || Ext.plugins.find(x => x.manifest?.platform === p)?.manifest.name || p;
+// The launcher a link opens: heroic://… is Heroic.
+const launcherOf = uri => platLabel(uri.split(':')[0].toLowerCase());
 const emus = () => S.settings.emulators || [];
 // Emulators are a plugin's: without one on, the ones already set up still work and can be edited.
 const hasEmus = () => Ext.hasEmulators() || emus().length > 0;
@@ -246,9 +248,12 @@ const visible = () => LW.sortGames(S.games.filter(g => inPlace(g) && LIB_TABS[S.
 const allTags = () => [...new Set(S.games.filter(g => !g.hidden).flatMap(g => g.tags || []))].sort((a, b) => a.localeCompare(b));
 // Reuse an existing collection's spelling so "co-op" joins "Co-op".
 const asTags = text => LW.parseTags(text).map(x => allTags().find(y => y.toLowerCase() === x.toLowerCase()) || x);
-// Brand logo where Simple Icons has one, a neutral glyph otherwise.
+// Brand logo where Simple Icons has one, then the one a plugin brings for its platform, a neutral glyph otherwise.
 const GLYPH = { xbox: 'store', emulator: 'gamepad', link: 'link', local: 'monitor' };
-const platIcon = p => LOGO[p] ? `<svg class="i logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${LOGO[p]}"/></svg>` : GLYPH[p] ? svg(GLYPH[p]) : '';
+const platIcon = p => {
+  const d = LOGO[p] || (p && Ext.plugins.find(x => x.manifest?.icon && x.manifest.platform === p)?.manifest.icon);
+  return d ? `<svg class="i logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${esc(d)}"/></svg>` : GLYPH[p] ? svg(GLYPH[p]) : '';
+};
 const LINUX = () => S.info.platform === 'linux';
 const compatLabel = id => !id || id === 'native' ? t('native')
   : id.startsWith('profile:') ? profiles().find(p => p.id === id.slice(8))?.name || t('newProfile')
@@ -447,7 +452,7 @@ function tabAbout(g) {
 }
 function tabStats(g) {
   const s = g.stats || {}, m = g.meta || {}, live = S.live[g.id];
-  const players = g.steamAppId ? (live ? num(live.players) : `<small>${t('loading')}</small>`) : null;
+  const players = canLive(g) ? (live ? num(live.players) : `<small>${t('loading')}</small>`) : null;
   const days = LW.dailyTotals(g.sessions, 14).map(d => ({ t: d.day, v: d.ms }));
   const pt = S.playtime[g.id];
   return `<div class="tiles">
@@ -464,8 +469,12 @@ function tabStats(g) {
     ${table(days.filter(d => d.v).map(d => [day(d.t), LW.fmtDuration(d.v)]), [t('date'), t('playtime')])}
     ${LW.isUri(g.path) ? `<p class="note">${t('untracked')}</p>` : ''}`;
 }
+// What price and player providers are told about a game of the library or a store. Steam games always have a Price tab;
+// others do when a provider for their platform is on.
+const liveGame = g => ({ name: g.name, path: g.path || '', platform: g.service || LW.platformOf(g), steamAppId: g.steamAppId });
+const canLive = g => !!g.steamAppId || Ext.hasLive(liveGame(g));
 function tabPrice(g) {
-  if (!g.steamAppId) return `<p class="desc muted">${t('noPrice')}</p>`;
+  if (!canLive(g)) return `<p class="desc muted">${t('noPrice')}</p>`;
   const live = S.live[g.id];
   // Only prices in one currency are charted together: the region's, else the latest one's.
   const all = g.prices || [], cur = LW.STORE_REGIONS[S.settings.region] || 'USD', same = c => p => (p.currency || 'USD') === c;
@@ -480,7 +489,7 @@ function tabPrice(g) {
       table(prices.map(p => [day(p.t), money(p.cents, p.currency)]).reverse(), [t('date'), t('price')]);
   } else if (paid) html += `<h3>${t('history')}</h3><p class="note">${t('onePoint')}</p>`;
   // SteamDB lets no program read its prices, so this only links to them.
-  if (paid) html += `<p class="note"><a href="https://steamdb.info/app/${esc(g.steamAppId)}/">${esc(t('olderPrices'))}</a></p>`;
+  if (paid && g.steamAppId) html += `<p class="note"><a href="https://steamdb.info/app/${esc(g.steamAppId)}/">${esc(t('olderPrices'))}</a></p>`;
   const deals = (live?.deals || []).slice().sort((a, b) => a.cents - b.cents).slice(0, 8);
   if (deals.length) {
     const max = Math.max(...deals.map(d => d.cents)) || 1;
@@ -593,10 +602,11 @@ function viewHtml(g) {
     ? `<img class="${fit(g)}" src="${esc(src(g.hero || g.image))}" data-fallback="${esc(src(g.image))}" alt="">`
     : `<div class="ph">${esc((g.name || '?').slice(0, 1).toUpperCase())}</div>`;
   const body = { about: tabAbout, stats: tabStats, price: tabPrice, achievements: tabAchievements }[S.tab](g);
+  const url = Ext.storeUrl(LW.platformOf(g), g.name) || LW.storeUrl(g), store = t('openStore', platLabel(url?.includes('steampowered') ? 'steam' : LW.platformOf(g)));
   return `<div class="hero">${hero}${chip(g)}</div>
     <div class="card">
       <div class="card-head"><h2>${esc(g.name)}</h2>
-        ${LW.storeUrl(g) ? `<a class="icon-btn" href="${esc(LW.storeUrl(g))}" title="${esc(t('openStore', platLabel(LW.storeUrl(g).includes('steampowered') ? 'steam' : LW.platformOf(g))))}" aria-label="${esc(t('openStore', platLabel(LW.platformOf(g))))}">${svg('external')}</a>` : ''}
+        ${url ? `<a class="icon-btn" href="${esc(url)}" title="${esc(store)}" aria-label="${esc(store)}">${svg('external')}</a>` : ''}
         ${favBtn(g)}
         <button class="icon-btn" data-act="hide-game" aria-pressed="${!!g.hidden}" title="${esc(t(g.hidden ? 'unhide' : 'hide'))}" aria-label="${esc(t(g.hidden ? 'unhide' : 'hide'))}">${svg('hide')}</button>
         <button class="icon-btn" data-act="edit" title="${esc(t('edit'))}" aria-label="${esc(t('edit'))}">${svg('edit')}</button>${closeDetails()}</div>${collHtml(g)}
@@ -776,7 +786,7 @@ function renderPanel() {
   $('#panel').innerHTML = base === 'store' ? storeInfoHtml(item) : base === 'offer' ? Offers.panelHtml() : g ? viewHtml(g) : '';
   const field = typed && $('#coll-new');
   if (field) { field.value = typed.value; if (typing) field.focus(); }
-  if (S.mode === 'view' && g?.steamAppId && (S.tab === 'stats' || S.tab === 'price')) loadLive(g);
+  if (S.mode === 'view' && g && (S.tab === 'stats' || S.tab === 'price') && canLive(g)) loadLive(g);
   if (S.mode === 'view' && g && S.tab === 'stats' && !(g.id in S.playtime)) loadPlaytime(g);
   if (item || (S.mode === 'view' && g && S.tab === 'about')) Db.loadSummary(item || g);
 }
@@ -816,7 +826,7 @@ async function loadStore(which) {
 function inLibrary(g) {
   const n = LW.norm(g.name);
   return S.games.some(x => (g.steamAppId && (x.steamAppId || LW.steamIdFromPath(x.path)) === g.steamAppId)
-    || (g.heroic && x.path === g.heroic) || LW.norm(x.name) === n);
+    || (g.launch && x.path === g.launch) || LW.norm(x.name) === n);
 }
 
 // Mark Explore results the user owns, using the owned list (Steam by app id, Epic and GOG by name).
@@ -934,7 +944,7 @@ function renderStore() {
   const typing = document.activeElement?.id === 'sq';
   if (S.main === 'owned') ownedTabs();
   const src = storeSource();
-  const services = PLATS.filter(p => (src.items || []).some(g => g.service === p));
+  const services = platsIn(Object.fromEntries((src.items || []).map(g => [g.service, 1])));
   const hiddenN = (src.items || []).filter(storeHidden).length;
   if (st.svc === 'hidden' ? !hiddenN : st.svc !== 'all' && !services.includes(st.svc)) st.svc = 'all';
   const find = explore ? 'searchStore' : wish ? 'searchWish' : 'searchOwned';
@@ -1167,11 +1177,11 @@ function refreshStore() {
 
 function storeInfoHtml(g) {
   if (!g) return '';
-  const m = g.meta || {}, live = g.steamAppId && S.live['store:' + g.steamAppId];
+  const m = g.meta || {}, hasLive = canLive(g), live = S.live[storeLiveKey(g)];
   const loading = `<small>${esc(t('loading'))}</small>`;
   // A game that only a service's own wishlist has is removed there.
   const wish = wished(g) || (!g.owned && !g.dlc && !listed(g)) ? `<button class="btn sm" data-act="store-wish" data-key="${esc(g.key)}">${svg('heart')}${esc(t(wished(g) ? 'wishRemove' : 'wishAdd'))}</button>` : '';
-  const add = g.dlc || inLibrary(g) ? '' : `${g.heroic && !g.installed ? `<button class="btn sm primary" data-act="store-install" data-key="${esc(g.key)}">${svg('external')}${esc(t('heroicInstall'))}</button>` : ''}<button class="btn sm" data-act="store-add" data-key="${esc(g.key)}">${svg('new')}${esc(t('addLib'))}</button>`;
+  const add = g.dlc || inLibrary(g) ? '' : `${g.launch && !g.installed ? `<button class="btn sm primary" data-act="store-install" data-key="${esc(g.key)}" title="${esc(g.launch)}">${svg('external')}${esc(t('installWith', launcherOf(g.launch)))}</button>` : ''}<button class="btn sm" data-act="store-add" data-key="${esc(g.key)}">${svg('new')}${esc(t('addLib'))}</button>`;
   const rows = [['developer', m.developer], ['publisher', m.publisher], ['release', m.release], ['genres', m.genres], ['reviews', m.reviews]].filter(r => r[1]);
   return `<div class="hero">${storeArt(g, `<img src="${esc(g.hero || g.image)}" data-fallback="${esc(g.image)}" alt="">`)}<span class="chip">${platIcon(g.service)}${esc(platLabel(g.service))}</span></div>
     <div class="card">
@@ -1181,23 +1191,24 @@ function storeInfoHtml(g) {
       <div class="tiles">
         ${tile(t('price'), g.price ? `<span class="price">${priceHtml(g)}</span>` : '—')}
         ${tile(t('status'), esc(t(g.installed ? 'installed' : g.owned ? 'owned' : wished(g) || listed(g) ? 'onWish' : 'notOwned')))}
-        ${g.steamAppId ? tile(t('playersNow'), live && !live.pending ? esc(num(live.players)) : loading) : ''}
-        ${g.steamAppId ? tile(t('lowest'), live && !live.pending ? (live.lowest ? `${esc(money(live.lowest.cents, live.lowest.currency))} <small>${esc(day(live.lowest.t))}</small>` : '—') : loading) : ''}
+        ${hasLive ? tile(t('playersNow'), live && !live.pending ? esc(num(live.players)) : loading) : ''}
+        ${hasLive ? tile(t('lowest'), live && !live.pending ? (live.lowest ? `${esc(money(live.lowest.cents, live.lowest.currency))} <small>${esc(day(live.lowest.t))}</small>` : '—') : loading) : ''}
       </div>
       ${g.description ? `<p class="desc store-desc">${esc(g.description)}</p>` : ''}
       ${rows.length ? `<dl class="kv">${rows.map(([k, v]) => `<dt>${t(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
       ${Db.summaryHtml(g)}
-      <div class="actions"><a class="btn primary" href="${esc(g.url)}">${svg('external')}${esc(t('openStore', platLabel(g.service)))}</a></div>
+      ${g.url ? `<div class="actions"><a class="btn primary" href="${esc(g.url)}">${svg('external')}${esc(t('openStore', platLabel(g.service)))}</a></div>` : ''}
     </div>`;
 }
 
+const storeLiveKey = g => `store:${g.steamAppId || g.key}`;
 async function loadStoreLive(g) {
-  const k = 'store:' + g.steamAppId;
-  if (!g.steamAppId || S.live[k]) return;
+  const k = storeLiveKey(g);
+  if (!canLive(g) || S.live[k]) return;
   S.live[k] = { pending: true };
   const gen = S.gen;
   let r;
-  try { r = await Ext.live(g.steamAppId); } catch { r = { players: null }; }
+  try { r = await Ext.live(liveGame(g)); } catch { r = { players: null }; }
   if (gen !== S.gen) { if (S.live[k]?.pending) delete S.live[k]; return; } // from the old plugin setup
   S.live[k] = r;
   if (S.mode === 'store' && S.store.sel === g.key) renderPanel();
@@ -1360,20 +1371,20 @@ async function loadLive(g) {
   S.live[g.id] = { ...l, pending: true };
   const gen = S.gen;
   let r;
-  try { r = await Ext.live(g.steamAppId); } catch { r = { error: true, deals: [], at: Date.now() }; }
+  try { r = await Ext.live(liveGame(g)); } catch { r = { error: true, deals: [], at: Date.now() }; }
   if (gen !== S.gen) { if (S.live[g.id]?.pending) delete S.live[g.id]; return; } // from the old plugin setup
   S.live[g.id] = r;
   if (r.price) { g.prices = LW.appendPrice(g.prices, { t: r.at, ...r.price }); save(); }
   if (S.sel === g.id && S.mode === 'view') renderPanel();
 }
 
-// Records the day's price of every Steam game that has none yet, so the history grows without opening the Price tab.
+// Records the day's price of every game that has none yet, so the history grows without opening the Price tab.
 async function recordPrices() {
   const day = v => Math.floor(v / 864e5), cur = LW.STORE_REGIONS[S.settings.region] || 'USD';
-  const missing = S.games.filter(g => g.steamAppId && !g.prices?.some(p => day(p.t) === day(Date.now()) && (p.currency || 'USD') === cur));
+  const missing = S.games.filter(g => !g.prices?.some(p => day(p.t) === day(Date.now()) && (p.currency || 'USD') === cur));
   if (!missing.length) return;
-  const got = await Ext.prices([...new Set(missing.map(g => g.steamAppId))]), at = Date.now();
-  for (const g of S.games) if (Object.hasOwn(got, g.steamAppId)) g.prices = LW.appendPrice(g.prices, { t: at, ...got[g.steamAppId] });
+  const got = await Ext.prices(missing.map(g => ({ id: g.id, ...liveGame(g) }))), at = Date.now();
+  for (const g of S.games) if (Object.hasOwn(got, g.id)) g.prices = LW.appendPrice(g.prices, { t: at, ...got[g.id] });
   if (!Object.keys(got).length) return;
   save();
   if (S.mode === 'view' && S.tab === 'price') renderPanel();
@@ -1604,7 +1615,7 @@ document.addEventListener('click', async e => {
       const g = findStoreItem(b.dataset.key), loaded = S.store.wishlist;
       if (!g) return;
       if (Array.isArray(loaded) && !loaded.some(w => w.key === g.key)) loaded.push(g); // keeps its price until the next load
-      S.settings.wishlist = LW.toggleWish(myWishes(), g);
+      S.settings.wishlist = LW.toggleWish(myWishes(), g, Ext.storeUrl(g.service, g.name));
       save();
       if (!findStoreItem(g.key)) S.mode = 'view'; // only the wishlist had it
       renderStore(); renderPanel();
@@ -1615,7 +1626,7 @@ document.addEventListener('click', async e => {
     case 'store-svc': S.store.svc = b.dataset.v; return renderStore();
     case 'store-install': {
       const g = findStoreItem(b.dataset.key);
-      return g?.heroic && api.launch({ id: g.key, path: g.heroic }).then(r => flash(esc(r.error ? t('launchFail', r.error) : t('launched', 'Heroic')), !!r.error));
+      return g?.launch && api.launch({ id: g.key, path: g.launch }).then(r => flash(esc(r.error ? t('launchFail', r.error) : t('launched', launcherOf(g.launch))), !!r.error));
     }
     case 'apps-scan': return loadApps(true);
     case 'apps-view': S.settings.appsView = b.dataset.view; save(); renderApps(); return $('#store [data-act=apps-view].on').focus(); // redrawn
