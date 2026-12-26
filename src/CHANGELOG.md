@@ -5,7 +5,7 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 ## Unreleased
 
 ### Added
-- **Big screen themes**: big screen has themes of its own, separate from the app's, in **Settings → Themes → Big screen**. Eight layouts are included: **Carousel**, **Pocket**, **Slant**, **Marquee**, **Lobby**, **Cutout**, **Catalog** and **Terminal**. Duplicate one to make yours. Galleries can list them too, in a tab of their own.
+- **Big screen themes**: big screen has themes of its own, separate from the app's, in **Settings → Themes → Big screen**. Twenty layouts are included. Eight are in the style of consoles: **Horizon** (PlayStation 5), **Ribbon** (PlayStation 4), **Crossbar** (PlayStation 3 and PSP), **Bubbles** (PlayStation Vita), **Channels** (Wii), **Duo** (Nintendo DS and 3DS), **Blades** (Xbox 360) and **Mosaic** (Xbox One). In others, each game is a disc (**Discs**), a stripe that expands (**Stripes**), a case on a shelf (**Shelf**) or a cartridge (**Cartridges**). The rest are **Carousel**, **Pocket**, **Slant**, **Marquee**, **Lobby**, **Cutout**, **Catalog** and **Terminal**. Duplicate one to make yours. Galleries can list them too, in a tab of their own.
 - **Game giveaways** links to Amazon Luna's page, where Prime members claim their games. Amazon doesn't let programs read its site, so lwnchr doesn't list the games. The plugin's settings turn the link off.
 - **Open in Epic Games** in the details of an offer on the Epic Games Store, on Windows and macOS. Offers that link to a Steam page get **Open in Steam**.
 - Plugins can bring what a new store needs without a new lwnchr: its logo (`icon`) and search page (`storeUrl`) in `plugin.json`, and the link that installs a game in its launcher (`launch`, from the `owned` hook).

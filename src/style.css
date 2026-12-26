@@ -727,7 +727,7 @@ main[inert] { filter: blur(9px); }
 .theme-grid .ext { margin: 0; }
 .theme-grid .ext-actions { margin-top: auto; }
 /* Big screen in miniature: drawn at 1280 x 720 and scaled to the card. tan(atan2()) divides two lengths. */
-big-shot { display: block; position: relative; aspect-ratio: 16 / 9; container-type: inline-size; overflow: hidden; border: 1px solid var(--line2); border-radius: 6px; }
+big-shot { display: block; content-visibility: auto; position: relative; aspect-ratio: 16 / 9; container-type: inline-size; overflow: hidden; border: 1px solid var(--line2); border-radius: 6px; }
 .big.shot-big { --big-px: calc(720px / 1080); position: absolute; inset: 0 auto auto 0; width: 1280px; height: 720px; transform-origin: 0 0; transform: scale(tan(atan2(100cqw, 1280px))); }
 
 input[type=range] { width: 100%; accent-color: var(--accent); }

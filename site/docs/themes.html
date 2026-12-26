@@ -109,7 +109,7 @@
 
 <h2 id="big-screen">Big screen themes</h2>
 <p>Big screen has themes of its own, in <strong>Settings → Themes → Big screen</strong>. They change its layout as well as its colors. They don't change the app, and the app's theme doesn't change them. <strong>Same as the app</strong> uses the <code>bigScreen</code> fields of the app's theme instead.</p>
-<figure><img src="../assets/big-screen-themes.webp" width="1600" height="456" loading="lazy" alt="The eight big screen themes, each showing the same made-up library: Carousel, Pocket, Slant and Marquee above, Lobby, Cutout, Catalog and Terminal below."></figure>
+<figure><img src="../assets/big-screen-themes.webp" width="1916" height="868" loading="lazy" alt="The twenty big screen themes, each showing the same made-up library. By row: Carousel, Pocket, Slant, Marquee and Lobby; Cutout, Catalog, Terminal, Horizon and Ribbon; Crossbar, Bubbles, Channels, Duo and Blades; Mosaic, Discs, Stripes, Shelf and Cartridges."></figure>
 <ul>
   <li><strong>Carousel:</strong> one row of large covers in the middle, with the name below.</li>
   <li><strong>Pocket:</strong> square tiles on light gray, with round buttons for the tabs.</li>
@@ -119,6 +119,18 @@
   <li><strong>Cutout:</strong> torn paper in red and black, with a crooked menu.</li>
   <li><strong>Catalog:</strong> names in columns on paper, with one picture beside them.</li>
   <li><strong>Terminal:</strong> a list of names on a green screen.</li>
+  <li><strong>Horizon (PlayStation 5):</strong> one row of small square tiles on top, with the artwork behind.</li>
+  <li><strong>Ribbon (PlayStation 4):</strong> square tiles in a line on blue, with the name beside the one in focus.</li>
+  <li><strong>Crossbar (PlayStation 3 and PSP):</strong> the tabs are a line of icons that slides, with the games in a column below.</li>
+  <li><strong>Bubbles (PlayStation Vita):</strong> glossy round bubbles in rows of three and four.</li>
+  <li><strong>Channels (Wii):</strong> rounded channels, four to a row, with the clock at the bottom.</li>
+  <li><strong>Duo (Nintendo DS and 3DS):</strong> the artwork on a top screen, and two rows of small tiles on a bottom one.</li>
+  <li><strong>Blades (Xbox 360):</strong> the tabs are tall blades at both sides.</li>
+  <li><strong>Mosaic (Xbox One):</strong> flat square tiles, with one large tile for every four small ones.</li>
+  <li><strong>Discs:</strong> every game is a disc, and the one in focus slides out and spins.</li>
+  <li><strong>Stripes:</strong> vertical stripes from edge to edge, where the one in focus expands.</li>
+  <li><strong>Shelf:</strong> game cases on a shelf, spines out, where the one in focus shows its cover.</li>
+  <li><strong>Cartridges:</strong> every game is a cartridge, and the one in focus lifts out of the slot.</li>
 </ul>
 <p>The layouts take ideas from themes that people make for Steam's Big Picture, such as Mini Carousel, Switch Like Home, Tilted Home, Art Hero, NXE Deck, Phantom and Pip-Boy. The code is lwnchr's own.</p>
 <p>A big screen theme is one JSON file with <code>id</code>, <code>name</code>, <code>version</code>, <code>author</code>, <code>description</code>, <code>license</code> and <code>repository</code>, like an app theme. The rest are the fields of <code>bigScreen</code> above, without the prefix: <code>colors</code>, <code>background</code>, <code>wallpaper</code>, <code>tiles</code>, <code>tileSize</code>, <code>fontSize</code> and <code>radius</code>. It also takes <code>font.family</code> and <code>css</code>. A color it leaves out is Dark's. <code>css</code> is one text or a list of lines, and follows the rules of an app theme's CSS:</p>
