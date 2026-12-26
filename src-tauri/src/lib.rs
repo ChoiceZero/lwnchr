@@ -72,9 +72,9 @@ fn export_write(path: String, text: String) -> Result<(), String> {
     fs::rename(tmp, file).map_err(|e| e.to_string())
 }
 
-/// Path of a file in the user's plugins, themes or langs folder. Names are plain segments: no `..`, no absolute paths.
+/// Path of a file in the user's plugins, themes, bigthemes or langs folder. Names are plain segments: no `..`, no absolute paths.
 fn user_path(app: &AppHandle, kind: &str, rel: &str) -> Result<PathBuf, String> {
-    if !matches!(kind, "plugins" | "themes" | "langs") {
+    if !matches!(kind, "plugins" | "themes" | "bigthemes" | "langs") {
         return Err("Unknown folder".into());
     }
     let ok = rel.is_empty()
@@ -87,7 +87,7 @@ fn user_path(app: &AppHandle, kind: &str, rel: &str) -> Result<PathBuf, String> 
     Ok(data_dir(app)?.join(kind).join(rel))
 }
 
-/// Names in the plugins, themes or langs folder (or one of its subfolders).
+/// Names in the plugins, themes, bigthemes or langs folder (or one of its subfolders).
 #[tauri::command]
 fn user_list(app: AppHandle, kind: String, path: Option<String>) -> Result<Vec<String>, String> {
     let dir = user_path(&app, &kind, path.as_deref().unwrap_or(""))?;

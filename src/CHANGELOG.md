@@ -5,6 +5,7 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 ## Unreleased
 
 ### Added
+- **Big screen themes**: big screen has themes of its own, separate from the app's, in **Settings → Themes → Big screen**. Eight layouts are included: **Carousel**, **Pocket**, **Slant**, **Marquee**, **Lobby**, **Cutout**, **Catalog** and **Terminal**. Duplicate one to make yours. Galleries can list them too, in a tab of their own.
 - **Game giveaways** links to Amazon Luna's page, where Prime members claim their games. Amazon doesn't let programs read its site, so lwnchr doesn't list the games. The plugin's settings turn the link off.
 - **Open in Epic Games** in the details of an offer on the Epic Games Store, on Windows and macOS. Offers that link to a Steam page get **Open in Steam**.
 - Plugins can bring what a new store needs without a new lwnchr: its logo (`icon`) and search page (`storeUrl`) in `plugin.json`, and the link that installs a game in its launcher (`launch`, from the `owned` hook).
@@ -17,6 +18,7 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - The sidebar and Settings draw faster with many plugins.
 
 ### Fixed
+- Big screen no longer stops halfway to a game when the library is redrawn while it scrolls.
 - The store filter in **Not installed**, **Explore** and **Wishlist** left out Amazon and every store a plugin adds.
 - A plugin that reads a slow network folder or a named pipe no longer freezes the window.
 

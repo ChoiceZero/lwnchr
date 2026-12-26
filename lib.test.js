@@ -705,6 +705,21 @@ test('themeStyle reads wallpapers and bigScreen, and refuses pictures from the n
   assert.equal(L.themeStyle(null).wallpaper, null);
 });
 
+test('bigStyle reads a big screen theme, and the built-in ones pass its checks whole', () => {
+  const s = L.bigStyle({ font: { family: 'Georgia, serif' }, css: ['.big-row { gap: 0; }', 7, '.big { background: url(https://x/y.png); }'] });
+  assert.equal(s.vars['--font'], 'Georgia, serif');
+  assert.equal(s.css, '.big-row { gap: 0; }\n.big { background: none; }');
+  assert.equal(L.bigStyle(null).css, '');
+  for (const id of JSON.parse(require('node:fs').readFileSync('src/bigthemes/index.json', 'utf8'))) {
+    const t = JSON.parse(require('node:fs').readFileSync(`src/bigthemes/${id}.json`, 'utf8')), b = L.bigStyle(t);
+    assert.equal(t.id, id);
+    assert.equal(b.css, t.css.join('\n'), id);
+    for (const k of Object.keys(t.colors)) assert.ok(b.vars[`--${k}`], `${id}: ${k}`);
+    assert.equal(!!b.wallpaper, !!t.wallpaper, id);
+    assert.equal(!!b.vars['--font'], !!t.font, id);
+  }
+});
+
 test('library plugins report favorites from Steam and Heroic files', async () => {
   const files = {
     '/h/.local/share/Steam/config/loginusers.vdf': '"users"{"76561197960265729"{"MostRecent" "1"}}',

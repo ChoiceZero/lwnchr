@@ -1,6 +1,7 @@
 'use strict';
-/* global S, LW, Ext, Big, api, $, t, xt, esc, svg, src, save, saveSoon, render, renderPanel, renderStore, applyAccent, setOpt, galleryVersion, metaLine */
-// The theme in use, the wallpaper, and the Themes section of Settings. extensions.js loads the theme files into Ext.themes.
+/* global S, LW, Ext, Big, api, $, t, xt, esc, svg, src, save, saveSoon, render, renderPanel, renderStore, applyAccent, setting, setOpt, galleryVersion, metaLine */
+// The theme in use, the one for big screen, the wallpaper, and the Themes section of Settings. extensions.js loads the
+// theme files into Ext.themes and Ext.bigs.
 
 let themeVars = [];
 const currentTheme = () => Ext.themes.find(x => x.id === S.settings.theme) || Ext.themes.find(x => x.id === 'dark') || { theme: {} };
@@ -15,7 +16,7 @@ function applyTheme() {
   Object.assign(root.dataset, st.attrs);
   root.style.colorScheme = st.scheme;
   Object.assign(main.style, { gridTemplateAreas: st.grid.areas, gridTemplateColumns: st.grid.columns, gridTemplateRows: st.grid.rows });
-  ($('#theme-css') || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'theme-css' }))).textContent = st.css;
+  $('#theme-css').textContent = st.css;
   // A custom accent from Settings wins over the theme's.
   if (S.settings.accent) applyAccent(S.settings.accent);
   applyWallpaper();
@@ -72,6 +73,19 @@ function setTheme(id) {
   applyTheme(); save(); render();
 }
 
+// The big screen theme in use, or undefined while big screen follows the app's theme.
+const bigTheme = () => Ext.bigs.find(x => x.id === S.settings.bigTheme);
+// What big screen applies. Colors, font and corners a big screen theme leaves out are Dark's, never those of the app's theme.
+function bigStyleOf(x) {
+  if (!x) return LW.themeStyle(currentTheme().theme).big;
+  const dark = Ext.themes.find(d => d.id === 'dark')?.theme;
+  return LW.bigStyle({ radius: 10, font: dark?.font, ...x.big, colors: { 'on-accent': '#fff', ...dark?.colors, ...x.big.colors } });
+}
+function setBigTheme(id) {
+  if (id) S.settings.bigTheme = id; else delete S.settings.bigTheme;
+  Big.style(); save(); renderPanel();
+}
+
 /* ---------- the Themes section ---------- */
 // The main window in miniature, in a theme's own colors, corners and layout. Colors the theme leaves out are Dark's.
 function themeShot(th) {
@@ -85,21 +99,31 @@ function themeShot(th) {
 // Theme choices for setup.
 Ext.themePicks = () => `<div class="theme-picks">${Ext.themes.map(x => `<button class="theme-pick ${currentTheme().id === x.id ? 'on' : ''}" data-act="ext-use" data-id="${esc(x.id)}" aria-pressed="${currentTheme().id === x.id}">${themeShot(x.theme)}<span>${esc(x.theme.name)}</span></button>`).join('')}</div>`;
 
-function themeCard(x) {
-  const th = x.theme, active = currentTheme().id === x.id;
+// kind: 'theme', or 'big' for a big screen theme.
+function themeCard(x, kind = 'theme') {
+  const th = x[kind], active = (kind === 'big' ? bigTheme() : currentTheme())?.id === x.id;
   const tag = x.source === 'builtin' ? xt('builtin') : x.overrides ? xt('overrides') : xt('userItem');
-  const newer = galleryVersion('theme', x.id);
+  const newer = galleryVersion(kind, x.id);
   return `<div class="ext ${active ? 'active' : ''}">
-    ${themeShot(th)}
+    ${kind === 'big' ? bigShot(x.id) : themeShot(th)}
     <div class="ext-h"><b>${esc(th.name)}</b><span class="tag">${esc(tag)}</span>
-      ${active ? `<span class="tag on">${esc(xt('inUse'))}</span>` : `<button class="btn sm" data-act="ext-use" data-id="${esc(x.id)}">${esc(xt('use'))}</button>`}</div>
+      ${active ? `<span class="tag on">${esc(xt('inUse'))}</span>` : `<button class="btn sm" data-act="ext-use" data-kind="${kind}" data-id="${esc(x.id)}">${esc(xt('use'))}</button>`}</div>
     ${th.description ? `<p class="ext-d">${esc(th.description)}</p>` : ''}
     ${metaLine(th)}
     <div class="ext-actions">
-      <button class="btn" data-act="ext-edit" data-kind="theme" data-id="${esc(x.id)}">${svg('edit')}${esc(xt('edit'))}</button>
-      <button class="btn" data-act="ext-dup" data-kind="theme" data-id="${esc(x.id)}">${svg('copy')}${esc(xt('duplicate'))}</button>
-      ${newer && LW.isNewer(newer.version, th.version) ? `<button class="btn primary" data-act="ext-update" data-kind="theme" data-id="${esc(x.id)}">${esc(xt('update', newer.version))}</button>` : ''}
-      ${x.source === 'user' ? `<button class="btn" data-act="ext-remove" data-kind="theme" data-id="${esc(x.id)}">${svg('deleting')}${esc(x.overrides ? xt('reset') : xt('remove'))}</button>` : ''}
+      <button class="btn" data-act="ext-edit" data-kind="${kind}" data-id="${esc(x.id)}">${svg('edit')}${esc(xt('edit'))}</button>
+      <button class="btn" data-act="ext-dup" data-kind="${kind}" data-id="${esc(x.id)}">${svg('copy')}${esc(xt('duplicate'))}</button>
+      ${newer && LW.isNewer(newer.version, th.version) ? `<button class="btn primary" data-act="ext-update" data-kind="${kind}" data-id="${esc(x.id)}">${esc(xt('update', newer.version))}</button>` : ''}
+      ${x.source === 'user' ? `<button class="btn" data-act="ext-remove" data-kind="${kind}" data-id="${esc(x.id)}">${svg('deleting')}${esc(x.overrides ? xt('reset') : xt('remove'))}</button>` : ''}
     </div>
   </div>`;
+}
+
+const bigShot = id => `<big-shot data-id="${esc(id)}" aria-hidden="true" inert></big-shot>`; // drawn by bigscreen.js
+function bigSection() {
+  const follow = !bigTheme();
+  return setting(xt('bigs'), `<p class="note">${esc(xt('bigNote'))}</p><div class="theme-grid"><div class="ext ${follow ? 'active' : ''}">
+    ${bigShot('')}
+    <div class="ext-h"><b>${esc(xt('bigFollow'))}</b>${follow ? `<span class="tag on">${esc(xt('inUse'))}</span>` : `<button class="btn sm" data-act="ext-use" data-kind="big" data-id="">${esc(xt('use'))}</button>`}</div>
+    <p class="ext-d">${esc(xt('bigFollowNote'))}</p></div>${Ext.bigs.map(x => themeCard(x, 'big')).join('')}</div>`, { acts: Ext.newButton('bigs') });
 }

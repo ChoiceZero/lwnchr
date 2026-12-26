@@ -259,7 +259,7 @@ function fitEncoded(text, max) {
 function parseInstallLink(url) {
   const m = /^lwnchr:\/\/install\/?\?([^#]*)/i.exec(String(url ?? ''));
   const q = new URLSearchParams(m?.[1]), kind = q.get('kind'), id = q.get('id') || '';
-  return ['plugin', 'theme', 'lang'].includes(kind) && /^[A-Za-z0-9-]{1,41}$/.test(id) ? { kind, id, gallery: q.get('gallery') || '' } : null;
+  return ['plugin', 'theme', 'big', 'lang'].includes(kind) && /^[A-Za-z0-9-]{1,41}$/.test(id) ? { kind, id, gallery: q.get('gallery') || '' } : null;
 }
 
 // A gallery link to the base URL its files are fetched from: a GitHub repo (optionally /tree/<branch>) maps to its raw
@@ -490,8 +490,8 @@ function padPress(held, pad, now) {
 
 const LAYOUT = { sidebar: ['left', 'right', 'hidden'], panel: ['right', 'left', 'bottom'], toolbar: ['top', 'bottom', 'left', 'right'], density: ['comfortable', 'compact'] };
 // Raw theme CSS may not load anything from the network: escapes (u\\72l) are dropped so url() can't hide,
-// then @import rules, url() (except data: URIs) and quoted URLs (image-set("https://…")) go.
-const themeCss = css => css.slice(0, 100000).replace(/\\/g, '').replace(/@import[^;]*;?/gi, '')
+// then @import rules, url() (except data: URIs) and quoted URLs (image-set("https://…")) go. v: text, or a list of lines.
+const themeCss = v => [v].flat().filter(x => typeof x === 'string').join('\n').slice(0, 100000).replace(/\\/g, '').replace(/@import[^;]*;?/gi, '')
   .replace(/url\s*\([^)]*\)/gi, u => /^url\s*\(\s*['"]?data:/i.test(u) ? u : 'none')
   .replace(/(["'])\s*(?:[a-z][a-z0-9+.-]*:)?\/\/[^"']*\1/g, '""');
 // Theme values: no escapes (they can spell url), and no function that loads a resource.
@@ -509,7 +509,8 @@ function wallpaper(w, image = themeImage(w?.image)) {
   return image ? { image, vars: Object.fromEntries(WALLPAPER.map(([k, name, min, max, unit, def]) => [name, ranged(w?.[k], min, max, unit) ?? def + unit])) } : null;
 }
 const BIG = { background: ['game', 'wallpaper', 'plain'], tiles: ['wide', 'square'] };
-// The theme's "bigScreen": colors, tile and text size for big screen only, and what is behind the games.
+// A big screen theme, or the "bigScreen" of an app theme: colors, font, tile and text size for big screen only, what is
+// behind the games, and CSS for the layout.
 function bigStyle(b) {
   const t = b && typeof b === 'object' ? b : {};
   const vars = {};
@@ -519,7 +520,8 @@ function bigStyle(b) {
   set('--big-tile', ranged(t.tileSize, 160, 600));
   set('--big-font', ranged(t.fontSize, 16, 40));
   set('--radius', ranged(t.radius, 0, 40, 'px'));
-  return { vars, attrs: Object.fromEntries(Object.entries(BIG).map(([k, ok]) => [k, ok.includes(t[k]) ? t[k] : ok[0]])), wallpaper: wallpaper(t.wallpaper) };
+  set('--font', cssSafe(t.font?.family) && t.font.family);
+  return { vars, attrs: Object.fromEntries(Object.entries(BIG).map(([k, ok]) => [k, ok.includes(t[k]) ? t[k] : ok[0]])), wallpaper: wallpaper(t.wallpaper), css: themeCss(t.css) };
 }
 
 /* The window's grid. A layout is a list of rows of area names, like CSS grid-template-areas: "nav" is the bar of tabs,
@@ -624,7 +626,7 @@ function themeStyle(theme, { nav = '', noPanel = false } = {}) {
   // The user's own choice of navigation wins over the theme's.
   if (nav === 'bar') attrs.sidebar = 'hidden';
   else if (nav === 'sidebar' && attrs.sidebar === 'hidden') attrs.sidebar = 'left';
-  return { vars, attrs, grid: windowGrid(L, attrs, !noPanel), tabs: Array.isArray(L.tabs) ? cleanTabs(L.tabs) : null, icons: themeIcons(t.icons), wallpaper: wallpaper(t.wallpaper), big: bigStyle(t.bigScreen), scheme: t.scheme === 'light' ? 'light' : 'dark', css: typeof t.css === 'string' ? themeCss(t.css) : '' };
+  return { vars, attrs, grid: windowGrid(L, attrs, !noPanel), tabs: Array.isArray(L.tabs) ? cleanTabs(L.tabs) : null, icons: themeIcons(t.icons), wallpaper: wallpaper(t.wallpaper), big: bigStyle(t.bigScreen), scheme: t.scheme === 'light' ? 'light' : 'dark', css: themeCss(t.css) };
 }
 
 // A stretch of time in its two largest units: 3d 4h, 4h 12m, 12m.
@@ -1032,14 +1034,14 @@ function anySignal(signals) {
 }
 
 /* ---------- export and import ---------- */
-const BACKUP_KINDS = ['plugins', 'themes', 'langs'];
+const BACKUP_KINDS = ['plugins', 'themes', 'bigthemes', 'langs'];
 const clone = v => JSON.parse(JSON.stringify(v ?? null));
 // Calls f(config, key) for each secret plugin setting. secretKeys: { pluginId: [setting keys] } from the manifests.
 const eachSecret = (settings, secretKeys, f) => {
   for (const [id, keys] of Object.entries(secretKeys || {})) for (const k of keys) { const c = settings?.plugins?.[id]?.config; if (c && k in c) f(c, k, id); }
 };
 
-// One file with everything lwnchr keeps. files: { plugins|themes|langs: { relative path: text } }.
+// One file with everything lwnchr keeps. files: { plugins|themes|bigthemes|langs: { relative path: text } }.
 // Secret plugin settings (API keys, tokens) stay out unless secrets is true.
 function makeBackup({ games, settings, files, app, secretKeys, secrets = false, now = Date.now() }) {
   const s = clone(settings) || {};
@@ -1183,5 +1185,5 @@ function typeahead(labels, at, text) {
   return -1;
 }
 
-const LW = { cleanTabs, navTabs, cleanPages, cleanOffers, offerState, fmtSpan, tagChoices, placeMenu, typeahead, isFavorite, toggleFavorite, syncFavorites, nearest, padPress, wallpaper, WALLPAPER, applyEdits, updateKeepsKeys, revertEdits, anySignal, pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, launchUri, heroicUri, launcherLink, draftFromStore, toggleWish, wishItems, cleanEmulator, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, parseInstallLink, isNewer, pickUpdate, cleanStats, cleanDb, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, parseDesktopEntry, desktopExec, appCategory, macCategory, APP_CATS, iniValue, parseIconTheme, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, fmtDuration, appendPrice, dailyTotals };
+const LW = { cleanTabs, navTabs, cleanPages, cleanOffers, offerState, fmtSpan, tagChoices, placeMenu, typeahead, isFavorite, toggleFavorite, syncFavorites, nearest, padPress, wallpaper, WALLPAPER, applyEdits, updateKeepsKeys, revertEdits, anySignal, pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, BACKUP_KINDS, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, launchUri, heroicUri, launcherLink, draftFromStore, toggleWish, wishItems, cleanEmulator, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, parseInstallLink, isNewer, pickUpdate, cleanStats, cleanDb, themeStyle, bigStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, parseDesktopEntry, desktopExec, appCategory, macCategory, APP_CATS, iniValue, parseIconTheme, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, fmtDuration, appendPrice, dailyTotals };
 if (typeof module === 'object') module.exports = LW;

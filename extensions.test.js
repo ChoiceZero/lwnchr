@@ -16,7 +16,7 @@ function app({ failWrite = () => false, old = OLD, next = NEW, state = { gallery
   const c = {
     console, setTimeout, clearTimeout, URL, URLSearchParams, Blob, structuredClone, AbortController,
     S: { settings: { lang: 'en', plugins: { demo: JSON.parse(JSON.stringify(state)) } }, info: { platform: 'linux', version: '1.0.0', data_dir: '/data/lwnchr', appdata: '/cfg' }, games: [], gen: 0, store: {}, apps: {}, main: 'library' },
-    t: k => k, esc: s => String(s), svg: () => '', flash: () => {}, renderPanel: () => {}, render: () => {}, refreshStore: () => {}, loadApps: () => {}, loadOwnedPlats: () => {}, updateChannel: () => 'stable', renderSide: () => {}, platIcon: () => '', Db: { reset() {} }, Stats: { reset() {}, library: () => ({ games: [], owned: null }) },
+    t: k => k, esc: s => String(s), svg: () => '', flash: () => {}, renderPanel: () => {}, render: () => {}, refreshStore: () => {}, loadApps: () => {}, loadOwnedPlats: () => {}, updateChannel: () => 'stable', renderSide: () => {}, platIcon: () => '', Db: { reset() {} }, Big: { on: false, style() {} }, fetch: async () => ({ ok: true, json: async () => [] }), Stats: { reset() {}, library: () => ({ games: [], owned: null }) },
     persist: async () => { disk.push(JSON.parse(JSON.stringify(c.S.settings))); },
     save: async () => { disk.push(JSON.parse(JSON.stringify(c.S.settings))); },
     location: { reload() {} },
@@ -35,7 +35,7 @@ function app({ failWrite = () => false, old = OLD, next = NEW, state = { gallery
         },
         write: async (kind, path, text) => { if (failWrite(path, text)) throw new Error(`write ${path} failed`); files.set(path, text); },
         remove: async (kind, path) => { for (const k of [...files.keys()]) if (k === path || k.startsWith(path + '/')) files.delete(k); },
-        list: async kind => kind === 'plugins' ? ['demo'] : [],
+        list: async kind => kind === 'plugins' ? ['demo'] : kind === 'bigthemes' ? [...files.keys()].filter(k => !k.includes('/')) : [],
       },
     },
   };
@@ -448,4 +448,18 @@ test('a store list shows what has arrived while a slow provider is still working
   const all = run("Ext.search('o', l => { parts.push(l.map(g => g.name).join()); if (parts.length === 1) go(); })");
   assert.deepEqual(JSON.parse(JSON.stringify((await all).map(g => [g.name, g.image]))), [['One', 'https://x/1.jpg'], ['Two', 'https://x/2.jpg']]);
   assert.equal(run('parts.join(" | ")'), 'One | One,Two');
+});
+
+test('a big screen theme installs from a gallery, takes nothing from the app theme, and removing it follows the app again', async () => {
+  const a = app(), theme = { id: 'wall', name: 'Wall', version: '1.0.0', colors: { bg: '#111111' } };
+  a.c.api.getJSON = async () => ({ bigThemes: [{ id: 'wall', name: 'Wall', path: 'bigthemes/wall.json', version: '1.0.0' }] });
+  a.c.api.getText = async () => JSON.stringify(theme);
+  await a.run(`loadGallery(${JSON.stringify(G)}, true)`);
+  assert.equal(await a.run(`install(${JSON.stringify(G)}, 'big', 'wall')`), true);
+  assert.deepEqual(JSON.parse(a.files.get('wall.json')), theme);
+  a.run(`Ext.themes = [{ id: 'dark', theme: { colors: { bg: '#000000', accent: '#0000ff' } } }, { id: 'red', theme: { colors: { accent: '#ff0000' }, bigScreen: { colors: { accent: '#ff0000' } } } }]; S.settings.theme = 'red'; setBigTheme('wall')`);
+  const accent = () => a.run("bigStyleOf(bigTheme()).vars['--accent']");
+  assert.deepEqual([a.run("bigStyleOf(bigTheme()).vars['--bg']"), accent(), a.c.S.settings.theme], ['#111111', '#0000ff', 'red']);
+  await a.run("removeItem('big', 'wall')");
+  assert.deepEqual([a.c.S.settings.bigTheme, a.files.has('wall.json'), accent()], [undefined, false, '#ff0000']);
 });

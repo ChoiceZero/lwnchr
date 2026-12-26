@@ -641,7 +641,7 @@ main.settings-on > .set-page { display: grid; grid-template-columns: var(--side-
 label.check { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
 .tag.bad { color: var(--danger); }
 .ext-offer { display: flex; flex-direction: column; gap: 6px; }
-.gal-tabs { width: max-content; }
+.gal-tabs { width: max-content; margin-bottom: 14px; }
 .repos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .repos li { display: flex; align-items: center; gap: 12px; }
 .repos div { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; overflow-wrap: anywhere; }
@@ -726,6 +726,9 @@ main[inert] { filter: blur(9px); }
 .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-bottom: 10px; }
 .theme-grid .ext { margin: 0; }
 .theme-grid .ext-actions { margin-top: auto; }
+/* Big screen in miniature: drawn at 1280 x 720 and scaled to the card. tan(atan2()) divides two lengths. */
+big-shot { display: block; position: relative; aspect-ratio: 16 / 9; container-type: inline-size; overflow: hidden; border: 1px solid var(--line2); border-radius: 6px; }
+.big.shot-big { --big-px: calc(720px / 1080); position: absolute; inset: 0 auto auto 0; width: 1280px; height: 720px; transform-origin: 0 0; transform: scale(tan(atan2(100cqw, 1280px))); }
 
 input[type=range] { width: 100%; accent-color: var(--accent); }
 
@@ -733,7 +736,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 body.big-on > .bar, body.big-on > main { display: none; }
 .big {
   --big-tile: 330; --big-font: 24; --big-px: calc(100vh / 1080); --big-w: calc(var(--big-tile) * var(--big-px));
-  position: fixed; inset: 0; z-index: 4; isolation: isolate; overflow: hidden; background: var(--bg); color: var(--text); font-size: max(14px, calc(var(--big-font) * var(--big-px)));
+  position: fixed; inset: 0; z-index: 4; isolation: isolate; overflow: hidden; background: var(--bg); color: var(--text); font-family: var(--font); font-size: max(14px, calc(var(--big-font) * var(--big-px)));
 }
 .big[hidden] { display: none; }
 .big.no-mouse { cursor: none; }
@@ -798,7 +801,7 @@ body.big-on > .bar, body.big-on > main { display: none; }
 .big-foot kbd { font: inherit; min-width: 1.7em; padding: .05em .45em; border: 1px solid var(--line2); border-radius: .4em; color: var(--text); text-align: center; }
 #big-note { color: var(--text); }
 #big-note.err { color: var(--danger); }
-@media (prefers-reduced-motion: reduce) { .big-art img { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .big-art img { animation: none; } .big * { transition: none !important; } }
 
 /* Notices at the bottom of the sidebar: an update, a new Wrapped */
 .side-notes { position: sticky; bottom: 0; display: grid; gap: 6px; padding-top: 8px; }

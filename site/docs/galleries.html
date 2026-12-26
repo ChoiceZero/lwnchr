@@ -40,7 +40,7 @@
 <p>Links work for any gallery. Add its address, URL-encoded, as <code>gallery</code>:</p>
 <pre><code>lwnchr://install?kind=plugin&amp;id=my-launcher&amp;gallery=https%3A%2F%2Fgithub.com%2Fyou%2Fyour-gallery</code></pre>
 <ul>
-  <li><code>kind</code> is <code>plugin</code>, <code>theme</code> or <code>lang</code>, and <code>id</code> is the entry's <code>id</code> in <code>gallery.json</code>.</li>
+  <li><code>kind</code> is <code>plugin</code>, <code>theme</code>, <code>big</code> (a big screen theme) or <code>lang</code>, and <code>id</code> is the entry's <code>id</code> in <code>gallery.json</code>.</li>
   <li>For any gallery other than the default one, branches of its repository included, lwnchr warns that the item is third-party. Confirming also adds that gallery to <strong>Settings → Gallery</strong>.</li>
   <li>The Windows installer, the .deb, the .rpm, the AppImage (once it has run) and the macOS app register <code>lwnchr://</code> links. The portable builds for Windows and Linux don't, so add the gallery by hand there.</li>
 </ul>
@@ -60,13 +60,17 @@
     { &quot;id&quot;: &quot;nord&quot;, &quot;name&quot;: &quot;Nord&quot;, &quot;version&quot;: &quot;1.0.0&quot;, &quot;author&quot;: &quot;you&quot;, &quot;description&quot;: &quot;…&quot;, &quot;license&quot;: &quot;MIT&quot;,
       &quot;repository&quot;: &quot;https://github.com/you/your-gallery&quot;, &quot;path&quot;: &quot;themes/nord.json&quot; }
   ],
+  &quot;bigThemes&quot;: [
+    { &quot;id&quot;: &quot;wall&quot;, &quot;name&quot;: &quot;Wall&quot;, &quot;version&quot;: &quot;1.0.0&quot;, &quot;author&quot;: &quot;you&quot;, &quot;description&quot;: &quot;…&quot;, &quot;license&quot;: &quot;MIT&quot;,
+      &quot;repository&quot;: &quot;https://github.com/you/your-gallery&quot;, &quot;path&quot;: &quot;bigthemes/wall.json&quot; }
+  ],
   &quot;languages&quot;: [
     { &quot;id&quot;: &quot;nl&quot;, &quot;name&quot;: &quot;Nederlands&quot;, &quot;version&quot;: &quot;1.0.0&quot;, &quot;author&quot;: &quot;you&quot;, &quot;description&quot;: &quot;…&quot;, &quot;license&quot;: &quot;MIT&quot;,
       &quot;repository&quot;: &quot;https://github.com/you/your-gallery&quot;, &quot;path&quot;: &quot;languages/nl.json&quot; }
   ]
 }</code></pre>
 <ul>
-  <li><code>path</code> points to the plugin's folder, which holds <code>plugin.json</code> and its code, or to the theme's or language's JSON file.</li>
+  <li><code>path</code> points to the plugin's folder, which holds <code>plugin.json</code> and its code, or to the JSON file of the theme, big screen theme or language.</li>
   <li>For a GitHub repository, lwnchr reads files from the default branch through <code>raw.githubusercontent.com</code>. For any other link, it reads them next to <code>gallery.json</code>.</li>
   <li>The fields in <code>gallery.json</code> are only for display. On install, lwnchr reads the real <code>plugin.json</code> or theme file and checks it.</li>
 </ul>

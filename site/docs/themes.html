@@ -107,11 +107,42 @@
 <div class="table"><table><thead><tr><th scope="col">Selector</th><th scope="col">Part</th></tr></thead><tbody><tr><td><code>.bar</code>, <code>.bar [data-act=…]</code>, <code>.status</code></td><td>The toolbar, one of its buttons and its message</td></tr><tr><td><code>.nav</code>, <code>.mtab</code>, <code>.mtab.on</code>, <code>.nav-acts</code></td><td>The bar of tabs, a tab, the open one and the buttons at its end</td></tr><tr><td><code>.side</code>, <code>.side-item</code>, <code>.side-h</code></td><td>The sidebar, an entry and a heading</td></tr><tr><td><code>.list-head</code>, <code>.list</code></td><td>The search and filters, and the library below them</td></tr><tr><td><code>.row</code>, <code>.tile-c</code>, <code>.cover</code>, <code>.shade</code></td><td>A game in the list or the grid, its cover, and what shows over it under the pointer</td></tr><tr><td><code>.panel</code>, <code>.hero</code>, <code>.card</code></td><td>The details, their picture and their text</td></tr><tr><td><code>.store</code>, <code>.scard</code>, <code>.banner</code></td><td>The other pages, a card in them and the slideshow</td></tr><tr><td><code>.set-page</code>, <code>.set-nav</code>, <code>.set</code></td><td>Settings, its list of sections and one setting</td></tr><tr><td><code>.island</code>, <code>.menu</code>, <code>.tip</code></td><td>Floating windows, drop-down menus and tooltips</td></tr><tr><td><code>.big</code></td><td>Big screen</td></tr></tbody></table></div>
 <p>The <code>html</code> element says what is showing: <code>data-main</code> is the open page (<code>library</code>, <code>apps</code>, <code>explore</code>… or <code>plugin</code>), and <code>data-sidebar</code>, <code>data-panel</code>, <code>data-toolbar</code> and <code>data-density</code> are the layout in use. So <code>[data-main=explore] .panel</code> styles the details only in Explore.</p>
 
+<h2 id="big-screen">Big screen themes</h2>
+<p>Big screen has themes of its own, in <strong>Settings → Themes → Big screen</strong>. They change its layout as well as its colors. They don't change the app, and the app's theme doesn't change them. <strong>Same as the app</strong> uses the <code>bigScreen</code> fields of the app's theme instead.</p>
+<figure><img src="../assets/big-screen-themes.webp" width="1600" height="456" loading="lazy" alt="The eight big screen themes, each showing the same made-up library: Carousel, Pocket, Slant and Marquee above, Lobby, Cutout, Catalog and Terminal below."></figure>
+<ul>
+  <li><strong>Carousel:</strong> one row of large covers in the middle, with the name below.</li>
+  <li><strong>Pocket:</strong> square tiles on light gray, with round buttons for the tabs.</li>
+  <li><strong>Slant:</strong> tall slanted panels, where the one in focus opens.</li>
+  <li><strong>Marquee:</strong> undimmed artwork, a very large title and a strip of small tiles.</li>
+  <li><strong>Lobby:</strong> cards that go back into the distance, with reflections.</li>
+  <li><strong>Cutout:</strong> torn paper in red and black, with a crooked menu.</li>
+  <li><strong>Catalog:</strong> names in columns on paper, with one picture beside them.</li>
+  <li><strong>Terminal:</strong> a list of names on a green screen.</li>
+</ul>
+<p>The layouts take ideas from themes that people make for Steam's Big Picture, such as Mini Carousel, Switch Like Home, Tilted Home, Art Hero, NXE Deck, Phantom and Pip-Boy. The code is lwnchr's own.</p>
+<p>A big screen theme is one JSON file with <code>id</code>, <code>name</code>, <code>version</code>, <code>author</code>, <code>description</code>, <code>license</code> and <code>repository</code>, like an app theme. The rest are the fields of <code>bigScreen</code> above, without the prefix: <code>colors</code>, <code>background</code>, <code>wallpaper</code>, <code>tiles</code>, <code>tileSize</code>, <code>fontSize</code> and <code>radius</code>. It also takes <code>font.family</code> and <code>css</code>. A color it leaves out is Dark's. <code>css</code> is one text or a list of lines, and follows the rules of an app theme's CSS:</p>
+<pre><code>{
+  &quot;id&quot;: &quot;my-big-theme&quot;,
+  &quot;name&quot;: &quot;My big screen&quot;,
+  &quot;version&quot;: &quot;1.0.0&quot;,
+  &quot;colors&quot;: { &quot;bg&quot;: &quot;#101418&quot;, &quot;accent&quot;: &quot;#ffb454&quot;, &quot;on-accent&quot;: &quot;#201300&quot; },
+  &quot;background&quot;: &quot;game&quot;,
+  &quot;tileSize&quot;: 420,
+  &quot;css&quot;: [
+    &quot;.big-now { order: 2; text-align: center; }&quot;,
+    &quot;.big-row .big-tile:focus { transform: scale(1.1); }&quot;
+  ]
+}</code></pre>
+<div class="table"><table><thead><tr><th scope="col">Selector</th><th scope="col">Part</th></tr></thead><tbody><tr><td><code>.big-ui</code>, <code>[data-page]</code></td><td>The page. <code>data-page</code> is <code>home</code>, <code>all</code>, <code>favs</code>, <code>p:</code> and a platform, <code>apps</code>, or <code>game/</code> and an id</td></tr><tr><td><code>.big-head</code>, <code>.big-tabs</code></td><td>The top of the page, and the tabs in it</td></tr><tr><td><code>.big-now</code></td><td>The name and playtime of the game in focus</td></tr><tr><td><code>.big-body</code>, <code>.big-row</code>, <code>.big-grid</code></td><td>The part that scrolls, a shelf on Home, and the tiles of the other tabs</td></tr><tr><td><code>.big-tile</code>, <code>.big-name</code>, <code>.big-star</code></td><td>A game, its name and its favorite mark. <code>:focus</code> is the one selected</td></tr><tr><td><code>.big-game</code>, <code>.big-btn</code></td><td>The page of one game, and its buttons</td></tr><tr><td><code>.big-art</code>, <code>.wallpaper</code></td><td>The artwork behind the page, and the wallpaper</td></tr><tr><td><code>.big-foot</code></td><td>The hints for keys and buttons</td></tr></tbody></table></div>
+<p>Arrow keys and the controller go to the nearest tile in that direction, so any arrangement works. Use <code>em</code>, percentages, <code>var(--big-w)</code> (the width of a tile) and <code>calc(10 * var(--big-px))</code> (10 pixels on a 1080p screen), so the theme fits every screen. Always show which tile has focus.</p>
+<p>If a theme breaks big screen, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> there to go back to <strong>Same as the app</strong>.</p>
+
 <h2>Recovering</h2>
 <p>If a theme breaks the window, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> to go back to Dark.</p>
 
 <h2>Where themes are saved</h2>
-<p>Themes you install or write are saved in the <code>themes/</code> folder next to <code>library.json</code>. They are included in <a href="tutorial-backup.html">data exports</a>.</p>
+<p>Themes you install or write are saved in the <code>themes/</code> folder next to <code>library.json</code>, and big screen themes in <code>bigthemes/</code>. They are included in <a href="tutorial-backup.html">data exports</a>.</p>
 
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="settings.html"><span>Previous</span>Settings</a><a class="next" href="languages.html"><span>Next</span>Language packs</a></nav>
 </main>
