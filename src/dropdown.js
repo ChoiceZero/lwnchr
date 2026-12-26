@@ -57,7 +57,7 @@ function pickMenu(i) {
 }
 
 function onMenuKey(e) {
-  if (e.key === 'F11') return;
+  if (fullKey(e)) return;
   e.stopPropagation(); // the app's own keys wait until the menu is closed
   const { sel, at } = menu, last = sel.options.length - 1;
   const to = { ArrowDown: at + 1, ArrowUp: at - 1, PageDown: at + 8, PageUp: at - 8, Home: 0, End: last }[e.key];

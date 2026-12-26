@@ -7,6 +7,7 @@
 // The stats hook gets ctx.saved, what its last run returned as "save".
 // Database hooks get ctx.chart (charts), ctx.query (search), ctx.game (summary) or ctx.id (info).
 // Metadata hooks get ctx.game (details, live), ctx.kind (trending), ctx.query (search) or ctx.steamAppIds (items), and ctx.region.
+// The key hook gets ctx.key (the id of the key pressed) and ctx.game, or null.
 // The playtime hook gets ctx.game. The '__describe' run only loads the code and reports its hooks.
 
 let plugin = null, lastError = '', seq = 0;

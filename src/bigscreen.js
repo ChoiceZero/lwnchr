@@ -1,5 +1,5 @@
 'use strict';
-/* global LW, api, Ext, S, $, esc, t, svg, src, fit, game, chip, ago, launch, toggleFav, runApp, loadPlaytime, listOf, platLabel, platIcon, achList, currentWallpaper, bigTheme, bigStyleOf */
+/* global LW, api, Ext, S, $, esc, t, svg, src, fit, game, chip, ago, launch, toggleFav, runApp, loadPlaytime, listOf, platLabel, platIcon, achList, currentWallpaper, bigTheme, bigStyleOf, keyName, keyRows */
 // Big screen: the library in large type for a TV or a handheld, driven by a gamepad, the arrow keys or the mouse.
 // Tabs along the top (Home, All games, Favorites, each platform, Apps), tiles below, and a page for the game you open.
 
@@ -52,9 +52,10 @@ function bigGame(g) {
 }
 
 function bigHints() {
-  const keys = Big.pad ? { ok: 'A', back: 'B', play: 'X', fav: 'Y', tabs: 'LB RB' } : { ok: 'Enter', back: 'Esc', play: 'P', fav: 'F', tabs: 'Q E' };
+  const keys = Big.pad ? { ok: ['A'], back: ['B'], play: ['X'], fav: ['Y'], tabs: ['LB', 'RB'] }
+    : { ok: ['Enter'], back: ['Esc'], play: [keyName('bigPlay')], fav: [keyName('bigFav')], tabs: [keyName('bigPrev'), keyName('bigNext')] };
   return [['ok', 'bigSelect'], ['back', 'bigBack'], ...(Big.tab === 'apps' && !Big.open ? [] : [['play', 'bigPlay'], ['fav', 'favorites']]), ...(Big.open ? [] : [['tabs', 'bigTabs']])]
-    .map(([k, l]) => `<span>${keys[k].split(' ').map(x => `<kbd>${x}</kbd>`).join('')}${esc(t(l))}</span>`).join('');
+    .map(([k, l]) => `<span>${keys[k].map(x => `<kbd>${esc(x)}</kbd>`).join('')}${esc(t(l))}</span>`).join('');
 }
 
 const bigHtml = (tabs, tab, body, g) => `<header class="big-head">
@@ -193,11 +194,12 @@ const bigInput = pad => {
   $('#big').classList.add('no-mouse');
   if (Big.pad !== pad) { Big.pad = pad; $('#big-hints').innerHTML = bigHints(); }
 };
-const BIG_KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Escape: 'back', Backspace: 'back', PageUp: 'prev', PageDown: 'next', q: 'prev', e: 'next', f: 'fav', p: 'play' };
+const BIG_KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Escape: 'back', Backspace: 'back', PageUp: 'prev', PageDown: 'next' };
+const BIG_ACTS = { bigPrev: 'prev', bigNext: 'next', bigFav: 'fav', bigPlay: 'play' }; // on the keys chosen in Settings → Keyboard
 // Enter and Space press the focused button by themselves.
 Big.onKey = e => {
   bigInput(false);
-  const k = !e.ctrlKey && !e.metaKey && !e.altKey && BIG_KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+  const key = LW.keyOf(e), k = BIG_KEYS[key] || BIG_ACTS[LW.keyAction(keyRows(), 'big', key)];
   if (!k) return;
   e.preventDefault();
   Big.act(k);

@@ -368,6 +368,34 @@ test('a plugin may bring a tab of its own, placed before a page lwnchr has', () 
   for (const tab of ['News', ['News'], { label: 7 }, { before: 7 }]) assert.match(bad(tab), /^tab must be/);
 });
 
+test('a plugin may bring keys, each with an id and a label', () => {
+  const a = app(), bad = (keys, type = 'library') => a.run(`manifestError(${JSON.stringify({ ...OLD, type, keys })})`), k = { id: 'wiki', label: 'Open the wiki', key: 'Ctrl+Shift+K' };
+  for (const keys of [undefined, [], [k], [{ id: 'a', label: 'A' }]]) assert.equal(bad(keys), '');
+  assert.equal(bad([k], 'keys'), '');
+  for (const keys of ['W', [7], [{ ...k, id: 'A b' }], [{ id: 'wiki' }], [{ ...k, label: ' ' }], [{ ...k, key: 'Hyper+K' }], [{ ...k, key: 7 }], [k, k], Array.from({ length: 21 }, (_, i) => ({ id: `k${i}`, label: 'K' }))]) assert.match(bad(keys), /^keys must be/);
+  assert.match(bad([], 'keys'), /must list its keys/);
+});
+
+test('a key of a plugin opens only pages on its hosts, and does nothing once the plugin is off', async () => {
+  const a = app(), opened = [], said = [], tabs = [], asked = [];
+  Object.assign(a.c, { cur: () => ({ name: 'Glimmerfen', path: '/secret/path' }), gameFacts: g => ({ name: g.name }), openTab: x => tabs.push(x.open), select: () => {}, flash: (text, err) => said.push([text, !!err]), asked });
+  a.c.api.open = async url => opened.push(url);
+  a.c.S.mode = 'view';
+  a.run(`Ext.plugins = [{ id: 'demo', source: 'user', manifest: ${JSON.stringify({ ...OLD, type: 'pages', hosts: ['wiki.example'], keys: [{ id: 'wiki', label: 'Open the wiki', key: 'W' }] })} }];
+    runPlugin = async (p, hook, extra) => { asked.push([hook, extra.key, extra.game]); return answer; }; answer = null`);
+  const press = async value => { a.run(`answer = ${JSON.stringify(value)}`); await a.run("Ext.runKey('demo:wiki')"); };
+  assert.deepEqual(JSON.parse(a.run('JSON.stringify(Ext.keys().map(k => [k.id, k.first, k.label]))')), [['demo:wiki', 'W', 'Open the wiki']]);
+  await press({ url: 'https://wiki.example/x', text: 'Opened', tab: true });
+  assert.deepEqual([opened, said, tabs, JSON.parse(JSON.stringify(asked))], [['https://wiki.example/x'], [['Opened', false]], ['plugin:demo'], [['key', 'wiki', { name: 'Glimmerfen' }]]]);
+  for (const url of ['https://evil.example/?g=Glimmerfen', 'https://wiki.example.evil.example/', 'https://wiki.example@evil.example/', 'file:///etc/passwd']) await press({ url });
+  assert.equal(opened.length, 1);
+  assert.equal(said.filter(x => x[1]).length, 3); // the file link was dropped before
+  a.run("pluginState('demo').enabled = false");
+  await press({ url: 'https://wiki.example/y' });
+  assert.equal(opened.length, 1);
+  assert.equal(a.run('Ext.keys().length'), 0);
+});
+
 test('a metadata plugin may list hooks of a newer lwnchr beside one this version has', () => {
   const a = app(), err = provides => a.run(`manifestError(${JSON.stringify({ ...OLD, type: 'metadata', provides })})`);
   assert.equal(err(['details', 'hookOfANewerLwnchr']), '');

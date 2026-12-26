@@ -3,7 +3,7 @@
 
 const STR = {
   en: {
-    add: 'New shortcut', del: 'Delete mode', settings: 'Settings', close: 'Close', help: 'Help', aboutApp: 'About lwnchr', plugins: 'Plugins, themes and languages', theme: 'Theme', manage: 'Manage', setGeneral: 'General', setData: 'Data', backToLib: 'Back to library', hide: 'Hide', unhide: 'Show again', hiddenSec: 'Hidden', showAdult: 'Adult content', adultNote: 'Show games Steam marks as having adult-only or frequent sexual content or nudity',
+    add: 'New shortcut', del: 'Delete mode', settings: 'Settings', close: 'Close', help: 'Help', aboutApp: 'About lwnchr', plugins: 'Plugins, themes and languages', theme: 'Theme', manage: 'Manage', setGeneral: 'General', setData: 'Data', setKeys: 'Keyboard', backToLib: 'Back to library', hide: 'Hide', unhide: 'Show again', hiddenSec: 'Hidden', showAdult: 'Adult content', adultNote: 'Show games Steam marks as having adult-only or frequent sexual content or nudity',
     launching: 'Launching {0} in {1}', escCancel: 'Esc to cancel', launched: 'Launched {0}', launchFail: "Couldn't launch: {0}",
     about: 'About', stats: 'Stats', price: 'Price', edit: 'Edit', noDesc: 'No description yet.',
     name: 'Name', path: 'Path or URI', browse: 'Browse', artwork: 'Artwork', artPath: 'Image', fetch: 'Fetch',
@@ -61,6 +61,8 @@ const STR = {
     ppHud: 'Show FPS (DXVK HUD)', ppWayland: 'Native Wayland', ppNvapi: 'NVIDIA DLSS (NVAPI)', ppWined3d: 'OpenGL (WineD3D)',
     ppNoEsync: 'Turn off esync', ppNoFsync: 'Turn off fsync', ppLaa: 'Large address aware', ppLog: 'Proton log in your home folder',
     favorites: 'Favorites', favAdd: 'Add to favorites', favDel: 'Remove from favorites', favFrom: 'Favorite on {0}', favNone: 'No favorites here yet. Star a game here or in its own launcher.',
+    keysNote: 'Press a key below to change it, then press the new one. Combinations with Ctrl, Alt and Shift work too.', keysApp: 'Library', keysFixed: 'Keys that stay the same', keyPress: 'Press a key, or Esc to cancel', keyChange: '{0}: {1}. Change the key', keyReset: 'Go back to {0}', keysReset: 'Reset all keys', keyNone: 'No key', keyPressOwn: 'Press a key, Backspace for none, or Esc to cancel', keyClash: 'The plugin asks for {0}, which is taken. Choose another key.', keyFixed: 'lwnchr always uses {0} for something else. Try another key.', keyUsed: '{0} is the key of “{1}”. Change that one first, or try another key.',
+    keySearch: 'Search', keyFav: 'Add to favorites, or remove', keyDetails: 'Open or close the details panel', keyPrev: 'Previous tab', keyNext: 'Next tab', keyMove: 'Move through the list, the tabs and big screen', keyEnter: 'Launch the selected game, after a 3-second countdown', keyEsc: 'Cancel a launch, or go back', keyFind: 'Search, besides the key above', keyDark: 'Go back to the Dark theme',
     hideDetails: 'Close the details panel (D)', showDetails: 'Open the details panel (D)', bigScreen: 'Big screen', bigExit: 'Exit big screen', bigHome: 'Home', bigRecent: 'Recently played', bigPlay: 'Play', bigBack: 'Back', bigSelect: 'Select', bigTabs: 'Switch tab', bigEmpty: 'Your library is empty. Leave big screen to add games.',
     noMatch: 'No games match “{0}”.', openStore: 'Open in {0} store', platNone: 'No {0} games in your library yet. The ones you own are in {1}.', installWith: 'Install with {0}', saveFail: 'Could not save the library: {0}', minimize: 'Minimize', fullscreen: 'Fullscreen', exitFullscreen: 'Exit fullscreen',
     achievements: 'Achievements', trophies: 'Trophies', achSync: 'Sync', achSyncing: 'Syncing…', achSynced: 'Synced from {0} · {1}', achNotSynced: 'Not synced',
@@ -79,7 +81,7 @@ const STR = {
     plat: { steam: 'Steam', epic: 'Epic', gog: 'GOG', xbox: 'Xbox', amazon: 'Amazon', heroic: 'Heroic', emulator: 'Emulator', link: 'Link', local: 'Local' },
   },
   es: {
-    add: 'Nuevo acceso', del: 'Modo borrar', settings: 'Ajustes', close: 'Cerrar', help: 'Ayuda', aboutApp: 'Acerca de lwnchr', plugins: 'Plugins, temas e idiomas', theme: 'Tema', manage: 'Gestionar', setGeneral: 'General', setData: 'Datos', backToLib: 'Volver a la biblioteca', hide: 'Ocultar', unhide: 'Volver a mostrar', hiddenSec: 'Ocultos', showAdult: 'Contenido adulto', adultNote: 'Mostrar juegos que Steam marca con contenido sexual solo para adultos o desnudos frecuentes',
+    add: 'Nuevo acceso', del: 'Modo borrar', settings: 'Ajustes', close: 'Cerrar', help: 'Ayuda', aboutApp: 'Acerca de lwnchr', plugins: 'Plugins, temas e idiomas', theme: 'Tema', manage: 'Gestionar', setGeneral: 'General', setData: 'Datos', setKeys: 'Teclado', backToLib: 'Volver a la biblioteca', hide: 'Ocultar', unhide: 'Volver a mostrar', hiddenSec: 'Ocultos', showAdult: 'Contenido adulto', adultNote: 'Mostrar juegos que Steam marca con contenido sexual solo para adultos o desnudos frecuentes',
     launching: 'Iniciando {0} en {1}', escCancel: 'Esc para cancelar', launched: '{0} iniciado', launchFail: 'No se pudo iniciar: {0}',
     about: 'Info', stats: 'Estadísticas', price: 'Precio', edit: 'Editar', noDesc: 'Sin descripción.',
     name: 'Nombre', path: 'Ruta o URI', browse: 'Buscar', artwork: 'Imagen', artPath: 'Imagen', fetch: 'Obtener',
@@ -137,6 +139,8 @@ const STR = {
     ppHud: 'Mostrar FPS (DXVK HUD)', ppWayland: 'Wayland nativo', ppNvapi: 'NVIDIA DLSS (NVAPI)', ppWined3d: 'OpenGL (WineD3D)',
     ppNoEsync: 'Desactivar esync', ppNoFsync: 'Desactivar fsync', ppLaa: 'Large address aware', ppLog: 'Registro de Proton en tu carpeta',
     favorites: 'Favoritos', favAdd: 'Añadir a favoritos', favDel: 'Quitar de favoritos', favFrom: 'Favorito en {0}', favNone: 'Aún no hay favoritos aquí. Marca un juego con la estrella aquí o en su propio lanzador.',
+    keysNote: 'Pulsa una tecla de abajo para cambiarla y luego pulsa la nueva. También valen combinaciones con Ctrl, Alt y Mayús.', keysApp: 'Biblioteca', keysFixed: 'Teclas que no cambian', keyPress: 'Pulsa una tecla, o Esc para cancelar', keyChange: '{0}: {1}. Cambiar la tecla', keyReset: 'Volver a {0}', keysReset: 'Restablecer todas las teclas', keyNone: 'Sin tecla', keyPressOwn: 'Pulsa una tecla, Retroceso para ninguna o Esc para cancelar', keyClash: 'El plugin pide {0}, que está ocupada. Elige otra tecla.', keyFixed: 'lwnchr siempre usa {0} para otra cosa. Prueba otra tecla.', keyUsed: '{0} es la tecla de «{1}». Cambia esa primero o prueba otra.',
+    keySearch: 'Buscar', keyFav: 'Añadir a favoritos, o quitar', keyDetails: 'Abrir o cerrar el panel de detalles', keyPrev: 'Pestaña anterior', keyNext: 'Pestaña siguiente', keyMove: 'Moverse por la lista, las pestañas y la pantalla grande', keyEnter: 'Iniciar el juego seleccionado, tras una cuenta atrás de 3 segundos', keyEsc: 'Cancelar un inicio, o volver', keyFind: 'Buscar, además de la tecla de arriba', keyDark: 'Volver al tema Dark',
     hideDetails: 'Cerrar el panel de detalles (D)', showDetails: 'Abrir el panel de detalles (D)', bigScreen: 'Pantalla grande', bigExit: 'Salir de pantalla grande', bigHome: 'Inicio', bigRecent: 'Jugados recientemente', bigPlay: 'Jugar', bigBack: 'Volver', bigSelect: 'Elegir', bigTabs: 'Cambiar de pestaña', bigEmpty: 'Tu biblioteca está vacía. Sal de pantalla grande para añadir juegos.',
     noMatch: 'Ningún juego coincide con «{0}».', openStore: 'Abrir en la tienda de {0}', platNone: 'Aún no hay juegos de {0} en tu biblioteca. Los que tienes están en {1}.', installWith: 'Instalar con {0}', saveFail: 'No se pudo guardar la biblioteca: {0}', minimize: 'Minimizar', fullscreen: 'Pantalla completa', exitFullscreen: 'Salir de pantalla completa',
     achievements: 'Logros', trophies: 'Trofeos', achSync: 'Sincronizar', achSyncing: 'Sincronizando…', achSynced: 'Sincronizado desde {0} · {1}', achNotSynced: 'Sin sincronizar',
@@ -165,6 +169,7 @@ const ICON = {
   edit: '<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>',
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   fetch: '<path d="M12 4v10M8 10l4 4 4-4M5 20h14"/>',
+  undo: '<path d="M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-4"/>',
   refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
   hide: '<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a14 14 0 0 1-3.3 4.4M6.3 6.3C4.2 7.7 2.7 9.8 2 12c1 2.5 5 7 10 7 1.7 0 3.3-.5 4.7-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
@@ -184,6 +189,7 @@ const ICON = {
   store: '<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>',
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  keyboard: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M8 14h8"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17h.01"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>',
@@ -308,12 +314,13 @@ function flash(html, err) {
   statusTimer = setTimeout(() => { el.textContent = ''; el.classList.remove('err'); if (Big.on) $('#big-note').textContent = ''; }, 4000);
 }
 function renderBar() {
+  $('.search kbd').textContent = keyName('search');
   document.querySelectorAll('.bar [data-act]').forEach(b => {
     const a = b.dataset.act;
     b.innerHTML = svg(a === 'fullscreen' && S.full ? 'unfullscreen' : a);
     if (a === 'fullscreen') b.dataset.i18nTitle = S.full ? 'exitFullscreen' : 'fullscreen';
-    if (a === 'details') { b.dataset.i18nTitle = S.settings.hidePanel ? 'showDetails' : 'hideDetails'; b.hidden = baseMode() === 'settings'; }
-    b.title = b.ariaLabel = t(b.dataset.i18nTitle);
+    if (a === 'details') b.hidden = baseMode() === 'settings';
+    b.title = b.ariaLabel = a === 'details' ? detailsTitle() : t(b.dataset.i18nTitle);
     b.classList.toggle('on', ['settings', 'help', 'about', 'plugins'].includes(a) ? S.mode === a : a === 'new' && S.mode === 'edit' && !!S.draft?.isNew);
     b.classList.toggle('danger', a === 'deleting' && S.deleting);
   });
@@ -362,7 +369,7 @@ function renderList() {
   const body = v.length ? LW.groupGames(v, by).map(gr =>
     head(gr) + `<div class="items ${grid ? 'grid' : 'rows'}">${gr.games.map(g => grid ? tileHtml(g) : rowHtml(g)).join('')}</div>`).join('') : '';
   $('#list').innerHTML = body ||
-    `<div class="empty">${!q && S.filter !== 'all' && !S.games.some(inPlace) ? esc(t('platNone', platLabel(S.filter), t('tabOwned'))) : S.games.length ? esc(q ? t('noMatch', q) : t({ favs: 'favNone', tags: 'collNone', hidden: 'hiddenNone' }[S.lib] || 'noMatch', t('tabAll'))) : t('empty', '<kbd>N</kbd>')}</div>`;
+    `<div class="empty">${!q && S.filter !== 'all' && !S.games.some(inPlace) ? esc(t('platNone', platLabel(S.filter), t('tabOwned'))) : S.games.length ? esc(q ? t('noMatch', q) : t({ favs: 'favNone', tags: 'collNone', hidden: 'hiddenNone' }[S.lib] || 'noMatch', t('tabAll'))) : t('empty', `<kbd>${esc(keyName('new'))}</kbd>`)}</div>`;
   $('#lib-tabs').innerHTML = Object.entries(LIB_TABS).map(([k, [label, has]]) => {
     const games = S.games.filter(g => inPlace(g) && has(g));
     const n = k === 'tags' ? new Set(games.flatMap(g => g.tags)).size : games.length;
@@ -577,8 +584,10 @@ function tabAchievements(g) {
     ${list.length ? `<div class="ach-list">${sorted.map(achItem).join('')}</div>` : busy || add ? '' : `<p class="desc muted">${t('achNone')}</p>`}`;
 }
 
-// The Close button of the details panel. The toolbar button and D bring the panel back.
-const closeDetails = () => `<button class="icon-btn" data-act="details" title="${esc(t('hideDetails'))}" aria-label="${esc(t('hideDetails'))}">${svg('close')}</button>`;
+// The text names the key, which the user can change.
+const detailsTitle = () => t(S.settings.hidePanel ? 'showDetails' : 'hideDetails').replace('(D)', () => `(${keyName('details')})`);
+// The Close button of the details panel. The toolbar button and its key bring the panel back.
+const closeDetails = () => `<button class="icon-btn" data-act="details" title="${esc(detailsTitle())}" aria-label="${esc(detailsTitle())}">${svg('close')}</button>`;
 function toggleDetails() {
   S.settings.hidePanel = !S.settings.hidePanel;
   save(); renderBar(); renderPanel();
@@ -683,7 +692,7 @@ function editHtml(d) {
 }
 
 // The Settings page fills the window. Sections: [id, label, icon]. Plugins, languages, gallery and data come from extensions.js.
-const SET_SECS = () => [['general', 'setGeneral', 'settings'], ['themes', 'x:themes', 'palette'], ...(LINUX() ? [['compat', 'compat', 'monitor']] : []),
+const SET_SECS = () => [['general', 'setGeneral', 'settings'], ['themes', 'x:themes', 'palette'], ['keys', 'setKeys', 'keyboard'], ...(LINUX() ? [['compat', 'compat', 'monitor']] : []),
   ...(hasEmus() ? [['emulators', 'emulators', 'gamepad']] : []), ['plugins', 'x:plugins', 'plugins'], ['langs', 'x:langs', 'globe'], ['gallery', 'x:gallery', 'github'], ['data', 'setData', 'folder']];
 const secLabel = l => l.startsWith('x:') ? xt(l.slice(2)) : t(l);
 
@@ -700,7 +709,9 @@ function settingsSection(sec) {
         <p class="note">${t('regionNote')}</p>`, { id: 's-region' })
       + setting(t('updates'), `<select class="input" id="s-updates">${[['stable', 'updStable'], ['nightly', 'updNightly'], ['off', 'updOff']].map(([k, l]) => opt(k, t(l), updateChannel())).join('')}</select>
         <p class="note">${esc(t('updNote'))}</p><div class="note" id="update-note" aria-live="polite">${updateNote()}</div>`, { id: 's-updates' })
-      + setting(pt('setup'), `<div class="field"><button class="btn" data-act="page" data-page="setup">${esc(pt('runSetup'))}</button></div>`);
+      + setting(pt('setup'), `<div class="field"><button class="btn" data-act="page" data-page="setup">${esc(pt('runSetup'))}</button></div>`)
+      + setting(pt('walk'), learnBtns());
+    case 'keys': return keysHtml();
     case 'themes': return Ext.themeTabs() + (Ext.ui.look === 'bigs' ? Ext.section('bigs') : setting(xt('navTitle'), `<label class="check"><input type="checkbox" class="switch" id="s-nav" ${barNav() ? 'checked' : ''}>${esc(xt('navBar'))}</label>
         <p class="note">${esc(xt('navNote'))}</p>`)
       + setting(t('accent'), `<div class="field wrap"><input type="color" id="s-color" value="${esc(a)}" aria-label="${esc(t('accent'))}">
@@ -1111,7 +1122,7 @@ function openTagMenu(x, btn) {
   el.addEventListener('input', () => { tagMenu.at = 0; drawTagMenu(); });
   el.addEventListener('focusout', () => closeTagMenu());
   el.addEventListener('keydown', e => {
-    if (e.key === 'F11') return;
+    if (fullKey(e)) return;
     e.stopPropagation(); // the app's own keys wait until this is closed
     const items = [...el.querySelectorAll('.menu-item')], step = { ArrowDown: 1, ArrowUp: items.length - 1 }[e.key];
     if (step && items.length) { e.preventDefault(); pointTag((tagMenu.at + step) % items.length); items[tagMenu.at].scrollIntoView({ block: 'nearest' }); }
@@ -1802,8 +1813,9 @@ document.addEventListener('change', e => {
 });
 
 document.addEventListener('keydown', e => {
-  const typing = e.target.closest?.('input, textarea, select');
-  if (e.key === 'F11') { e.preventDefault(); return api.fullscreen(); }
+  const typing = e.target.closest?.('input, textarea, select'), key = LW.keyOf(e), act = !(typing && LW.keyTypes(key)) && LW.keyAction(keyRows(), Big.on ? 'big' : 'app', key);
+  if (act === 'fullscreen') { e.preventDefault(); return api.fullscreen(); }
+  if (Walk.at >= 0) return Walk.onKey(e);
   if (Big.on) return Big.onKey(e);
   if (Stats.wrap && !Ext.ui.link) return Stats.onKey(e);
   // Behind a floating panel, the app's own keys do nothing.
@@ -1824,7 +1836,7 @@ document.addEventListener('keydown', e => {
   if (e.target.id === 'aq' && e.key === 'Escape') { e.target.value = S.apps.q = ''; e.target.blur(); return renderAppsList(); }
   if (e.target.id === 'oq' && e.key === 'Escape') { e.target.value = Offers.q = ''; e.target.blur(); return Offers.render(); }
   if (e.target.id === 'dbq' && e.key === 'Escape') { e.target.value = Db.q = ''; e.target.blur(); return Db.render(); }
-  if (!typing && (e.key === '/' || (e.key.toLowerCase() === 'f' && (e.ctrlKey || e.metaKey)))) { e.preventDefault(); return $({ library: '#q', apps: '#aq', db: '#dbq', offers: '#oq' }[S.main] || '#sq')?.focus(); }
+  if (!typing && (act === 'search' || key === 'Ctrl F' || key === 'Meta F')) { e.preventDefault(); return $({ library: '#q', apps: '#aq', db: '#dbq', offers: '#oq' }[S.main] || '#sq')?.focus(); }
   // Store cards are links: Enter or Space opens the store page.
   if ((e.key === 'Enter' || e.key === ' ') && ['store-open', 'offer-open'].includes(e.target.dataset?.act)) { e.preventDefault(); return e.target.click(); }
   // Escape in a text area (the plugin code editor) only leaves it, so unsaved text stays.
@@ -1845,8 +1857,9 @@ document.addEventListener('keydown', e => {
     e.preventDefault();
     return tabs[(tabs.indexOf(e.target) + step) % tabs.length].click();
   }
-  if (e.key.toLowerCase() === 'b' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); return Big.start(); }
-  if (e.key.toLowerCase() === 'd' && !e.ctrlKey && !e.metaKey && !e.altKey && S.mode !== 'settings') { e.preventDefault(); return toggleDetails(); }
+  if (act && act.includes(':')) { e.preventDefault(); return e.repeat || Ext.runKey(act); }
+  if (act === 'big') { e.preventDefault(); return Big.start(); }
+  if (act === 'details' && S.mode !== 'settings') { e.preventDefault(); return toggleDetails(); }
   if (S.main !== 'library') return;
   // Move through what is on screen, so grouping and grid layout are respected.
   const ids = [...new Set([...document.querySelectorAll('#list [data-id]')].map(el => el.dataset.id))].filter(game);
@@ -1859,8 +1872,8 @@ document.addEventListener('keydown', e => {
     const n = ids[Math.max(0, Math.min(ids.length - 1, i < 0 ? 0 : i + step))];
     if (n) { select(n); $('#list .sel')?.scrollIntoView({ block: 'nearest' }); }
   } else if (e.key === 'Enter' && !e.target.closest?.('button') && S.sel && S.mode === 'view') startLaunch(S.sel);
-  else if (e.key.toLowerCase() === 'f' && S.mode === 'view') { e.preventDefault(); toggleFav(cur()); }
-  else if (e.key.toLowerCase() === 'n' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); startEdit(); }
+  else if (act === 'fav' && S.mode === 'view') { e.preventDefault(); toggleFav(cur()); }
+  else if (act === 'new') { e.preventDefault(); startEdit(); }
 });
 
 // A tag button leaves the focus in the open tag selector, so its click (not the lost focus) closes it.

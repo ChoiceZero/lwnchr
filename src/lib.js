@@ -872,7 +872,7 @@ function sqliteRows(bytes, table) {
 
 // Store regions for prices, with the currency the stores charge there.
 const STORE_REGIONS = { us: 'USD', ca: 'CAD', gb: 'GBP', de: 'EUR', fr: 'EUR', es: 'EUR', it: 'EUR', nl: 'EUR', pt: 'EUR', ie: 'EUR', pl: 'PLN', no: 'NOK', ch: 'CHF', br: 'BRL', mx: 'MXN', au: 'AUD', nz: 'NZD', jp: 'JPY', kr: 'KRW', in: 'INR' };
-const TYPE_HOOKS = { library: ['scan', 'owned', 'achievements', 'playtime'], achievements: ['achievements'], apps: ['apps'], emulators: ['emulators'], stats: ['stats'], offers: ['offers', 'search', 'compare'], pages: ['pages'], database: ['charts', 'search', 'summary', 'info'], metadata: ['details', 'trending', 'search', 'items', 'live', 'prices', 'wishlist'] };
+const TYPE_HOOKS = { library: ['scan', 'owned', 'achievements', 'playtime'], achievements: ['achievements'], apps: ['apps'], emulators: ['emulators'], stats: ['stats'], offers: ['offers', 'search', 'compare'], pages: ['pages'], keys: ['key'], database: ['charts', 'search', 'summary', 'info'], metadata: ['details', 'trending', 'search', 'items', 'live', 'prices', 'wishlist'] };
 const SETTING_TYPES = ['text', 'bool', 'select', 'range'];
 // Problems a plugin will hit, from its manifest and code: [{ level: 'error' | 'warning', key, args }]. key is a message id
 // the page translates. hooks (what the plugin registered, from a test run) enables the hook checks.
@@ -902,10 +902,14 @@ function pluginIssues(m, code, { appVersion, platform, hooks } = {}) {
     if (bad) add('warning', 'badSetting', f?.key || '?');
     if (f?.key) keys.add(f.key);
   }
+  // Keys work with any type of plugin.
+  const ownKeys = Array.isArray(m?.keys) ? m.keys : [];
+  for (const k of ownKeys) if (k?.key && keyTaken([...bindKeys(), { id: '', where: 'app' }], '', parseKey(k.key))) add('warning', 'keyTaken', k.key);
+  if (Array.isArray(hooks) && !!ownKeys.length !== hooks.includes('key')) { if (ownKeys.length) add('error', 'missingHook', 'key'); else add('warning', 'noKeys'); }
   if (Array.isArray(hooks) && TYPE_HOOKS[type]) {
     const mine = TYPE_HOOKS[type];
     if (!hooks.some(h => mine.includes(h))) add('error', 'noHooks', type);
-    for (const h of hooks) if (!mine.includes(h)) add('warning', 'wrongHook', h, type);
+    for (const h of hooks) if (!mine.includes(h) && h !== 'key') add('warning', 'wrongHook', h, type);
     if (type === 'metadata') {
       const provides = Array.isArray(m.provides) ? m.provides : [];
       for (const h of provides) if (!hooks.includes(h)) add('error', 'missingHook', h);
@@ -1185,5 +1189,66 @@ function typeahead(labels, at, text) {
   return -1;
 }
 
-const LW = { cleanTabs, navTabs, cleanPages, cleanOffers, offerState, fmtSpan, tagChoices, placeMenu, typeahead, isFavorite, toggleFavorite, syncFavorites, nearest, padPress, wallpaper, WALLPAPER, applyEdits, updateKeepsKeys, revertEdits, anySignal, pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, BACKUP_KINDS, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, launchUri, heroicUri, launcherLink, draftFromStore, toggleWish, wishItems, cleanEmulator, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, parseInstallLink, isNewer, pickUpdate, cleanStats, cleanDb, themeStyle, bigStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, parseDesktopEntry, desktopExec, appCategory, macCategory, APP_CATS, iniValue, parseIconTheme, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, fmtDuration, appendPrice, dailyTotals };
+/* ---------- keys ---------- */
+// What the user can put on another key: [id, default key, where it works]. The same key can do one thing in the app's window
+// and another in big screen; 'all' works in both. Keys are written like 'Ctrl Shift K'.
+const KEYS = [['new', 'N', 'app'], ['search', '/', 'app'], ['fav', 'F', 'app'], ['details', 'D', 'app'], ['big', 'B', 'app'], ['fullscreen', 'F11', 'all'],
+  ['bigPlay', 'P', 'big'], ['bigFav', 'F', 'big'], ['bigPrev', 'Q', 'big'], ['bigNext', 'E', 'big']];
+// Keys lwnchr or the system's controls already use, which no action can take.
+const FIXED_KEYS = new Set(['Enter', 'Escape', 'Tab', 'Shift Tab', 'Space', 'Backspace', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Ctrl F', 'Meta F', 'Ctrl Shift D']);
+const NO_KEYS = new Set(['Control', 'Shift', 'Alt', 'AltGraph', 'Meta', 'CapsLock', 'NumLock', 'ScrollLock', 'Fn', 'Dead', 'Process', 'Unidentified']);
+
+// The key a keydown event stands for, or '' while only modifiers are down.
+function keyOf(e) {
+  if (!e.key || NO_KEYS.has(e.key)) return '';
+  const char = [...e.key].length === 1, letter = char && e.key.toLowerCase() !== e.key.toUpperCase(), typed = char && e.getModifierState?.('AltGraph');
+  // Shift and AltGr are how some keyboards type a symbol: '/' is Shift+7 on a Spanish one. They only count when they don't.
+  return [e.ctrlKey && !typed && 'Ctrl', e.altKey && !typed && 'Alt', e.shiftKey && (!char || letter) && 'Shift', e.metaKey && 'Meta',
+    e.key === ' ' ? 'Space' : letter ? e.key.toUpperCase() : e.key].filter(Boolean).join(' ');
+}
+const keyFor = (keys, id) => (typeof keys?.[id] === 'string' && keys[id]) || KEYS.find(k => k[0] === id)[1];
+// A key as a plugin's author writes it ('Ctrl+Shift+K', 'ctrl k'), in lwnchr's form; '' when it isn't one.
+const KEY_MODS = new Map([['ctrl', 'ctrlKey'], ['alt', 'altKey'], ['shift', 'shiftKey'], ['meta', 'metaKey'], ['cmd', 'metaKey']]);
+function parseKey(text) {
+  const parts = String(text ?? '').split(/[\s+]+/).filter(Boolean), key = parts.pop() || '', mods = parts.map(p => KEY_MODS.get(p.toLowerCase()));
+  if (mods.includes(undefined) || KEY_MODS.has(key.toLowerCase()) || !([...key].length === 1 || /^[A-Z][A-Za-z\d]{1,20}$/.test(key))) return '';
+  return keyOf({ key: key === 'Space' ? ' ' : key, ...Object.fromEntries(mods.map(m => [m, true])) });
+}
+// Every action with the key it has now: { id, first (its default), where, key }. more is the plugins' actions, { id, first },
+// which keep their other fields. They get only a key that is free: lwnchr's own go first, then the ones the user chose.
+function bindKeys(keys, more = []) {
+  const rows = KEYS.map(([id, first, where]) => ({ id, first, where, key: keyFor(keys, id) }));
+  const own = more.map(x => ({ ...x, first: parseKey(x.first), where: 'app', key: '' })), chosen = r => typeof keys?.[r.id] === 'string';
+  const all = [...rows, ...own];
+  for (const r of [...own.filter(chosen), ...own.filter(x => !chosen(x))]) {
+    const key = chosen(r) ? keys[r.id] : r.first; // the user can leave a plugin's action without a key: ''
+    if (key && !keyTaken(all, r.id, key)) r.key = key;
+  }
+  return all;
+}
+// The action a key does in the app's window ('app') or in big screen ('big'). rows comes from bindKeys.
+const keyAction = (rows, where, key) => key ? rows.find(r => (r.where === where || r.where === 'all') && r.key === key)?.id : undefined;
+// Why an action can't take a key: 'fixed', the id of the action that has it, or '' when it can.
+function keyTaken(rows, id, key) {
+  if (!key) return '';
+  if (FIXED_KEYS.has(key)) return 'fixed';
+  const { where } = rows.find(r => r.id === id);
+  return rows.find(r => r.id !== id && (r.where === where || r.where === 'all' || where === 'all') && r.key === key)?.id || '';
+}
+// What a plugin's key hook asks for: a message, a web page to open, or its own tab.
+const cleanKey = r => r && typeof r === 'object' ? { text: blockText(r.text, 200), url: https(r.url), tab: r.tab === true } : null;
+// Whether a key writes or edits text, so it can't act while the user is in a field.
+const keyTypes = key => !/^((Ctrl|Alt|Shift|Meta) )*F\d+$/.test(key) && !/^(Ctrl|Alt|Meta) /.test(key);
+
+// Where the walkthrough's card goes: beside the part it is about (a DOMRect), on the first side with room, else over it.
+function placeCard(r, w, h, W, H, gap = 14) {
+  const fit = (v, size, max) => Math.max(8, Math.min(v, max - size - 8)), x = fit(r.left + r.width / 2 - w / 2, w, W), y = fit(r.top + r.height / 2 - h / 2, h, H);
+  if (r.bottom + gap + h <= H - 8) return { left: x, top: r.bottom + gap };
+  if (r.right + gap + w <= W - 8) return { left: r.right + gap, top: y };
+  if (r.left - gap - w >= 8) return { left: r.left - gap - w, top: y };
+  if (r.top - gap - h >= 8) return { left: x, top: r.top - gap - h };
+  return { left: x, top: y };
+}
+
+const LW = { KEYS, keyOf, keyFor, parseKey, bindKeys, cleanKey, keyAction, keyTaken, keyTypes, placeCard, cleanTabs, navTabs, cleanPages, cleanOffers, offerState, fmtSpan, tagChoices, placeMenu, typeahead, isFavorite, toggleFavorite, syncFavorites, nearest, padPress, wallpaper, WALLPAPER, applyEdits, updateKeepsKeys, revertEdits, anySignal, pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, BACKUP_KINDS, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, launchUri, heroicUri, launcherLink, draftFromStore, toggleWish, wishItems, cleanEmulator, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, parseInstallLink, isNewer, pickUpdate, cleanStats, cleanDb, themeStyle, bigStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, parseDesktopEntry, desktopExec, appCategory, macCategory, APP_CATS, iniValue, parseIconTheme, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, fmtDuration, appendPrice, dailyTotals };
 if (typeof module === 'object') module.exports = LW;
