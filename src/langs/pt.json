@@ -1,7 +1,7 @@
 {
   "id": "pt",
   "name": "Português",
-  "version": "1.6.6",
+  "version": "1.6.7",
   "author": "ChoiceZero",
   "description": "lwnchr em português.",
   "license": "GPL-3.0-or-later",
@@ -186,7 +186,7 @@
       "noMatch": "Nenhum jogo corresponde a «{0}».",
       "openStore": "Abrir na loja {0}",
       "platNone": "Ainda não há jogos {0} na sua biblioteca. Os que você tem estão em {1}.",
-      "heroicInstall": "Instalar com o Heroic",
+      "installWith": "Instalar com {0}",
       "minimize": "Minimizar",
       "fullscreen": "Ecrã inteiro",
       "exitFullscreen": "Sair do ecrã inteiro",

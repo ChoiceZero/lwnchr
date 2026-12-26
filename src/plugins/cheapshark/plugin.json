@@ -1,7 +1,7 @@
 {
   "id": "cheapshark",
   "name": "CheapShark",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "author": "ChoiceZero",
   "description": "Prices by store and the lowest recorded price for Steam games, and Epic Games Store search and discounts for Explore, from CheapShark.",
   "license": "GPL-3.0-or-later",

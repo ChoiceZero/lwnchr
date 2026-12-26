@@ -40,7 +40,7 @@ function app({ failWrite = () => false, old = OLD, next = NEW, state = { gallery
     },
   };
   vm.createContext(c);
-  for (const f of ['src/lib.js', 'src/extensions.js']) vm.runInContext(fs.readFileSync(f, 'utf8'), c, { filename: f });
+  for (const f of ['src/lib.js', 'src/extensions.js', 'src/themes.js', 'src/backup.js']) vm.runInContext(fs.readFileSync(f, 'utf8'), c, { filename: f });
   vm.runInContext(`Ext.plugins = [{ id: 'demo', source: 'user', overrides: ${overrides}, manifest: ${JSON.stringify(old)} }];
     Ext.galleries[${JSON.stringify(G)}] = { base: 'https://x/', plugins: [{ kind: 'plugin', id: 'demo', name: 'Demo', path: 'demo', version: '2.0.0' }] };`, c);
   const run = code => vm.runInContext(code, c);
@@ -364,8 +364,35 @@ test('adding repositories: many links at once, repeats skipped, unusable ones le
 
 test('a plugin may bring a tab of its own, placed before a page lwnchr has', () => {
   const a = app(), bad = tab => a.run(`manifestError(${JSON.stringify({ ...OLD, type: 'pages', tab })})`);
-  for (const tab of [undefined, {}, { label: 'News' }, { label: 'News', before: 'explore' }]) assert.equal(bad(tab), '');
-  for (const tab of ['News', ['News'], { label: 7 }, { before: 'settings' }]) assert.match(bad(tab), /^tab must be/);
+  for (const tab of [undefined, {}, { label: 'News' }, { label: 'News', before: 'explore' }, { before: 'aPageOfANewerLwnchr' }]) assert.equal(bad(tab), '');
+  for (const tab of ['News', ['News'], { label: 7 }, { before: 7 }]) assert.match(bad(tab), /^tab must be/);
+});
+
+test('a metadata plugin may list hooks of a newer lwnchr beside one this version has', () => {
+  const a = app(), err = provides => a.run(`manifestError(${JSON.stringify({ ...OLD, type: 'metadata', provides })})`);
+  assert.equal(err(['details', 'hookOfANewerLwnchr']), '');
+  for (const p of [undefined, [], ['hookOfANewerLwnchr'], ['details', 7]]) assert.match(err(p), /^provides must be/);
+});
+
+test('a plugin brings the logo, store page and launcher link of a store lwnchr has never heard of', async () => {
+  const a = app(), M = { ...OLD, platform: 'newstore', icon: 'M0 0h24v24H0z', storeUrl: 'https://new.example/search?q={name}' };
+  const err = m => a.run(`manifestError(${JSON.stringify({ ...M, ...m })})`);
+  assert.equal(err({}), '');
+  for (const icon of ['M0 0"/><script>', '<svg/>', 7]) assert.match(err({ icon }), /^icon must be/);
+  for (const storeUrl of ['http://new.example/{name}', 'https://new.example/', 'javascript:{name}', 7]) assert.match(err({ storeUrl }), /^storeUrl must be/);
+  a.run(`Ext.plugins = [{ id: 'demo', source: 'user', manifest: ${JSON.stringify(M)} }];
+    runPlugin = async () => [{ id: '1', name: 'A & B', launch: 'newstore://install/1' }, { id: '2', name: 'C', url: 'https://new.example/2', launch: 'file:///bin/sh' }, { id: '3', name: 'D', dlc: true, launch: 'newstore://install/3' }]`);
+  const got = JSON.parse(JSON.stringify(await a.run('Ext.owned()')));
+  assert.deepEqual(got.map(g => [g.service, g.url, g.launch || '']), [['newstore', 'https://new.example/search?q=A%20%26%20B', 'newstore://install/1'], ['newstore', 'https://new.example/2', ''], ['newstore', 'https://new.example/search?q=D', '']]);
+  // A plugin can't point the button of a store lwnchr knows, or of a plugin that is off, somewhere else.
+  a.run("Ext.plugins[0].manifest.platform = 'epic'");
+  assert.equal(a.run("Ext.storeUrl('epic', 'A')"), '');
+  a.run("Ext.plugins[0].manifest.platform = 'newstore'; pluginState('demo').enabled = false");
+  assert.equal(a.run("Ext.storeUrl('newstore', 'A')"), '');
+  a.run("pluginState('demo').enabled = true");
+  // Copies of the built-in plugins from before "launch" still get their Heroic link.
+  a.run("runPlugin = async () => [{ id: '1207658924', name: 'Old', platform: 'gog' }]");
+  assert.equal((await a.run('Ext.owned()'))[0].launch, 'heroic://launch/gog/1207658924');
 });
 
 test("the day's prices come from the first provider that has one, and only for the games asked for", async () => {
@@ -375,8 +402,26 @@ test("the day's prices come from the first provider that has one, and only for t
       if (p.id === 'broken') throw new Error('offline');
       return p.id === 'first' ? { 1: { cents: 999, currency: 'EUR' }, 2: { cents: 'x' }, 9: { cents: 5 } } : { 1: { cents: 1 }, 2: { cents: 499 } };
     };`);
-  const got = await run("Ext.prices(['1', '2', '3'])");
-  assert.deepEqual(Object.entries(got).map(([id, p]) => [id, p.cents, p.currency]), [['1', 999, 'EUR'], ['2', 499, 'USD']]);
+  const got = await run("Ext.prices(['1', '2', '3'].map(id => ({ id: 'g' + id, name: 'G', platform: 'steam', steamAppId: id })))");
+  assert.deepEqual(Object.entries(got).map(([id, p]) => [id, p.cents, p.currency]), [['g1', 999, 'EUR'], ['g2', 499, 'USD']]);
+});
+
+test('a game without a Steam id gets prices only from the providers for its own platform', async () => {
+  const { run } = app();
+  run(`Ext.plugins = [['steam-store', 'steam'], ['shop', 'gog'], ['any']].map(([id, platform]) => ({ id, source: 'builtin', manifest: { id, platform, type: 'metadata', provides: ['live', 'prices'] } }));
+    var asked = [];
+    runPlugin = async (p, hook, x) => { asked.push([p.id, hook, JSON.parse(JSON.stringify(x))]); return p.id !== 'shop' ? null : hook === 'live' ? { price: { cents: 500 } } : { 'game:a': { cents: 500 }, 'game:b': { cents: 1 }, 7: { cents: 700 } }; };`);
+  const game = { id: 'a', name: 'A', path: 'heroic://launch/gog/1', platform: 'gog' };
+  assert.equal((await run(`Ext.live(${JSON.stringify(game)})`)).price.cents, 500);
+  // Not B's price: that provider wasn't asked for it. A shortcut called "7" isn't Steam's 7 either.
+  const got = await run(`Ext.prices([${JSON.stringify(game)}, { id: 'b', name: 'B', platform: 'local' }, { id: '7', name: 'C', platform: 'local' }])`);
+  assert.deepEqual(Object.entries(got).map(([id, p]) => [id, p.cents]), [['a', 500]]);
+  assert.deepEqual(JSON.parse(run('JSON.stringify(asked)')), [['shop', 'live', { game: { name: 'A', path: game.path, platform: 'gog' } }],
+    ['shop', 'prices', { steamAppIds: [], games: [{ id: 'game:a', name: 'A', path: game.path }] }]]);
+  // A Steam game's name and path stay out of the providers of other platforms, and a file's path out of all of them.
+  await run(`asked = []; Ext.live({ name: 'S', path: '/home/me/s.sh', platform: 'gog', steamAppId: '7' })`);
+  assert.deepEqual(JSON.parse(run('JSON.stringify(asked.map(a => [a[0], a[2].game]))')), [['steam-store', { steamAppId: '7' }], ['shop', { steamAppId: '7', name: 'S', path: '', platform: 'gog' }], ['any', { steamAppId: '7' }]]);
+  assert.deepEqual([['gog'], ['local'], [''], ['local', '7']].map(([platform, steamAppId]) => run(`Ext.hasLive(${JSON.stringify({ platform, steamAppId })})`)), [true, false, false, true]);
 });
 
 test('a wishlist given as app ids is filled in, with the Steam games added here', async () => {
