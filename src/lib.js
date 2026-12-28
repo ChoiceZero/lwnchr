@@ -52,16 +52,22 @@ function storeUrl(g) {
 
 // Search ignores case and accents: "pokemon" finds "Pokémon". Every word must appear in the name, description,
 // developer, publisher, genres or collections.
-const fold = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const accents = /[\u0300-\u036f]/g;
+// Most text has no accents, and plain ASCII needs no normalizing.
+const fold = s => { s = String(s ?? ''); return (/^[\0-\x7f]*$/.test(s) ? s : s.normalize('NFD').replace(accents, '')).toLowerCase(); };
 const searchText = g => fold([g?.name, g?.description, g?.meta?.developer, g?.meta?.publisher, g?.meta?.genres, ...(g?.tags || [])].join(' '));
 const matches = (g, q) => !q.trim() || (t => q.trim().split(/\s+/).every(w => t.includes(fold(w))))(searchText(g));
 
+const collator = new Intl.Collator();
 const SORTS = {
-  name: (a, b) => fold(a.name).localeCompare(fold(b.name)),
   recent: (a, b) => (b.stats?.last || 0) - (a.stats?.last || 0),
   played: (a, b) => (b.stats?.playMs || 0) - (a.stats?.playMs || 0),
 };
-const sortGames = (list, key) => SORTS[key] ? list.slice().sort(SORTS[key]) : list;
+function sortGames(list, key) {
+  // Each name is folded once, not in every comparison.
+  if (key === 'name') return list.map(g => [fold(g.name), g]).sort((a, b) => collator.compare(a[0], b[0])).map(x => x[1]);
+  return SORTS[key] ? list.slice().sort(SORTS[key]) : list;
+}
 
 // "Co-op, favorites ,co-op" -> ['Co-op', 'favorites']: trimmed, no blanks, no case-insensitive repeats.
 function parseTags(text) {

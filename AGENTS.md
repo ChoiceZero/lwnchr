@@ -10,7 +10,7 @@ A quiet launcher for games and apps on Windows, Linux and macOS. Tauri 2: a Rust
 - `npm run smoke`: built-in library plugins against this computer's real launchers. Run after touching `src/plugins/` or the plugin context.
 - `node scripts/check.mjs`: syntax, built-in lists, English and Spanish strings, website links. Run after touching `src/` strings, a built-in's `index.json`, or `site/`.
 - `npm run smoke:live -- <plugin id>`: a metadata or database plugin against its real service. Run after touching one.
-- `cargo check --locked --manifest-path src-tauri/Cargo.toml`: run after touching Rust. CI repeats it on all three systems, where the `cfg(windows)` and `cfg(target_os = "macos")` code is checked.
+- `cargo check --locked --manifest-path src-tauri/Cargo.toml`: run after touching Rust. CI repeats it on Windows and macOS, where the `cfg(windows)` and `cfg(target_os = "macos")` code is checked, and lints the Linux code with clippy.
 - `XDG_DATA_HOME=<scratch folder> XDG_CONFIG_HOME=<scratch folder> npm run dev`: run the app. On Linux, close any running lwnchr first, or it takes the launch with its own library. Other systems ignore both variables. Always set both: without the first the app reads and writes the user's real library, and without the second it copies the library an Electron build left in `~/.config/lwnchr`.
 - `scripts/app-smoke.sh <binary> <screenshot.png>`: starts a build from `npx tauri build --debug --no-bundle` unseen on an empty library, and fails when the window is blank. CI runs it, with `cargo clippy -- -D warnings`.
 
