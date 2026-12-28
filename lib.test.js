@@ -314,11 +314,16 @@ test('draftFromStore opens an owned Steam game through Steam, and leaves the sto
   assert.deepEqual([other.name, other.image, other.path, L.platformOf(other)], ['Portal', 'https://x/a.jpg', '', '']);
 });
 
+test('launchUri keeps launcher links, not web pages, files or Windows system handlers', () => {
+  for (const v of ['heroic://launch/gog/1', 'lutris://rungameid/3', 'com.epicgames.launcher://apps/x?action=launch']) assert.equal(L.launchUri(v), v);
+  for (const v of ['https://x.com', 'HTTP://x.com', 'file:///bin/sh', '/bin/sh', 'C:\\a.exe', 'ms-officecmd://x', 'search-ms://x', 'javascript:alert(1)', 'a://b c', 'a://', '', null, 7]) assert.equal(L.launchUri(v), '');
+});
+
 test('heroicUri links the games of the stores Heroic runs, and a draft starts there', () => {
   assert.deepEqual(['gog:1207658924', 'epic:Quail', 'amazon:a.b-c'].map(L.heroicUri), ['heroic://launch/gog/1207658924', 'heroic://launch/legendary/Quail', 'heroic://launch/nile/a.b-c']);
   assert.deepEqual(['steam:400', 'gog:1?gui=false', 'gog:a/b', 'gog:', undefined].map(L.heroicUri), [null, null, null, null, null]);
-  const g = { ...L.cleanStoreItem({ id: '1207658924', name: 'Game' }, 'gog'), heroic: L.heroicUri('gog:1207658924') };
-  assert.deepEqual([L.draftFromStore(g, true).path, L.draftFromStore(g, true).platform], [g.heroic, 'gog']);
+  const g = { ...L.cleanStoreItem({ id: '1207658924', name: 'Game' }, 'gog'), launch: L.heroicUri('gog:1207658924') };
+  assert.deepEqual([L.draftFromStore(g, true).path, L.draftFromStore(g, true).platform], [g.launch, 'gog']);
 });
 
 test('cleanStoreItem keeps known fields and drops unsafe values', () => {
@@ -700,6 +705,21 @@ test('themeStyle reads wallpapers and bigScreen, and refuses pictures from the n
   assert.equal(L.themeStyle(null).wallpaper, null);
 });
 
+test('bigStyle reads a big screen theme, and the built-in ones pass its checks whole', () => {
+  const s = L.bigStyle({ font: { family: 'Georgia, serif' }, css: ['.big-row { gap: 0; }', 7, '.big { background: url(https://x/y.png); }'] });
+  assert.equal(s.vars['--font'], 'Georgia, serif');
+  assert.equal(s.css, '.big-row { gap: 0; }\n.big { background: none; }');
+  assert.equal(L.bigStyle(null).css, '');
+  for (const id of JSON.parse(require('node:fs').readFileSync('src/bigthemes/index.json', 'utf8'))) {
+    const t = JSON.parse(require('node:fs').readFileSync(`src/bigthemes/${id}.json`, 'utf8')), b = L.bigStyle(t);
+    assert.equal(t.id, id);
+    assert.equal(b.css, t.css.join('\n'), id);
+    for (const k of Object.keys(t.colors)) assert.ok(b.vars[`--${k}`], `${id}: ${k}`);
+    assert.equal(!!b.wallpaper, !!t.wallpaper, id);
+    assert.equal(!!b.vars['--font'], !!t.font, id);
+  }
+});
+
 test('library plugins report favorites from Steam and Heroic files', async () => {
   const files = {
     '/h/.local/share/Steam/config/loginusers.vdf': '"users"{"76561197960265729"{"MostRecent" "1"}}',
@@ -734,7 +754,24 @@ test('the GOG plugin gives the Steam id Heroic saved, never the cover on GOG ser
     '/h/.config/heroic/store_cache/gog_api_info.json': { gog_1: { game: { releases: [{ platform_id: 'gog', external_id: '1' }, { platform_id: 'steam', external_id: '400' }] } } },
   };
   const got = await plugin('gog').owned({ platform: 'linux', home: '/h', config: {}, join: (...p) => p.join('/'), lines: () => [], fs: { readJSON: async p => files[p] ?? null } });
-  assert.deepEqual(got.map(g => [g.name, g.steamAppId, g.image]), [['One', '400', undefined], ['Two', undefined, undefined]]);
+  assert.deepEqual(got.map(g => [g.name, g.steamAppId, g.image, g.launch]), [['One', '400', undefined, 'heroic://launch/gog/1'], ['Two', undefined, undefined, 'heroic://launch/gog/2']]);
+});
+
+test('the Xbox plugin finds games among the packages, and asks older lwnchr versions the old way', async () => {
+  const files = {
+    'W\\Gdk\\MicrosoftGame.config': '<Game><ShellVisuals StoreLogo="a.png" DefaultDisplayName="Forza &amp; Co" /></Game>', 'W\\Gdk\\AppxManifest.xml': '<Package><Applications><Application Id="Game" /></Applications></Package>',
+    'W\\Res\\MicrosoftGame.config': '<Game><ShellVisuals DefaultDisplayName="ms-resource:Name"/></Game>', 'W\\Res\\AppxManifest.xml': "<DisplayName>ms-resource:Name</DisplayName><Application Executable='a.exe' Id='App'>",
+    'W\\Uwp\\xboxservices.config': '{}', 'W\\Uwp\\AppxManifest.xml': '<DisplayName>Old Game</DisplayName><Application Id="App">',
+    'W\\Bare\\xboxservices.config': '{}', 'W\\Bare\\AppxManifest.xml': '<DisplayName>ms-resource:x</DisplayName><Application Id="App">',
+    'W\\Broken\\MicrosoftGame.config': '', 'W\\Calc\\AppxManifest.xml': '<Application Id="App">',
+  };
+  const packages = ['Gdk', 'Res', 'Uwp', 'Bare', 'Broken', 'Calc'].map(n => ({ name: `Pkg.${n}`, pfn: `${n}_1`, dir: `W\\${n}` }));
+  const ctx = query => ({ windows: { query }, join: (...p) => p.join('\\'), fs: { exists: async p => p in files, read: async p => files[p] ?? null } });
+  const scan = async query => (await plugin('xbox').scan(ctx(query))).map(g => [g.name, g.path]);
+  assert.deepEqual(await scan(async kind => kind === 'packages' && JSON.stringify({ packages, start: { 'Res_1!App': 'Résumé' } })), [['Forza & Co', 'shell:AppsFolder\\Gdk_1!Game'],
+    ['Résumé', 'shell:AppsFolder\\Res_1!App'], ['Old Game', 'shell:AppsFolder\\Uwp_1!App'], ['Pkg.Bare', 'shell:AppsFolder\\Bare_1!App']]);
+  assert.deepEqual(await scan(async kind => { if (kind !== 'xbox') throw new Error('Unknown Windows query'); return '{"name":"Halo","pfn":"H_1","app":"Game"}'; }), [['Halo', 'shell:AppsFolder\\H_1!Game']]);
+  assert.deepEqual(await scan(async () => ''), []);
 });
 
 test('DLC comes only when lwnchr asks for it, marked as such', async () => {
@@ -763,9 +800,11 @@ test('the Steam wishlist is read for the account on this computer, or the one en
 
 test('a wishlist joins the games added here with the ones a service lists', () => {
   const g = (id, x) => ({ ...L.cleanStoreItem({ id, name: `Game ${id}`, url: `https://store/${id}`, price: { cents: 500, currency: 'EUR' }, ...x }, 'steam') });
-  const epic = g('e', { service: 'epic', url: 'https://www.cheapshark.com/redirect?dealID=a' });
+  const epic = g('e', { service: 'epic', url: 'https://deals.example/redirect?id=a', tempUrl: true });
   const mine = L.toggleWish(L.toggleWish([], g(1)), epic);
   assert.deepEqual(mine.map(x => [x.key, 'price' in x, x.url]), [['epic:e', false, 'https://store.epicgames.com/browse?q=Game%20e'], ['steam:1', false, 'https://store/1']]);
+  // A copy of the CheapShark plugin from before tempUrl.
+  assert.equal(L.toggleWish([], g('c', { service: 'epic', url: 'https://www.cheapshark.com/redirect?dealID=a' }))[0].url, 'https://store.epicgames.com/browse?q=Game%20c');
   const loaded = [{ ...g(1), listed: true }, { ...g(2), listed: true }, g(3)];
   assert.deepEqual(L.wishItems(mine, loaded).map(x => [x.key, x.price?.cents]), [['epic:e', undefined], ['steam:1', 500], ['steam:2', 500]]);
   assert.deepEqual(L.toggleWish(mine, epic).map(x => x.key), ['steam:1']);
@@ -783,7 +822,7 @@ test('CheapShark lists Epic games with its own links and US dollar prices', asyn
   const ctx = { query: 'a&b', fetchJSON: async u => { asked.push(u); return [deal, { ...deal, gameID: '8', steamAppID: null }]; } };
   const [a, b] = (await plugin('cheapshark').search(ctx)).map(g => L.cleanStoreItem(g, 'cheapshark'));
   assert.match(asked[0], /storeID=25&.*title=a%26b$/);
-  assert.deepEqual([a.key, a.url, a.image, a.steamAppId, b.image], ['epic:cs-7', 'https://www.cheapshark.com/redirect?dealID=a%3D', '', '400', 'https://x/s.jpg']);
+  assert.deepEqual([a.key, a.url, a.tempUrl, a.image, a.steamAppId, b.image], ['epic:cs-7', 'https://www.cheapshark.com/redirect?dealID=a%3D', true, '', '400', 'https://x/s.jpg']);
   assert.deepEqual([a.price.cents, a.price.discount, a.price.currency], [500, 50, 'USD']);
   assert.deepEqual(await plugin('cheapshark').trending({ ...ctx, kind: 'popular' }), []);
 });
@@ -950,6 +989,56 @@ test('launcherLink: only game pages on Epic and Steam, and Epic only where its a
   assert.equal(L.launcherLink(epic, 'linux'), null);
   assert.deepEqual(L.launcherLink('https://store.steampowered.com/app/730/CS2/', 'linux'), { name: 'Steam', uri: 'steam://store/730' });
   for (const u of ['https://store.epicgames.com/free-games', 'https://store.epicgames.com/p/a%22b', 'https://evil.example/https://store.steampowered.com/app/730', 'https://luna.amazon.com/claims', undefined]) assert.equal(L.launcherLink(u, 'windows'), null);
+});
+
+test('keyOf: names a key press the same way on every keyboard', () => {
+  const on = (key, mods = {}, altGr = false) => L.keyOf({ key, ...mods, getModifierState: k => k === 'AltGraph' && altGr });
+  assert.deepEqual([on('n'), on('N'), on('N', { shiftKey: true }), on('k', { ctrlKey: true, altKey: true }), on('F5', { shiftKey: true }), on(' ')], ['N', 'N', 'Shift N', 'Ctrl Alt K', 'Shift F5', 'Space']);
+  assert.equal(on('/', { shiftKey: true }), '/'); // Shift+7 on a Spanish keyboard
+  assert.equal(on('@', { ctrlKey: true, altKey: true }, true), '@'); // AltGr is Ctrl+Alt on Windows
+  assert.deepEqual([on('Shift', { shiftKey: true }), on('Dead'), on(undefined)], ['', '', '']);
+});
+
+test('keys: the user\'s choice, else the default, and one action for each key', () => {
+  assert.equal(L.keyFor(undefined, 'new'), 'N');
+  assert.equal(L.keyFor({ new: 7 }, 'new'), 'N'); // a hand-edited library.json
+  const keys = { new: 'Ctrl N', fullscreen: 'G' };
+  const rows = L.bindKeys(keys), act = (where, key) => L.keyAction(rows, where, key), taken = (id, key) => L.keyTaken(rows, id, key);
+  assert.deepEqual([act('app', 'Ctrl N'), act('app', 'N'), act('app', 'F'), act('big', 'F'), act('big', 'G'), act('app', '')], ['new', undefined, 'fav', 'bigFav', 'fullscreen', undefined]);
+  assert.deepEqual([taken('new', 'D'), taken('new', 'Enter'), taken('new', 'N'), taken('new', 'Ctrl N')], ['details', 'fixed', '', '']);
+  // Big screen has keys of its own, except fullscreen's.
+  assert.deepEqual([taken('new', 'P'), taken('bigPlay', 'G'), taken('fullscreen', 'P')], ['', 'fullscreen', 'bigPlay']);
+  assert.deepEqual(['F11', 'Shift F5', 'Ctrl G', 'G', 'Shift G', 'Home'].map(L.keyTypes), [false, false, false, true, true, true]);
+  for (const [id, key] of L.KEYS) assert.equal(L.keyTaken(L.bindKeys(), id, key), '', id);
+});
+
+test('bindKeys: plugins get only keys that are free, and the user can change or drop them', () => {
+  const at = (keys, more) => Object.fromEntries(L.bindKeys(keys, more).slice(L.KEYS.length).map(r => [r.id, r.key]));
+  const more = [{ id: 'a:one', first: 'W' }, { id: 'a:two', first: 'n' }, { id: 'a:three' }, { id: 'b:one', first: 'w' }, { id: 'b:two', first: 'Enter' }];
+  assert.deepEqual(at(undefined, more), { 'a:one': 'W', 'a:two': '', 'a:three': '', 'b:one': '', 'b:two': '' });
+  // A key the user gave to one plugin's action goes before another's own.
+  assert.deepEqual(at({ 'b:one': 'W', 'a:three': 'Ctrl J', new: 'K' }, more), { 'a:one': '', 'a:two': 'N', 'a:three': 'Ctrl J', 'b:one': 'W', 'b:two': '' });
+  assert.deepEqual(at({ 'a:one': '' }, more), { 'a:one': '', 'a:two': '', 'a:three': '', 'b:one': 'W', 'b:two': '' });
+  assert.deepEqual(at({ 'a:one': 'D' }, more.slice(0, 1)), { 'a:one': '' }); // lwnchr's own key wins over a saved one
+  assert.deepEqual(['Ctrl+Shift+k', 'shift ctrl K', 'cmd+j', 'F5', 'Space', 'Ctrl', 'Hyper+K', 'constructor+K', 'ctrl+foo', '', null].map(L.parseKey), ['Ctrl Shift K', 'Ctrl Shift K', 'Meta J', 'F5', 'Space', '', '', '', '', '', '']);
+});
+
+test('keys of plugins: what their hook returns, and what their check finds', () => {
+  assert.deepEqual(L.cleanKey({ text: 'Done', url: 'javascript:alert(1)', tab: 1, more: 2 }), { text: 'Done', url: '', tab: false });
+  assert.equal(L.cleanKey('Done'), null);
+  const found = (m, hooks) => L.pluginIssues({ permissions: [], ...m }, 'lwnchr.register({})', { hooks }).filter(i => i.key !== 'missingField').map(i => i.key);
+  assert.deepEqual(found({ type: 'keys', keys: [{ id: 'a', label: 'A', key: 'W' }] }, ['key']), []);
+  assert.deepEqual(found({ type: 'library', keys: [{ id: 'a', label: 'A', key: 'N' }, { id: 'b', label: 'B', key: 'Ctrl+F' }] }, ['scan']), ['keyTaken', 'keyTaken', 'missingHook']);
+  assert.deepEqual(found({ type: 'library' }, ['scan', 'key']), ['noKeys']);
+});
+
+test('placeCard: beside the part it is about, and inside the window', () => {
+  const at = (left, top, width, height) => Object.values(L.placeCard({ left, top, width, height, right: left + width, bottom: top + height }, 360, 200, 1320, 800));
+  assert.deepEqual(at(0, 0, 40, 40), [8, 54]); // a toolbar button: below
+  assert.deepEqual(at(0, 40, 196, 760), [210, 320]); // the sidebar: to its right
+  assert.deepEqual(at(900, 40, 420, 760), [526, 320]); // the details panel: to its left
+  assert.deepEqual(at(0, 760, 1320, 40), [480, 546]); // a toolbar at the bottom: above
+  assert.deepEqual(at(0, 0, 1320, 800), [480, 300]); // no room beside it: over it
 });
 
 test('game-giveaways: Epic\'s next mystery game, GamerPower\'s titles, and one entry per game', async () => {

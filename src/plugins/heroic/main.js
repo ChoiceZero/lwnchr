@@ -44,7 +44,7 @@ lwnchr.register({
   scan: async ctx => (await games(ctx)).filter(x => x.g.is_installed).map(entry),
   // Amazon games you own but haven't installed, for the Not installed tab.
   owned: async ctx => (await games(ctx)).filter(x => x.runner === 'nile').map(({ g }) => ({
-    id: g.app_name, name: g.title, platform: 'amazon', dlc: !!g.install?.is_dlc, installed: !!g.is_installed, image: g.art_cover || g.art_square, url: g.store_url, developer: g.developer,
+    id: g.app_name, name: g.title, platform: 'amazon', dlc: !!g.install?.is_dlc, installed: !!g.is_installed, launch: `heroic://launch/nile/${g.app_name}`, image: g.art_cover || g.art_square, url: g.store_url, developer: g.developer,
   })),
   playtime,
 });

@@ -21,18 +21,19 @@ A quiet launcher for games and apps on Windows, Linux and macOS. Tauri 2: a Rust
 - `render*()` functions build HTML strings. Clicks are delegated: elements carry `data-act`, and one handler switches on it.
 - `scripts/licenses.mjs` writes `src/licenses.txt` (not in git) before each build, for **About → Licenses**. It fails the build when a new library has no license text it can find.
 - `lib.js` exports the `LW` object and stays free of the DOM, `S` and `api`, so Node can test it.
-- `extensions.test.js` runs `extensions.js` in a `vm` context with stand-ins for the globals. When `extensions.js` starts using another file's global, add a stand-in there.
-- `nav.js` draws the sidebar or the bar of tabs, never both. `LW.themeStyle` lays out the window from the theme and the user's choice (`settings.nav`), and `LW.navTabs` lists the tabs. Themes style the page by its class names, so rename one that `site/docs/themes.html` lists only with that page.
+- `extensions.test.js` runs `extensions.js`, `themes.js` and `backup.js` in a `vm` context with stand-ins for the globals. When one of them starts using another file's global, add a stand-in there.
+- `nav.js` draws the sidebar or the bar of tabs, never both. `LW.themeStyle` lays out the window from the theme and the user's choice (`settings.nav`), and `LW.navTabs` lists the tabs. A big screen theme (`src/bigthemes/`, `settings.bigTheme`) replaces the app theme's `bigScreen` and CSS while big screen is open: `Big.style` applies it. Themes style the page by its class names, so rename one that `site/docs/themes.html` lists only with that page.
 - UI strings go through `t()` (`STR`), `pt()` (`PAGE`) and `xt()` (`XS`), each in English and Spanish.
 
 ## Plugins
 
 - Hooks run in a sandboxed iframe with no IPC and no network. Every file, registry and network request is posted to `extensions.js`, which checks it against the manifest's `permissions` and `hosts`. That check is the security boundary, because `capabilities/default.json` allows any https host. Keep new plugin powers behind it.
+- What a store or launcher needs belongs in its plugin, so that a gallery update can fix it without a new lwnchr. When a parser in `lib.js` that only plugins use (`parseVdf`, `sqliteRows`, `parseTropusr`…) needs a fix, put the fixed copy in the plugin. Keep the one in `lib.js`: other plugins and older copies call it as `LW`.
 - `steam-data` shows what SteamDB lists but reads it from Steam, the SteamCMD API and SteamSpy. SteamDB forbids automated requests, so only link to it.
 - Before an `offers` plugin reads a new service, check its terms and `robots.txt`. The terms of PlayStation, Microsoft, Nintendo and Amazon (Luna), and of most hardware brands, forbid automated requests, so only link to them. CheapShark requires its own redirect links and requests made when the user acts, not on a timer.
 - Don't bring back a PlayStation Network plugin: Sony's terms (10.7) forbid scripts with an account, and it signed in as Sony's own app. Don't request anything from GOG's store either: its agreement (11.1 e) forbids making or distributing programs that collect information about its services. `gog-catalog` is kept in a private repository until GOG permits it.
 - Don't query Epic's store for its catalog: Epic staff say it isn't supported, and its `robots.txt` blocks search pages. `cheapshark` lists Epic's games instead, from an API that allows it.
-- Use only free images from Wikipedia, and made-up games in published screenshots.
+- Use only free images from Wikipedia, and made-up games in published screenshots. The landing page is the one exception: it shows real covers, and `site/README.md` says how to remove one.
 - `brand-giveaways` only links to the brands' official pages and says so in its note. Don't add their prize draws by hand: they go out of date between releases.
 - `LW.TYPE_HOOKS` lists the plugin types and their hooks. What a hook returns is untrusted: pass it through a `clean*` function in `lib.js` before it reaches `S` or the page.
 - A plugin with the `library` permission must state a `dataPolicy`, and runs only after the user accepts it. A changed policy asks again.

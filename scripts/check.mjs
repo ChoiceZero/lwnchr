@@ -24,7 +24,7 @@ for (const s of loaded) if (!scripts.includes(s)) fail('src/index.html', `loads 
 for (const s of scripts) if (!loaded.includes(s)) fail(`src/${s}`, 'no page loads it');
 
 // The lists of built-ins match the folders.
-for (const [dir, name] of [['plugins', f => f], ['themes', f => f.replace(/\.json$/, '')], ['langs', f => f.replace(/\.json$/, '')]]) {
+for (const [dir, name] of [['plugins', f => f], ['themes', f => f.replace(/\.json$/, '')], ['bigthemes', f => f.replace(/\.json$/, '')], ['langs', f => f.replace(/\.json$/, '')]]) {
   const listed = JSON.parse(read(`src/${dir}/index.json`)), have = fs.readdirSync(join(root, 'src', dir)).filter(f => f !== 'index.json').map(name);
   for (const id of listed) if (!have.includes(id)) fail(`src/${dir}/index.json`, `lists ${id}, which doesn't exist`);
   for (const id of have) if (!listed.includes(id)) fail(`src/${dir}/index.json`, `doesn't list ${id}`);

@@ -40,9 +40,13 @@ There is no framework and no JavaScript build step: `src/` is served as is. The 
 | `src/app.js` | App state, library list, side panel, charts, editor, General settings, update check, and the main UI strings |
 | `src/lib.js` | Pure helpers shared by the page and the tests |
 | `src/api.js` | The `window.api` bridge: HTTP client, file and registry reads for plugins, user plugin and theme files, Wine and Proton detection |
-| `src/extensions.js` | Plugins, themes and languages: loading, permission checks, data usage policies, achievements sync, galleries, wallpapers, and their sections of Settings, including export and import |
+| `src/extensions.js` | Plugins, themes and languages: loading, permission checks, data usage policies, achievements sync, galleries, and their sections of Settings |
+| `src/themes.js` | The theme and wallpaper in use, and the Themes section of Settings |
+| `src/backup.js` | Settings → Data: export and import |
 | `src/plugin-host.html`, `src/plugin-host.js` | The sandboxed frame each plugin hook runs in |
 | `src/bigscreen.js` | Big screen |
+| `src/keys.js` | The keys the user can change, and Settings → Keyboard |
+| `src/walkthrough.js` | The walkthrough that points at each part of the window |
 | `src/dropdown.js` | The menu every `<select>` opens |
 | `src/nav.js` | The sidebar, the bar of tabs that can replace it, and the pages `pages` plugins add |
 | `src/stats.js` | The Statistics tab and Wrapped, filled by `stats` plugins |
@@ -50,7 +54,7 @@ There is no framework and no JavaScript build step: `src/` is served as is. The 
 | `src/offers.js` | The Offers page (giveaways, deals and price comparison), filled by `offers` plugins |
 | `src/pages.js` | About, Help, Legal, Setup, Changelog and Report a bug pages, plus their text |
 | `src/logos.js` | Platform logo paths vendored from Simple Icons (CC0) |
-| `src/plugins/`, `src/themes/`, `src/langs/` | Built-in plugins, themes and language packs, each listed in the folder's `index.json` |
+| `src/plugins/`, `src/themes/`, `src/bigthemes/`, `src/langs/` | Built-in plugins, themes, big screen themes and language packs, each listed in the folder's `index.json` |
 | `src/CHANGELOG.md` | Release notes, also shown on the in-app Changelog page |
 | `src-tauri/src/lib.rs` | Rust side: saving the library, file and registry reads, launching programs and tracking when they exit |
 | `src-tauri/tauri.conf.json` | Window, security policy and installer settings |

@@ -1,7 +1,7 @@
 {
   "id": "xbox",
   "name": "Xbox",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": "ChoiceZero",
   "description": "Finds PC Game Pass and Microsoft Store games: GDK games and older UWP games with Xbox services.",
   "license": "GPL-3.0-or-later",
@@ -13,6 +13,7 @@
   ],
   "entry": "main.js",
   "permissions": [
+    "fs",
     "registry"
   ],
   "hosts": [],

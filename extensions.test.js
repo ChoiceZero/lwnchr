@@ -16,7 +16,7 @@ function app({ failWrite = () => false, old = OLD, next = NEW, state = { gallery
   const c = {
     console, setTimeout, clearTimeout, URL, URLSearchParams, Blob, structuredClone, AbortController,
     S: { settings: { lang: 'en', plugins: { demo: JSON.parse(JSON.stringify(state)) } }, info: { platform: 'linux', version: '1.0.0', data_dir: '/data/lwnchr', appdata: '/cfg' }, games: [], gen: 0, store: {}, apps: {}, main: 'library' },
-    t: k => k, esc: s => String(s), svg: () => '', flash: () => {}, renderPanel: () => {}, render: () => {}, refreshStore: () => {}, loadApps: () => {}, loadOwnedPlats: () => {}, updateChannel: () => 'stable', renderSide: () => {}, platIcon: () => '', Db: { reset() {} }, Stats: { reset() {}, library: () => ({ games: [], owned: null }) },
+    t: k => k, esc: s => String(s), svg: () => '', flash: () => {}, renderPanel: () => {}, render: () => {}, refreshStore: () => {}, loadApps: () => {}, loadOwnedPlats: () => {}, updateChannel: () => 'stable', renderSide: () => {}, platIcon: () => '', Db: { reset() {} }, Big: { on: false, style() {} }, fetch: async () => ({ ok: true, json: async () => [] }), Stats: { reset() {}, library: () => ({ games: [], owned: null }) },
     persist: async () => { disk.push(JSON.parse(JSON.stringify(c.S.settings))); },
     save: async () => { disk.push(JSON.parse(JSON.stringify(c.S.settings))); },
     location: { reload() {} },
@@ -35,12 +35,12 @@ function app({ failWrite = () => false, old = OLD, next = NEW, state = { gallery
         },
         write: async (kind, path, text) => { if (failWrite(path, text)) throw new Error(`write ${path} failed`); files.set(path, text); },
         remove: async (kind, path) => { for (const k of [...files.keys()]) if (k === path || k.startsWith(path + '/')) files.delete(k); },
-        list: async kind => kind === 'plugins' ? ['demo'] : [],
+        list: async kind => kind === 'plugins' ? ['demo'] : kind === 'bigthemes' ? [...files.keys()].filter(k => !k.includes('/')) : [],
       },
     },
   };
   vm.createContext(c);
-  for (const f of ['src/lib.js', 'src/extensions.js']) vm.runInContext(fs.readFileSync(f, 'utf8'), c, { filename: f });
+  for (const f of ['src/lib.js', 'src/extensions.js', 'src/themes.js', 'src/backup.js']) vm.runInContext(fs.readFileSync(f, 'utf8'), c, { filename: f });
   vm.runInContext(`Ext.plugins = [{ id: 'demo', source: 'user', overrides: ${overrides}, manifest: ${JSON.stringify(old)} }];
     Ext.galleries[${JSON.stringify(G)}] = { base: 'https://x/', plugins: [{ kind: 'plugin', id: 'demo', name: 'Demo', path: 'demo', version: '2.0.0' }] };`, c);
   const run = code => vm.runInContext(code, c);
@@ -364,8 +364,63 @@ test('adding repositories: many links at once, repeats skipped, unusable ones le
 
 test('a plugin may bring a tab of its own, placed before a page lwnchr has', () => {
   const a = app(), bad = tab => a.run(`manifestError(${JSON.stringify({ ...OLD, type: 'pages', tab })})`);
-  for (const tab of [undefined, {}, { label: 'News' }, { label: 'News', before: 'explore' }]) assert.equal(bad(tab), '');
-  for (const tab of ['News', ['News'], { label: 7 }, { before: 'settings' }]) assert.match(bad(tab), /^tab must be/);
+  for (const tab of [undefined, {}, { label: 'News' }, { label: 'News', before: 'explore' }, { before: 'aPageOfANewerLwnchr' }]) assert.equal(bad(tab), '');
+  for (const tab of ['News', ['News'], { label: 7 }, { before: 7 }]) assert.match(bad(tab), /^tab must be/);
+});
+
+test('a plugin may bring keys, each with an id and a label', () => {
+  const a = app(), bad = (keys, type = 'library') => a.run(`manifestError(${JSON.stringify({ ...OLD, type, keys })})`), k = { id: 'wiki', label: 'Open the wiki', key: 'Ctrl+Shift+K' };
+  for (const keys of [undefined, [], [k], [{ id: 'a', label: 'A' }]]) assert.equal(bad(keys), '');
+  assert.equal(bad([k], 'keys'), '');
+  for (const keys of ['W', [7], [{ ...k, id: 'A b' }], [{ id: 'wiki' }], [{ ...k, label: ' ' }], [{ ...k, key: 'Hyper+K' }], [{ ...k, key: 7 }], [k, k], Array.from({ length: 21 }, (_, i) => ({ id: `k${i}`, label: 'K' }))]) assert.match(bad(keys), /^keys must be/);
+  assert.match(bad([], 'keys'), /must list its keys/);
+});
+
+test('a key of a plugin opens only pages on its hosts, and does nothing once the plugin is off', async () => {
+  const a = app(), opened = [], said = [], tabs = [], asked = [];
+  Object.assign(a.c, { cur: () => ({ name: 'Glimmerfen', path: '/secret/path' }), gameFacts: g => ({ name: g.name }), openTab: x => tabs.push(x.open), select: () => {}, flash: (text, err) => said.push([text, !!err]), asked });
+  a.c.api.open = async url => opened.push(url);
+  a.c.S.mode = 'view';
+  a.run(`Ext.plugins = [{ id: 'demo', source: 'user', manifest: ${JSON.stringify({ ...OLD, type: 'pages', hosts: ['wiki.example'], keys: [{ id: 'wiki', label: 'Open the wiki', key: 'W' }] })} }];
+    runPlugin = async (p, hook, extra) => { asked.push([hook, extra.key, extra.game]); return answer; }; answer = null`);
+  const press = async value => { a.run(`answer = ${JSON.stringify(value)}`); await a.run("Ext.runKey('demo:wiki')"); };
+  assert.deepEqual(JSON.parse(a.run('JSON.stringify(Ext.keys().map(k => [k.id, k.first, k.label]))')), [['demo:wiki', 'W', 'Open the wiki']]);
+  await press({ url: 'https://wiki.example/x', text: 'Opened', tab: true });
+  assert.deepEqual([opened, said, tabs, JSON.parse(JSON.stringify(asked))], [['https://wiki.example/x'], [['Opened', false]], ['plugin:demo'], [['key', 'wiki', { name: 'Glimmerfen' }]]]);
+  for (const url of ['https://evil.example/?g=Glimmerfen', 'https://wiki.example.evil.example/', 'https://wiki.example@evil.example/', 'file:///etc/passwd']) await press({ url });
+  assert.equal(opened.length, 1);
+  assert.equal(said.filter(x => x[1]).length, 3); // the file link was dropped before
+  a.run("pluginState('demo').enabled = false");
+  await press({ url: 'https://wiki.example/y' });
+  assert.equal(opened.length, 1);
+  assert.equal(a.run('Ext.keys().length'), 0);
+});
+
+test('a metadata plugin may list hooks of a newer lwnchr beside one this version has', () => {
+  const a = app(), err = provides => a.run(`manifestError(${JSON.stringify({ ...OLD, type: 'metadata', provides })})`);
+  assert.equal(err(['details', 'hookOfANewerLwnchr']), '');
+  for (const p of [undefined, [], ['hookOfANewerLwnchr'], ['details', 7]]) assert.match(err(p), /^provides must be/);
+});
+
+test('a plugin brings the logo, store page and launcher link of a store lwnchr has never heard of', async () => {
+  const a = app(), M = { ...OLD, platform: 'newstore', icon: 'M0 0h24v24H0z', storeUrl: 'https://new.example/search?q={name}' };
+  const err = m => a.run(`manifestError(${JSON.stringify({ ...M, ...m })})`);
+  assert.equal(err({}), '');
+  for (const icon of ['M0 0"/><script>', '<svg/>', 7]) assert.match(err({ icon }), /^icon must be/);
+  for (const storeUrl of ['http://new.example/{name}', 'https://new.example/', 'javascript:{name}', 7]) assert.match(err({ storeUrl }), /^storeUrl must be/);
+  a.run(`Ext.plugins = [{ id: 'demo', source: 'user', manifest: ${JSON.stringify(M)} }];
+    runPlugin = async () => [{ id: '1', name: 'A & B', launch: 'newstore://install/1' }, { id: '2', name: 'C', url: 'https://new.example/2', launch: 'file:///bin/sh' }, { id: '3', name: 'D', dlc: true, launch: 'newstore://install/3' }]`);
+  const got = JSON.parse(JSON.stringify(await a.run('Ext.owned()')));
+  assert.deepEqual(got.map(g => [g.service, g.url, g.launch || '']), [['newstore', 'https://new.example/search?q=A%20%26%20B', 'newstore://install/1'], ['newstore', 'https://new.example/2', ''], ['newstore', 'https://new.example/search?q=D', '']]);
+  // A plugin can't point the button of a store lwnchr knows, or of a plugin that is off, somewhere else.
+  a.run("Ext.plugins[0].manifest.platform = 'epic'");
+  assert.equal(a.run("Ext.storeUrl('epic', 'A')"), '');
+  a.run("Ext.plugins[0].manifest.platform = 'newstore'; pluginState('demo').enabled = false");
+  assert.equal(a.run("Ext.storeUrl('newstore', 'A')"), '');
+  a.run("pluginState('demo').enabled = true");
+  // Copies of the built-in plugins from before "launch" still get their Heroic link.
+  a.run("runPlugin = async () => [{ id: '1207658924', name: 'Old', platform: 'gog' }]");
+  assert.equal((await a.run('Ext.owned()'))[0].launch, 'heroic://launch/gog/1207658924');
 });
 
 test("the day's prices come from the first provider that has one, and only for the games asked for", async () => {
@@ -375,8 +430,26 @@ test("the day's prices come from the first provider that has one, and only for t
       if (p.id === 'broken') throw new Error('offline');
       return p.id === 'first' ? { 1: { cents: 999, currency: 'EUR' }, 2: { cents: 'x' }, 9: { cents: 5 } } : { 1: { cents: 1 }, 2: { cents: 499 } };
     };`);
-  const got = await run("Ext.prices(['1', '2', '3'])");
-  assert.deepEqual(Object.entries(got).map(([id, p]) => [id, p.cents, p.currency]), [['1', 999, 'EUR'], ['2', 499, 'USD']]);
+  const got = await run("Ext.prices(['1', '2', '3'].map(id => ({ id: 'g' + id, name: 'G', platform: 'steam', steamAppId: id })))");
+  assert.deepEqual(Object.entries(got).map(([id, p]) => [id, p.cents, p.currency]), [['g1', 999, 'EUR'], ['g2', 499, 'USD']]);
+});
+
+test('a game without a Steam id gets prices only from the providers for its own platform', async () => {
+  const { run } = app();
+  run(`Ext.plugins = [['steam-store', 'steam'], ['shop', 'gog'], ['any']].map(([id, platform]) => ({ id, source: 'builtin', manifest: { id, platform, type: 'metadata', provides: ['live', 'prices'] } }));
+    var asked = [];
+    runPlugin = async (p, hook, x) => { asked.push([p.id, hook, JSON.parse(JSON.stringify(x))]); return p.id !== 'shop' ? null : hook === 'live' ? { price: { cents: 500 } } : { 'game:a': { cents: 500 }, 'game:b': { cents: 1 }, 7: { cents: 700 } }; };`);
+  const game = { id: 'a', name: 'A', path: 'heroic://launch/gog/1', platform: 'gog' };
+  assert.equal((await run(`Ext.live(${JSON.stringify(game)})`)).price.cents, 500);
+  // Not B's price: that provider wasn't asked for it. A shortcut called "7" isn't Steam's 7 either.
+  const got = await run(`Ext.prices([${JSON.stringify(game)}, { id: 'b', name: 'B', platform: 'local' }, { id: '7', name: 'C', platform: 'local' }])`);
+  assert.deepEqual(Object.entries(got).map(([id, p]) => [id, p.cents]), [['a', 500]]);
+  assert.deepEqual(JSON.parse(run('JSON.stringify(asked)')), [['shop', 'live', { game: { name: 'A', path: game.path, platform: 'gog' } }],
+    ['shop', 'prices', { steamAppIds: [], games: [{ id: 'game:a', name: 'A', path: game.path }] }]]);
+  // A Steam game's name and path stay out of the providers of other platforms, and a file's path out of all of them.
+  await run(`asked = []; Ext.live({ name: 'S', path: '/home/me/s.sh', platform: 'gog', steamAppId: '7' })`);
+  assert.deepEqual(JSON.parse(run('JSON.stringify(asked.map(a => [a[0], a[2].game]))')), [['steam-store', { steamAppId: '7' }], ['shop', { steamAppId: '7', name: 'S', path: '', platform: 'gog' }], ['any', { steamAppId: '7' }]]);
+  assert.deepEqual([['gog'], ['local'], [''], ['local', '7']].map(([platform, steamAppId]) => run(`Ext.hasLive(${JSON.stringify({ platform, steamAppId })})`)), [true, false, false, true]);
 });
 
 test('a wishlist given as app ids is filled in, with the Steam games added here', async () => {
@@ -403,4 +476,18 @@ test('a store list shows what has arrived while a slow provider is still working
   const all = run("Ext.search('o', l => { parts.push(l.map(g => g.name).join()); if (parts.length === 1) go(); })");
   assert.deepEqual(JSON.parse(JSON.stringify((await all).map(g => [g.name, g.image]))), [['One', 'https://x/1.jpg'], ['Two', 'https://x/2.jpg']]);
   assert.equal(run('parts.join(" | ")'), 'One | One,Two');
+});
+
+test('a big screen theme installs from a gallery, takes nothing from the app theme, and removing it follows the app again', async () => {
+  const a = app(), theme = { id: 'wall', name: 'Wall', version: '1.0.0', colors: { bg: '#111111' } };
+  a.c.api.getJSON = async () => ({ bigThemes: [{ id: 'wall', name: 'Wall', path: 'bigthemes/wall.json', version: '1.0.0' }] });
+  a.c.api.getText = async () => JSON.stringify(theme);
+  await a.run(`loadGallery(${JSON.stringify(G)}, true)`);
+  assert.equal(await a.run(`install(${JSON.stringify(G)}, 'big', 'wall')`), true);
+  assert.deepEqual(JSON.parse(a.files.get('wall.json')), theme);
+  a.run(`Ext.themes = [{ id: 'dark', theme: { colors: { bg: '#000000', accent: '#0000ff' } } }, { id: 'red', theme: { colors: { accent: '#ff0000' }, bigScreen: { colors: { accent: '#ff0000' } } } }]; S.settings.theme = 'red'; setBigTheme('wall')`);
+  const accent = () => a.run("bigStyleOf(bigTheme()).vars['--accent']");
+  assert.deepEqual([a.run("bigStyleOf(bigTheme()).vars['--bg']"), accent(), a.c.S.settings.theme], ['#111111', '#0000ff', 'red']);
+  await a.run("removeItem('big', 'wall')");
+  assert.deepEqual([a.c.S.settings.bigTheme, a.files.has('wall.json'), accent()], [undefined, false, '#ff0000']);
 });

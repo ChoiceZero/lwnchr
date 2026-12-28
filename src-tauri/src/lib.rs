@@ -72,9 +72,9 @@ fn export_write(path: String, text: String) -> Result<(), String> {
     fs::rename(tmp, file).map_err(|e| e.to_string())
 }
 
-/// Path of a file in the user's plugins, themes or langs folder. Names are plain segments: no `..`, no absolute paths.
+/// Path of a file in the user's plugins, themes, bigthemes or langs folder. Names are plain segments: no `..`, no absolute paths.
 fn user_path(app: &AppHandle, kind: &str, rel: &str) -> Result<PathBuf, String> {
-    if !matches!(kind, "plugins" | "themes" | "langs") {
+    if !matches!(kind, "plugins" | "themes" | "bigthemes" | "langs") {
         return Err("Unknown folder".into());
     }
     let ok = rel.is_empty()
@@ -87,7 +87,7 @@ fn user_path(app: &AppHandle, kind: &str, rel: &str) -> Result<PathBuf, String> 
     Ok(data_dir(app)?.join(kind).join(rel))
 }
 
-/// Names in the plugins, themes or langs folder (or one of its subfolders).
+/// Names in the plugins, themes, bigthemes or langs folder (or one of its subfolders).
 #[tauri::command(async)]
 fn user_list(app: AppHandle, kind: String, path: Option<String>) -> Result<Vec<String>, String> {
     let dir = user_path(&app, &kind, path.as_deref().unwrap_or(""))?;
@@ -160,9 +160,13 @@ fn sys_info(app: AppHandle) -> Result<Info, String> {
     })
 }
 
-// Read-only helpers for the library scanners (Steam manifests, Heroic and Epic JSON).
+// Read-only helpers for the library scanners (Steam manifests, Heroic and Epic JSON). They run off the UI thread, so a slow
+// disk or network folder can't freeze the window.
+
+/// A text file. Only regular files: reading a pipe or a device could wait or go on forever.
 #[tauri::command(async)]
 fn fs_read(path: String) -> Option<String> {
+    fs::metadata(&path).ok().filter(|m| m.is_file())?;
     fs::read_to_string(path).ok()
 }
 
@@ -222,12 +226,22 @@ fn hidden(cmd: &mut Command) -> &mut Command {
     cmd.creation_flags(0x0800_0000) // CREATE_NO_WINDOW
 }
 
-/// Windows-only queries with fixed programs: `reg query <key> [/v value] [/s]`, the Xbox scan, or the icons of
+/// Windows-only queries with fixed programs: `reg query <key> [/v value] [/s]`, the installed packages, or the icons of
 /// shortcuts and programs (`icons`, paths in args). Async so PowerShell (several seconds) runs off the UI thread.
 #[tauri::command]
 async fn win_query(kind: String, args: Vec<String>) -> String {
     #[cfg(windows)]
     {
+        // Start menu names resolve the ms-resource: names most packages use. Which packages are games is up to the plugin.
+        const PACKAGES_PS: &str = r#"
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+$start = @{}
+try { Get-StartApps -ErrorAction Stop | Where-Object { $_.AppID -like '*!*' } | ForEach-Object { $start[$_.AppID] = $_.Name } } catch {}
+$packages = @(Get-AppxPackage | Where-Object { $_.InstallLocation -and -not $_.IsFramework } | ForEach-Object {
+  [pscustomobject]@{ name = $_.Name; pfn = $_.PackageFamilyName; dir = $_.InstallLocation }
+})
+@{ packages = $packages; start = $start } | ConvertTo-Json -Compress -Depth 3"#;
+        // shortcut: only for copies of the Xbox plugin before 1.2.0, which the user may have installed; delete it once those are gone.
         // GDK games ship MicrosoftGame.config; older UWP games with Xbox services ship xboxservices.config.
         // Start menu names resolve the ms-resource: names most UWP manifests use.
         const XBOX_PS: &str = r#"
@@ -272,9 +286,9 @@ $out | ConvertTo-Json -Compress"#;
                 c.arg("query").args(&args);
                 c
             }
-            "xbox" => {
+            "packages" | "xbox" => {
                 let mut c = Command::new("powershell.exe");
-                c.args(["-NoProfile", "-NonInteractive", "-Command", XBOX_PS]);
+                c.args(["-NoProfile", "-NonInteractive", "-Command", if kind == "packages" { PACKAGES_PS } else { XBOX_PS }]);
                 c
             }
             // Only shortcuts and programs, and a bounded list.

@@ -5,12 +5,28 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 ## Unreleased
 
 ### Added
+- **Walkthrough**: lwnchr lights up each part of its window in turn and says what it does, from the sidebar to big screen. Start it at the end of setup, or any time from **Help** or **Settings → General**. The same places link to the documentation online.
+- **Settings → Keyboard**: change the keys of the library and of big screen, combinations such as Ctrl+Shift+K included. Help, tooltips and hints show your keys.
+- Plugins can add actions with a key: `keys` in `plugin.json` gives each one a label, and the `key` hook runs it. They show in **Settings → Keyboard** under the plugin's name, and never take a key already in use. A plugin that only adds keys has the new type `keys`.
+- **Big screen themes**: big screen has themes of its own, separate from the app's, in **Settings → Themes → Big screen**. Twenty-two layouts are included. Eleven are in the style of consoles: **Horizon** (PlayStation 5), **Ribbon** (PlayStation 4), **Crossbar** (PlayStation 3 and PSP), **Bubbles** (PlayStation Vita), **Channels** (Wii), **Duo** (Nintendo DS and 3DS), **Blades**, **Lobby** and **Pivot** (the three dashboards of the Xbox 360), **Mosaic** (Xbox One) and **Panorama** (Xbox Series X and S). In others, each game is a disc (**Discs**), a stripe that expands (**Stripes**), a case on a shelf (**Shelf**) or a cartridge (**Cartridges**). The rest are **Carousel**, **Pocket**, **Slant**, **Marquee**, **Cutout**, **Catalog** and **Terminal**. Duplicate one to make yours. Galleries can list them too, in a tab of their own.
 - **Game giveaways** links to Amazon Luna's page, where Prime members claim their games. Amazon doesn't let programs read its site, so lwnchr doesn't list the games. The plugin's settings turn the link off.
 - **Open in Epic Games** in the details of an offer on the Epic Games Store, on Windows and macOS. Offers that link to a Steam page get **Open in Steam**.
+- Plugins can bring what a new store needs without a new lwnchr: its logo (`icon`) and search page (`storeUrl`) in `plugin.json`, and the link that installs a game in its launcher (`launch`, from the `owned` hook).
+- Metadata plugins can show prices and player counts for games that aren't on Steam. The `live` and `prices` hooks get the games of the plugin's `platform`.
+- Metadata plugins can mark a link that stops working (`tempUrl`), so the wishlist doesn't keep it.
 
 ### Changed
+- The tour in setup covers ten subjects instead of six, in more detail.
+- A plugin made for a newer lwnchr still runs when it lists a metadata hook or a tab position this version doesn't know. Before, lwnchr refused the whole plugin.
+- The **Xbox** plugin now decides which installed packages are games, so an update of the plugin alone can fix it. It asks for file access for that. Other plugins can list the packages too, with `ctx.windows.query('packages')`.
+- The sidebar and Settings draw faster with many plugins.
 - lwnchr reads files without holding up the window, so it stays responsive while plugins look for games. Binary files, such as Steam's achievement data, load much faster.
 - Sorting a big library by name is faster.
+
+### Fixed
+- Big screen no longer stops halfway to a game when the library is redrawn while it scrolls.
+- The store filter in **Not installed**, **Explore** and **Wishlist** left out Amazon and every store a plugin adds.
+- A plugin that reads a slow network folder or a named pipe no longer freezes the window.
 
 ## 1.1.1
 

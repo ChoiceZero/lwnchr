@@ -265,7 +265,7 @@ function fitEncoded(text, max) {
 function parseInstallLink(url) {
   const m = /^lwnchr:\/\/install\/?\?([^#]*)/i.exec(String(url ?? ''));
   const q = new URLSearchParams(m?.[1]), kind = q.get('kind'), id = q.get('id') || '';
-  return ['plugin', 'theme', 'lang'].includes(kind) && /^[A-Za-z0-9-]{1,41}$/.test(id) ? { kind, id, gallery: q.get('gallery') || '' } : null;
+  return ['plugin', 'theme', 'big', 'lang'].includes(kind) && /^[A-Za-z0-9-]{1,41}$/.test(id) ? { kind, id, gallery: q.get('gallery') || '' } : null;
 }
 
 // A gallery link to the base URL its files are fetched from: a GitHub repo (optionally /tree/<branch>) maps to its raw
@@ -496,8 +496,8 @@ function padPress(held, pad, now) {
 
 const LAYOUT = { sidebar: ['left', 'right', 'hidden'], panel: ['right', 'left', 'bottom'], toolbar: ['top', 'bottom', 'left', 'right'], density: ['comfortable', 'compact'] };
 // Raw theme CSS may not load anything from the network: escapes (u\\72l) are dropped so url() can't hide,
-// then @import rules, url() (except data: URIs) and quoted URLs (image-set("https://…")) go.
-const themeCss = css => css.slice(0, 100000).replace(/\\/g, '').replace(/@import[^;]*;?/gi, '')
+// then @import rules, url() (except data: URIs) and quoted URLs (image-set("https://…")) go. v: text, or a list of lines.
+const themeCss = v => [v].flat().filter(x => typeof x === 'string').join('\n').slice(0, 100000).replace(/\\/g, '').replace(/@import[^;]*;?/gi, '')
   .replace(/url\s*\([^)]*\)/gi, u => /^url\s*\(\s*['"]?data:/i.test(u) ? u : 'none')
   .replace(/(["'])\s*(?:[a-z][a-z0-9+.-]*:)?\/\/[^"']*\1/g, '""');
 // Theme values: no escapes (they can spell url), and no function that loads a resource.
@@ -515,7 +515,8 @@ function wallpaper(w, image = themeImage(w?.image)) {
   return image ? { image, vars: Object.fromEntries(WALLPAPER.map(([k, name, min, max, unit, def]) => [name, ranged(w?.[k], min, max, unit) ?? def + unit])) } : null;
 }
 const BIG = { background: ['game', 'wallpaper', 'plain'], tiles: ['wide', 'square'] };
-// The theme's "bigScreen": colors, tile and text size for big screen only, and what is behind the games.
+// A big screen theme, or the "bigScreen" of an app theme: colors, font, tile and text size for big screen only, what is
+// behind the games, and CSS for the layout.
 function bigStyle(b) {
   const t = b && typeof b === 'object' ? b : {};
   const vars = {};
@@ -525,7 +526,8 @@ function bigStyle(b) {
   set('--big-tile', ranged(t.tileSize, 160, 600));
   set('--big-font', ranged(t.fontSize, 16, 40));
   set('--radius', ranged(t.radius, 0, 40, 'px'));
-  return { vars, attrs: Object.fromEntries(Object.entries(BIG).map(([k, ok]) => [k, ok.includes(t[k]) ? t[k] : ok[0]])), wallpaper: wallpaper(t.wallpaper) };
+  set('--font', cssSafe(t.font?.family) && t.font.family);
+  return { vars, attrs: Object.fromEntries(Object.entries(BIG).map(([k, ok]) => [k, ok.includes(t[k]) ? t[k] : ok[0]])), wallpaper: wallpaper(t.wallpaper), css: themeCss(t.css) };
 }
 
 /* The window's grid. A layout is a list of rows of area names, like CSS grid-template-areas: "nav" is the bar of tabs,
@@ -630,7 +632,7 @@ function themeStyle(theme, { nav = '', noPanel = false } = {}) {
   // The user's own choice of navigation wins over the theme's.
   if (nav === 'bar') attrs.sidebar = 'hidden';
   else if (nav === 'sidebar' && attrs.sidebar === 'hidden') attrs.sidebar = 'left';
-  return { vars, attrs, grid: windowGrid(L, attrs, !noPanel), tabs: Array.isArray(L.tabs) ? cleanTabs(L.tabs) : null, icons: themeIcons(t.icons), wallpaper: wallpaper(t.wallpaper), big: bigStyle(t.bigScreen), scheme: t.scheme === 'light' ? 'light' : 'dark', css: typeof t.css === 'string' ? themeCss(t.css) : '' };
+  return { vars, attrs, grid: windowGrid(L, attrs, !noPanel), tabs: Array.isArray(L.tabs) ? cleanTabs(L.tabs) : null, icons: themeIcons(t.icons), wallpaper: wallpaper(t.wallpaper), big: bigStyle(t.bigScreen), scheme: t.scheme === 'light' ? 'light' : 'dark', css: themeCss(t.css) };
 }
 
 // A stretch of time in its two largest units: 3d 4h, 4h 12m, 12m.
@@ -717,7 +719,7 @@ function cleanMeta(m) {
 }
 const cleanPrice = p => p && Number.isFinite(p.cents) && p.cents >= 0
   ? { cents: Math.round(p.cents), base: num0(p.base), discount: num0(p.discount), currency: /^[A-Z]{3}$/.test(p.currency) ? p.currency : 'USD' } : null;
-// A store item: { key, service, name, image, hero, url, steamAppId?, description, meta, price, players?, badge?, adult?, dlc? }, or null without a name.
+// A store item: { key, service, name, image, hero, url, steamAppId?, description, meta, price, players?, badge?, adult?, dlc?, tempUrl? }, or null without a name.
 function cleanStoreItem(x, fallbackService) {
   const name = text(x?.name, 200);
   if (!name) return null;
@@ -725,10 +727,15 @@ function cleanStoreItem(x, fallbackService) {
   return {
     key: `${service}:${text(String(x.id ?? ''), 200) || steamAppId || norm(name)}`, service, name, image, hero: https(x.hero) || image, steamAppId,
     url: https(x.url) || storeUrl({ name, platform: service }) || '', description: text(x.description, 4000), meta: cleanMeta(x.meta),
-    price: cleanPrice(x.price), players: num0(x.players), badge: x.badge === 'freeNow' ? 'freeNow' : undefined, adult: x.adult === true || undefined, dlc: x.dlc === true || undefined,
+    price: cleanPrice(x.price), players: num0(x.players), badge: x.badge === 'freeNow' ? 'freeNow' : undefined, adult: x.adult === true || undefined, dlc: x.dlc === true || undefined, tempUrl: x.tempUrl === true || undefined,
   };
 }
 
+// A link from a library plugin that starts or installs a game in its launcher ("lutris://…"), or ''. Web pages, files and
+// Windows' own handlers (ms-*, search-ms) aren't launchers.
+const launchUri = v => /^[a-z][\w+.-]*:\/\/\S+$/i.test(text(v, 2000)) && !/^(file|https?|ms|search)\b/i.test(v) ? text(v, 2000) : '';
+
+// shortcut: only for copies of the Epic, GOG and Heroic plugins that don't return "launch" yet; delete it once those are gone.
 // The link that starts an Epic, GOG or Amazon game in Heroic, from its store item key ("gog:<app name>"). Heroic offers to
 // install a game that isn't installed. Null for other stores and for ids that don't belong in a link.
 function heroicUri(key) {
@@ -745,19 +752,21 @@ function launcherLink(url, platform) {
   return app ? { name: 'Steam', uri: `steam://store/${app}` } : null;
 }
 
-// The shortcut editor's starting values for a store item. A game the user owns starts through Steam, or through Heroic when
-// that is where it was found (g.heroic); any other may be owned somewhere else, so its store and path are left for the user to fill in.
+// The shortcut editor's starting values for a store item. A game the user owns starts through Steam, or with the link
+// its library plugin gave (g.launch); any other may be owned somewhere else, so its store and path are left for the user to fill in.
 function draftFromStore(g, owned) {
   return { name: g.name, image: g.image, hero: g.hero, description: g.description, meta: g.meta, steamAppId: g.steamAppId,
-    platform: owned ? g.service : '', path: g.heroic || (owned && g.service === 'steam' && g.steamAppId ? `steam://rungameid/${g.steamAppId}` : '') };
+    platform: owned ? g.service : '', path: g.launch || (owned && g.service === 'steam' && g.steamAppId ? `steam://rungameid/${g.steamAppId}` : '') };
 }
 
 // The games the user put on their wishlist here (settings.wishlist) with g first, or without it when it was there.
-// Prices, player counts and CheapShark's links to a deal go out of date, so they aren't kept.
-function toggleWish(mine, g) {
+// Prices, player counts and links a plugin marked as temporary (tempUrl) go out of date, so they aren't kept. search: the
+// store's search page for the game, when a plugin gives one.
+function toggleWish(mine, g, search) {
   if (mine.some(w => w.key === g.key)) return mine.filter(w => w.key !== g.key);
-  const { price, players, badge, ...kept } = g;
-  if (kept.url.startsWith('https://www.cheapshark.com/')) kept.url = storeUrl({ name: g.name, platform: g.service }) || '';
+  const { price, players, badge, tempUrl, ...kept } = g;
+  // shortcut: CheapShark's links by address, for copies of its plugin before 1.2.1; drop it once those are gone.
+  if (tempUrl || kept.url.startsWith('https://www.cheapshark.com/')) kept.url = search || storeUrl({ name: g.name, platform: g.service }) || '';
   return [kept, ...mine];
 }
 // The Wishlist tab: the games added here, with the fresh details in loaded when they are there, then the ones a service lists.
@@ -869,7 +878,7 @@ function sqliteRows(bytes, table) {
 
 // Store regions for prices, with the currency the stores charge there.
 const STORE_REGIONS = { us: 'USD', ca: 'CAD', gb: 'GBP', de: 'EUR', fr: 'EUR', es: 'EUR', it: 'EUR', nl: 'EUR', pt: 'EUR', ie: 'EUR', pl: 'PLN', no: 'NOK', ch: 'CHF', br: 'BRL', mx: 'MXN', au: 'AUD', nz: 'NZD', jp: 'JPY', kr: 'KRW', in: 'INR' };
-const TYPE_HOOKS = { library: ['scan', 'owned', 'achievements', 'playtime'], achievements: ['achievements'], apps: ['apps'], emulators: ['emulators'], stats: ['stats'], offers: ['offers', 'search', 'compare'], pages: ['pages'], database: ['charts', 'search', 'summary', 'info'], metadata: ['details', 'trending', 'search', 'items', 'live', 'prices', 'wishlist'] };
+const TYPE_HOOKS = { library: ['scan', 'owned', 'achievements', 'playtime'], achievements: ['achievements'], apps: ['apps'], emulators: ['emulators'], stats: ['stats'], offers: ['offers', 'search', 'compare'], pages: ['pages'], keys: ['key'], database: ['charts', 'search', 'summary', 'info'], metadata: ['details', 'trending', 'search', 'items', 'live', 'prices', 'wishlist'] };
 const SETTING_TYPES = ['text', 'bool', 'select', 'range'];
 // Problems a plugin will hit, from its manifest and code: [{ level: 'error' | 'warning', key, args }]. key is a message id
 // the page translates. hooks (what the plugin registered, from a test run) enables the hook checks.
@@ -899,10 +908,14 @@ function pluginIssues(m, code, { appVersion, platform, hooks } = {}) {
     if (bad) add('warning', 'badSetting', f?.key || '?');
     if (f?.key) keys.add(f.key);
   }
+  // Keys work with any type of plugin.
+  const ownKeys = Array.isArray(m?.keys) ? m.keys : [];
+  for (const k of ownKeys) if (k?.key && keyTaken([...bindKeys(), { id: '', where: 'app' }], '', parseKey(k.key))) add('warning', 'keyTaken', k.key);
+  if (Array.isArray(hooks) && !!ownKeys.length !== hooks.includes('key')) { if (ownKeys.length) add('error', 'missingHook', 'key'); else add('warning', 'noKeys'); }
   if (Array.isArray(hooks) && TYPE_HOOKS[type]) {
     const mine = TYPE_HOOKS[type];
     if (!hooks.some(h => mine.includes(h))) add('error', 'noHooks', type);
-    for (const h of hooks) if (!mine.includes(h)) add('warning', 'wrongHook', h, type);
+    for (const h of hooks) if (!mine.includes(h) && h !== 'key') add('warning', 'wrongHook', h, type);
     if (type === 'metadata') {
       const provides = Array.isArray(m.provides) ? m.provides : [];
       for (const h of provides) if (!hooks.includes(h)) add('error', 'missingHook', h);
@@ -1031,14 +1044,14 @@ function anySignal(signals) {
 }
 
 /* ---------- export and import ---------- */
-const BACKUP_KINDS = ['plugins', 'themes', 'langs'];
+const BACKUP_KINDS = ['plugins', 'themes', 'bigthemes', 'langs'];
 const clone = v => JSON.parse(JSON.stringify(v ?? null));
 // Calls f(config, key) for each secret plugin setting. secretKeys: { pluginId: [setting keys] } from the manifests.
 const eachSecret = (settings, secretKeys, f) => {
   for (const [id, keys] of Object.entries(secretKeys || {})) for (const k of keys) { const c = settings?.plugins?.[id]?.config; if (c && k in c) f(c, k, id); }
 };
 
-// One file with everything lwnchr keeps. files: { plugins|themes|langs: { relative path: text } }.
+// One file with everything lwnchr keeps. files: { plugins|themes|bigthemes|langs: { relative path: text } }.
 // Secret plugin settings (API keys, tokens) stay out unless secrets is true.
 function makeBackup({ games, settings, files, app, secretKeys, secrets = false, now = Date.now() }) {
   const s = clone(settings) || {};
@@ -1182,5 +1195,66 @@ function typeahead(labels, at, text) {
   return -1;
 }
 
-const LW = { cleanTabs, navTabs, cleanPages, PAGE_IDS, cleanOffers, offerState, fmtSpan, tagChoices, placeMenu, typeahead, isFavorite, toggleFavorite, syncFavorites, nearest, padPress, wallpaper, WALLPAPER, applyEdits, updateKeepsKeys, revertEdits, anySignal, pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, heroicUri, launcherLink, draftFromStore, toggleWish, wishItems, cleanEmulator, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, parseInstallLink, isNewer, pickUpdate, cleanStats, cleanDb, themeStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, parseDesktopEntry, desktopExec, appCategory, macCategory, APP_CATS, iniValue, parseIconTheme, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, fmtDuration, appendPrice, dailyTotals };
+/* ---------- keys ---------- */
+// What the user can put on another key: [id, default key, where it works]. The same key can do one thing in the app's window
+// and another in big screen; 'all' works in both. Keys are written like 'Ctrl Shift K'.
+const KEYS = [['new', 'N', 'app'], ['search', '/', 'app'], ['fav', 'F', 'app'], ['details', 'D', 'app'], ['big', 'B', 'app'], ['fullscreen', 'F11', 'all'],
+  ['bigPlay', 'P', 'big'], ['bigFav', 'F', 'big'], ['bigPrev', 'Q', 'big'], ['bigNext', 'E', 'big']];
+// Keys lwnchr or the system's controls already use, which no action can take.
+const FIXED_KEYS = new Set(['Enter', 'Escape', 'Tab', 'Shift Tab', 'Space', 'Backspace', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Ctrl F', 'Meta F', 'Ctrl Shift D']);
+const NO_KEYS = new Set(['Control', 'Shift', 'Alt', 'AltGraph', 'Meta', 'CapsLock', 'NumLock', 'ScrollLock', 'Fn', 'Dead', 'Process', 'Unidentified']);
+
+// The key a keydown event stands for, or '' while only modifiers are down.
+function keyOf(e) {
+  if (!e.key || NO_KEYS.has(e.key)) return '';
+  const char = [...e.key].length === 1, letter = char && e.key.toLowerCase() !== e.key.toUpperCase(), typed = char && e.getModifierState?.('AltGraph');
+  // Shift and AltGr are how some keyboards type a symbol: '/' is Shift+7 on a Spanish one. They only count when they don't.
+  return [e.ctrlKey && !typed && 'Ctrl', e.altKey && !typed && 'Alt', e.shiftKey && (!char || letter) && 'Shift', e.metaKey && 'Meta',
+    e.key === ' ' ? 'Space' : letter ? e.key.toUpperCase() : e.key].filter(Boolean).join(' ');
+}
+const keyFor = (keys, id) => (typeof keys?.[id] === 'string' && keys[id]) || KEYS.find(k => k[0] === id)[1];
+// A key as a plugin's author writes it ('Ctrl+Shift+K', 'ctrl k'), in lwnchr's form; '' when it isn't one.
+const KEY_MODS = new Map([['ctrl', 'ctrlKey'], ['alt', 'altKey'], ['shift', 'shiftKey'], ['meta', 'metaKey'], ['cmd', 'metaKey']]);
+function parseKey(text) {
+  const parts = String(text ?? '').split(/[\s+]+/).filter(Boolean), key = parts.pop() || '', mods = parts.map(p => KEY_MODS.get(p.toLowerCase()));
+  if (mods.includes(undefined) || KEY_MODS.has(key.toLowerCase()) || !([...key].length === 1 || /^[A-Z][A-Za-z\d]{1,20}$/.test(key))) return '';
+  return keyOf({ key: key === 'Space' ? ' ' : key, ...Object.fromEntries(mods.map(m => [m, true])) });
+}
+// Every action with the key it has now: { id, first (its default), where, key }. more is the plugins' actions, { id, first },
+// which keep their other fields. They get only a key that is free: lwnchr's own go first, then the ones the user chose.
+function bindKeys(keys, more = []) {
+  const rows = KEYS.map(([id, first, where]) => ({ id, first, where, key: keyFor(keys, id) }));
+  const own = more.map(x => ({ ...x, first: parseKey(x.first), where: 'app', key: '' })), chosen = r => typeof keys?.[r.id] === 'string';
+  const all = [...rows, ...own];
+  for (const r of [...own.filter(chosen), ...own.filter(x => !chosen(x))]) {
+    const key = chosen(r) ? keys[r.id] : r.first; // the user can leave a plugin's action without a key: ''
+    if (key && !keyTaken(all, r.id, key)) r.key = key;
+  }
+  return all;
+}
+// The action a key does in the app's window ('app') or in big screen ('big'). rows comes from bindKeys.
+const keyAction = (rows, where, key) => key ? rows.find(r => (r.where === where || r.where === 'all') && r.key === key)?.id : undefined;
+// Why an action can't take a key: 'fixed', the id of the action that has it, or '' when it can.
+function keyTaken(rows, id, key) {
+  if (!key) return '';
+  if (FIXED_KEYS.has(key)) return 'fixed';
+  const { where } = rows.find(r => r.id === id);
+  return rows.find(r => r.id !== id && (r.where === where || r.where === 'all' || where === 'all') && r.key === key)?.id || '';
+}
+// What a plugin's key hook asks for: a message, a web page to open, or its own tab.
+const cleanKey = r => r && typeof r === 'object' ? { text: blockText(r.text, 200), url: https(r.url), tab: r.tab === true } : null;
+// Whether a key writes or edits text, so it can't act while the user is in a field.
+const keyTypes = key => !/^((Ctrl|Alt|Shift|Meta) )*F\d+$/.test(key) && !/^(Ctrl|Alt|Meta) /.test(key);
+
+// Where the walkthrough's card goes: beside the part it is about (a DOMRect), on the first side with room, else over it.
+function placeCard(r, w, h, W, H, gap = 14) {
+  const fit = (v, size, max) => Math.max(8, Math.min(v, max - size - 8)), x = fit(r.left + r.width / 2 - w / 2, w, W), y = fit(r.top + r.height / 2 - h / 2, h, H);
+  if (r.bottom + gap + h <= H - 8) return { left: x, top: r.bottom + gap };
+  if (r.right + gap + w <= W - 8) return { left: r.right + gap, top: y };
+  if (r.left - gap - w >= 8) return { left: r.left - gap - w, top: y };
+  if (r.top - gap - h >= 8) return { left: x, top: r.top - gap - h };
+  return { left: x, top: y };
+}
+
+const LW = { KEYS, keyOf, keyFor, parseKey, bindKeys, cleanKey, keyAction, keyTaken, keyTypes, placeCard, cleanTabs, navTabs, cleanPages, cleanOffers, offerState, fmtSpan, tagChoices, placeMenu, typeahead, isFavorite, toggleFavorite, syncFavorites, nearest, padPress, wallpaper, WALLPAPER, applyEdits, updateKeepsKeys, revertEdits, anySignal, pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, BACKUP_KINDS, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, launchUri, heroicUri, launcherLink, draftFromStore, toggleWish, wishItems, cleanEmulator, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, parseInstallLink, isNewer, pickUpdate, cleanStats, cleanDb, themeStyle, bigStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, parseDesktopEntry, desktopExec, appCategory, macCategory, APP_CATS, iniValue, parseIconTheme, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, fmtDuration, appendPrice, dailyTotals };
 if (typeof module === 'object') module.exports = LW;

@@ -1,5 +1,5 @@
 'use strict';
-/* global S, t, esc, svg, LW, renderPanel, languages, Ext */
+/* global S, t, esc, svg, LW, renderPanel, languages, Ext, withKeys, learnBtns */
 // Static pages for the side panel: About, Help, Legal and first-run Setup.
 
 const DEV = {
@@ -10,6 +10,7 @@ const DEV = {
   coffee: 'https://buymeacoffee.com/choicezero',
   year: 2026,
 };
+const DOCS = 'https://choicezero.github.io/lwnchr/docs/getting-started.html';
 const ACCENTS = ['#5e6ad2', '#4ea7fc', '#4cb782', '#f2994a', '#e5679a'];
 
 const PAGE = {
@@ -31,13 +32,34 @@ const PAGE = {
     servicesTitle: 'Game services', servicesText: 'Game services find the games you installed and the ones you own. Turn on the ones you use. They read files on this computer and send nothing.',
     metaTitle: 'Metadata providers', metaText: 'Metadata providers fetch artwork, descriptions, prices and the store charts. Without one, new shortcuts get no artwork and Explore stays empty.',
     metaPrivacy: 'Each provider gets the names of your shortcuts and your store searches. Turn them all off to keep lwnchr offline.',
-    tourTitle: 'Find your way', tourText: 'Six things worth knowing before you start.',
-    tourLibrary: 'Library', tourLibraryText: 'Your games and shortcuts. Press <kbd>N</kbd> or drop a file on the window to add one, and <kbd>Enter</kbd> to start the selected one.',
-    tourApps: 'Apps', tourAppsText: 'The programs installed on this computer, by category or by your own tags.',
-    tourStore: 'Not installed and Explore', tourStoreText: 'Games you own but haven\'t installed, and what is popular in the stores right now.',
-    tourTags: 'Collections', tourTagsText: 'Press <b>Add to collection</b> in a game\'s details. The <b>Collections</b> tab above your games shows them by collection.',
+    tourTitle: 'Find your way', tourText: 'Ten things worth knowing before you start. The walkthrough shows most of them on the window itself: it closes setup, which you can run again from Settings.',
+    tourLibrary: 'Library', tourLibraryText: 'Your games and shortcuts. Press <kbd>N</kbd> or drop a file on the window to add one, and <kbd>Enter</kbd> to start the selected one. A 3-second countdown runs first, and <kbd>Esc</kbd> cancels it.',
+    tourScan: 'Scan libraries', tourScanText: 'Finds the games installed from Steam, Epic, GOG and the other services you turned on. You choose which ones to import, and it changes nothing in those launchers.',
+    tourDetails: 'Details', tourDetailsText: 'Select a game to see its description, playtime, price and achievements at the side. <b>Edit</b> changes its name, artwork, path and how it runs. <kbd>D</kbd> closes and opens the panel.',
+    tourTags: 'Favorites and collections', tourTagsText: 'Star a game to make it a favorite, or press <b>Add to collection</b> in its details. The tabs above your games show each group.',
+    tourStore: 'Not installed and Explore', tourStoreText: 'Games you own but haven\'t installed, and what is popular in the stores right now. <b>Wishlist</b> and <b>Offers</b> show what you want and what is on sale.',
+    tourApps: 'Apps', tourAppsText: 'The programs installed on this computer, by category or by your own tags. Click one to start it.',
+    tourBig: 'Big screen', tourBigText: 'Press <kbd>B</kbd> to show your library in large type for a TV or handheld. It works with a controller, the arrow keys or the mouse, and has its own themes.',
     tourPlugins: 'Themes and plugins', tourPluginsText: 'Themes change colors and layout. Plugins add stores and services. Get more of both in <b>Settings → Gallery</b>.',
-    tourKeys: 'Search', tourKeysText: 'Press <kbd>/</kbd> to search, the arrow keys to move and <kbd>Esc</kbd> to go back. <b>Help</b> lists every key.',
+    tourKeys: 'Keys', tourKeysText: 'Press <kbd>/</kbd> to search, the arrow keys to move and <kbd>Esc</kbd> to go back. <b>Help</b> lists every key, and <b>Settings → Keyboard</b> changes them.',
+    tourData: 'Your data', tourDataText: 'Everything stays on this computer, with no account. <b>Settings → Data</b> saves your library, settings and plugins to one file, for a backup or another computer.',
+    walk: 'Walkthrough and documentation', walkStart: 'Start the walkthrough', webDocs: 'Read the documentation online',
+    walkHello: 'A look around', walkHelloText: 'This shows you the parts of the window, one at a time. Press <b>Next</b> or <kbd>→</kbd> to go on, <kbd>←</kbd> to go back and <kbd>Esc</kbd> to leave.',
+    walkNav: 'The way around', walkNavText: 'Every page of lwnchr opens from here: your library, the stores, your apps and what your plugins add. You can also show one platform\'s games only, such as Steam\'s.',
+    walkScan: 'Bring in your games', walkScanText: 'Finds the games installed on this computer. Select the ones you want and press <b>Import</b>: lwnchr gets their artwork for you. Scan again after you install something new.',
+    walkAdd: 'Add anything else', walkAddText: 'Press <kbd>N</kbd> or this button to add a game, a program, an emulator\'s ROM or a link by hand. Dropping files on the window works too. Leave <b>Image</b> empty and lwnchr looks for the artwork.',
+    walkList: 'Your library', walkListText: 'Click a game to see its details, or move with the arrow keys. <kbd>Enter</kbd> or the play button starts it after 3 seconds, and <kbd>Esc</kbd> cancels. The star makes it a favorite, and so does <kbd>F</kbd>.',
+    walkFind: 'Find and arrange', walkFindText: 'Press <kbd>/</kbd> to search by name. The menus next to it group and sort your games, by last played or most played for example. The last two buttons switch between a list and a grid.',
+    walkTabs: 'Favorites, collections and hidden games', walkTabsText: 'These tabs narrow the library down. Collections are your own groups, such as Co-op: make one with <b>Add to collection</b> in a game\'s details. Games you hide move to <b>Hidden</b>.',
+    walkPanel: 'Details', walkPanelText: 'The selected game shows here: its description, your playtime, its price in the stores and its achievements. <b>Edit</b> changes everything about it, such as its artwork, its emulator or its Proton version. <kbd>D</kbd> closes and opens this panel.',
+    walkOwned: 'Not installed', walkOwnedText: 'The games you own on Steam, Epic and other stores but haven\'t installed, with their DLC in a tab of its own.',
+    walkExplore: 'Explore', walkExploreText: 'What is trending and most played in the stores now. Search it for any game, and press <b>Add to library</b> to keep one you own somewhere else.',
+    walkWish: 'Wishlist', walkWishText: 'The games on your Steam wishlist, when your profile\'s game details are public, and the ones you add from <b>Explore</b>.',
+    walkOffers: 'Offers', walkOffersText: 'Games given away or on sale in many shops, with how long each offer lasts. You can also compare a game\'s price between shops.',
+    walkApps: 'Apps', walkAppsText: 'The programs installed on this computer, by category. Click one to start it, and give it tags to group them your way.',
+    walkBig: 'Big screen', walkBigText: 'Your library in large type, for a TV or handheld. Open it with this button or <kbd>B</kbd>, and use a controller, the arrow keys or the mouse.',
+    walkSettings: 'Settings', walkSettingsText: 'Themes, plugins, languages, emulators and more. <b>Keyboard</b> changes the keys, <b>Gallery</b> has more themes and plugins, and <b>Data</b> saves everything to one file.',
+    walkHelp: 'That is all', walkHelpText: 'Help answers the common questions: which paths work, emulators, Proton and what to do when a game doesn\'t start. You can start this walkthrough again from there.',
     readyTitle: 'All set', readyText: 'Scan your game services to import what you have, or add a game or app by hand. Everything here is also under Settings.',
     helpBody: `
       <h3>Getting started</h3>
@@ -61,6 +83,7 @@ const PAGE = {
         <dt><kbd>F11</kbd></dt><dd>Fullscreen</dd>
         <dt><kbd>Esc</kbd></dt><dd>Cancel a launch, close the panel or leave delete mode</dd>
       </dl>
+      <p>Change these keys, and the ones of big screen, in <b>Settings → Keyboard</b>.</p>
       <h3>Programs, views and collections</h3>
       <p>Drop files on the window to add executables yourself, or click <b>Add a program manually</b> in <b>Scan libraries</b>. Switch between list and grid with the buttons above the list. Press <b>Add to collection</b> in a game's details to group games. The tabs above the list show all games, your favorites, your collections and the games you hid, for the library open in the sidebar. To add a game you own in another store, such as GOG, search for it in <b>Explore</b>, open its details and press <b>Add to library</b>. Then choose its <b>Store</b> and the program that starts it.</p>
       <h3>Platform libraries</h3>
@@ -127,13 +150,34 @@ const PAGE = {
     servicesTitle: 'Servicios de juegos', servicesText: 'Los servicios de juegos encuentran los juegos que tienes instalados y los que posees. Activa los que uses. Leen archivos de este equipo y no envían nada.',
     metaTitle: 'Proveedores de metadatos', metaText: 'Los proveedores de metadatos obtienen imágenes, descripciones, precios y las listas de las tiendas. Sin ninguno, los accesos nuevos no tienen imagen y Explorar queda vacío.',
     metaPrivacy: 'Cada proveedor recibe los nombres de tus accesos y tus búsquedas en tiendas. Desactívalos todos para usar lwnchr sin conexión.',
-    tourTitle: 'Oriéntate', tourText: 'Seis cosas que conviene saber antes de empezar.',
-    tourLibrary: 'Biblioteca', tourLibraryText: 'Tus juegos y accesos. Pulsa <kbd>N</kbd> o suelta un archivo en la ventana para añadir uno, y <kbd>Enter</kbd> para iniciar el seleccionado.',
-    tourApps: 'Aplicaciones', tourAppsText: 'Los programas instalados en este equipo, por categoría o por tus propias etiquetas.',
-    tourStore: 'No instalados y Explorar', tourStoreText: 'Los juegos que tienes pero no has instalado, y lo más popular en las tiendas ahora mismo.',
-    tourTags: 'Colecciones', tourTagsText: 'Pulsa <b>Añadir a una colección</b> en los detalles de un juego. La pestaña <b>Colecciones</b>, sobre tus juegos, los muestra por colección.',
+    tourTitle: 'Oriéntate', tourText: 'Diez cosas que conviene saber antes de empezar. El recorrido enseña casi todas en la propia ventana: cierra la configuración inicial, que puedes repetir desde Ajustes.',
+    tourLibrary: 'Biblioteca', tourLibraryText: 'Tus juegos y accesos. Pulsa <kbd>N</kbd> o suelta un archivo en la ventana para añadir uno, y <kbd>Enter</kbd> para iniciar el seleccionado. Antes hay una cuenta atrás de 3 segundos, que <kbd>Esc</kbd> cancela.',
+    tourScan: 'Buscar bibliotecas', tourScanText: 'Encuentra los juegos instalados de Steam, Epic, GOG y los demás servicios que activaste. Tú eliges cuáles importar, y no cambia nada en esos lanzadores.',
+    tourDetails: 'Detalles', tourDetailsText: 'Selecciona un juego para ver al lado su descripción, tiempo de juego, precio y logros. <b>Editar</b> cambia su nombre, imagen, ruta y cómo se ejecuta. <kbd>D</kbd> cierra y abre el panel.',
+    tourTags: 'Favoritos y colecciones', tourTagsText: 'Marca un juego con la estrella para hacerlo favorito, o pulsa <b>Añadir a una colección</b> en sus detalles. Las pestañas sobre tus juegos muestran cada grupo.',
+    tourStore: 'No instalados y Explorar', tourStoreText: 'Los juegos que tienes pero no has instalado, y lo más popular en las tiendas ahora mismo. <b>Lista de deseos</b> y <b>Ofertas</b> muestran lo que quieres y lo que está rebajado.',
+    tourApps: 'Aplicaciones', tourAppsText: 'Los programas instalados en este equipo, por categoría o por tus propias etiquetas. Haz clic en uno para iniciarlo.',
+    tourBig: 'Pantalla grande', tourBigText: 'Pulsa <kbd>B</kbd> para ver tu biblioteca en letra grande, para la tele o una consola portátil. Funciona con mando, flechas o ratón, y tiene sus propios temas.',
     tourPlugins: 'Temas y plugins', tourPluginsText: 'Los temas cambian los colores y la disposición. Los plugins añaden tiendas y servicios. Consigue más en <b>Ajustes → Galería</b>.',
-    tourKeys: 'Buscar', tourKeysText: 'Pulsa <kbd>/</kbd> para buscar, las flechas para moverte y <kbd>Esc</kbd> para volver. <b>Ayuda</b> muestra todas las teclas.',
+    tourKeys: 'Teclas', tourKeysText: 'Pulsa <kbd>/</kbd> para buscar, las flechas para moverte y <kbd>Esc</kbd> para volver. <b>Ayuda</b> muestra todas las teclas, y <b>Ajustes → Teclado</b> las cambia.',
+    tourData: 'Tus datos', tourDataText: 'Todo se queda en este equipo, sin cuentas. <b>Ajustes → Datos</b> guarda tu biblioteca, ajustes y plugins en un archivo, como copia de seguridad o para otro equipo.',
+    walk: 'Recorrido y documentación', walkStart: 'Empezar el recorrido', webDocs: 'Leer la documentación en la web',
+    walkHello: 'Un vistazo', walkHelloText: 'Esto te enseña las partes de la ventana, una a una. Pulsa <b>Siguiente</b> o <kbd>→</kbd> para seguir, <kbd>←</kbd> para volver y <kbd>Esc</kbd> para salir.',
+    walkNav: 'Cómo moverte', walkNavText: 'Desde aquí se abren todas las páginas de lwnchr: tu biblioteca, las tiendas, tus aplicaciones y lo que añaden tus plugins. También puedes ver solo los juegos de una plataforma, como Steam.',
+    walkScan: 'Trae tus juegos', walkScanText: 'Encuentra los juegos instalados en este equipo. Selecciona los que quieras y pulsa <b>Importar</b>: lwnchr busca sus imágenes por ti. Vuelve a buscar cuando instales algo nuevo.',
+    walkAdd: 'Añade lo demás', walkAddText: 'Pulsa <kbd>N</kbd> o este botón para añadir a mano un juego, un programa, la ROM de un emulador o un enlace. También puedes soltar archivos en la ventana. Deja <b>Imagen</b> vacía y lwnchr la busca.',
+    walkList: 'Tu biblioteca', walkListText: 'Haz clic en un juego para ver sus detalles, o muévete con las flechas. <kbd>Enter</kbd> o el botón de jugar lo inicia tras 3 segundos, y <kbd>Esc</kbd> lo cancela. La estrella lo hace favorito, igual que <kbd>F</kbd>.',
+    walkFind: 'Busca y ordena', walkFindText: 'Pulsa <kbd>/</kbd> para buscar por nombre. Los menús de al lado agrupan y ordenan tus juegos, por ejemplo por último jugado o más jugado. Los dos últimos botones cambian entre lista y cuadrícula.',
+    walkTabs: 'Favoritos, colecciones y juegos ocultos', walkTabsText: 'Estas pestañas acotan la biblioteca. Las colecciones son tus propios grupos, como Cooperativo: crea una con <b>Añadir a una colección</b> en los detalles de un juego. Los juegos que ocultas pasan a <b>Ocultos</b>.',
+    walkPanel: 'Detalles', walkPanelText: 'Aquí se ve el juego seleccionado: su descripción, tu tiempo de juego, su precio en las tiendas y sus logros. <b>Editar</b> cambia todo lo suyo, como la imagen, el emulador o la versión de Proton. <kbd>D</kbd> cierra y abre este panel.',
+    walkOwned: 'No instalados', walkOwnedText: 'Los juegos que tienes en Steam, Epic y otras tiendas pero no has instalado, con sus DLC en una pestaña propia.',
+    walkExplore: 'Explorar', walkExploreText: 'Lo que es tendencia y lo más jugado ahora en las tiendas. Busca cualquier juego y pulsa <b>Añadir a la biblioteca</b> para guardar uno que tengas en otro sitio.',
+    walkWish: 'Lista de deseos', walkWishText: 'Los juegos de tu lista de deseos de Steam, si los detalles de juegos de tu perfil son públicos, y los que añades desde <b>Explorar</b>.',
+    walkOffers: 'Ofertas', walkOffersText: 'Juegos gratis o rebajados en muchas tiendas, con cuánto dura cada oferta. También puedes comparar el precio de un juego entre tiendas.',
+    walkApps: 'Aplicaciones', walkAppsText: 'Los programas instalados en este equipo, por categoría. Haz clic en uno para iniciarlo, y ponle etiquetas para agruparlos a tu manera.',
+    walkBig: 'Pantalla grande', walkBigText: 'Tu biblioteca en letra grande, para la tele o una consola portátil. Ábrela con este botón o con <kbd>B</kbd>, y usa un mando, las flechas o el ratón.',
+    walkSettings: 'Ajustes', walkSettingsText: 'Temas, plugins, idiomas, emuladores y más. <b>Teclado</b> cambia las teclas, <b>Galería</b> tiene más temas y plugins, y <b>Datos</b> lo guarda todo en un archivo.',
+    walkHelp: 'Eso es todo', walkHelpText: 'La ayuda responde a las dudas habituales: qué rutas valen, los emuladores, Proton y qué hacer si un juego no se inicia. Desde ahí puedes repetir este recorrido.',
     readyTitle: 'Todo listo', readyText: 'Escanea tus servicios de juegos para importar lo que tienes, o añade un juego o app a mano. Todo esto también está en Ajustes.',
     helpBody: `
       <h3>Primeros pasos</h3>
@@ -157,6 +201,7 @@ const PAGE = {
         <dt><kbd>F11</kbd></dt><dd>Pantalla completa</dd>
         <dt><kbd>Esc</kbd></dt><dd>Cancelar un inicio, cerrar el panel o salir del modo borrar</dd>
       </dl>
+      <p>Cambia estas teclas, y las de la pantalla grande, en <b>Ajustes → Teclado</b>.</p>
       <h3>Programas, vistas y colecciones</h3>
       <p>Suelta archivos en la ventana para añadir ejecutables tú mismo, o pulsa <b>Añadir un programa manualmente</b> en <b>Buscar bibliotecas</b>. Cambia entre lista y cuadrícula con los botones sobre la lista. Pulsa <b>Añadir a una colección</b> en los detalles de un juego para agrupar juegos. Las pestañas sobre la lista muestran todos los juegos, tus favoritos, tus colecciones y los que ocultaste, de la biblioteca abierta en la barra lateral. Para añadir un juego que tienes en otra tienda, como GOG, búscalo en <b>Explorar</b>, abre sus detalles y pulsa <b>Añadir a la biblioteca</b>. Después elige su <b>Tienda</b> y el programa que lo inicia.</p>
       <h3>Bibliotecas de plataformas</h3>
@@ -244,7 +289,7 @@ function aboutPage() {
 }
 
 function helpPage() {
-  return floatHtml(pt('help'), pt('helpBody').replace('{lib}', esc(S.info.library)));
+  return floatHtml(pt('help'), learnBtns() + withKeys(pt('helpBody')).replace('{lib}', esc(S.info.library)));
 }
 
 function legalPage() {
@@ -257,7 +302,8 @@ function legalPage() {
 // First-run setup, in steps: look, game services, metadata providers, a tour, then a first shortcut.
 // It floats over the app; see renderOverlay in app.js.
 const SETUP_STEPS = ['welcome', 'servicesTitle', 'metaTitle', 'tourTitle', 'readyTitle'];
-const TOUR = [['gamepad', 'tourLibrary'], ['grid', 'tourApps'], ['store', 'tourStore'], ['tag', 'tourTags'], ['plugins', 'tourPlugins'], ['search', 'tourKeys']];
+const TOUR = [['gamepad', 'tourLibrary'], ['refresh', 'tourScan'], ['details', 'tourDetails'], ['tag', 'tourTags'], ['store', 'tourStore'], ['grid', 'tourApps'],
+  ['big', 'tourBig'], ['plugins', 'tourPlugins'], ['keyboard', 'tourKeys'], ['folder', 'tourData']];
 function setupPage() {
   const step = Math.min(S.setupStep || 0, SETUP_STEPS.length - 1), last = step === SETUP_STEPS.length - 1;
   const warn = key => `<p class="note warn">${svg('warn')}<span>${esc(t(key))}</span></p>`;
@@ -276,11 +322,12 @@ function setupPage() {
       </div>`,
     () => `<p class="desc">${esc(pt('servicesText'))}</p>${Ext.hasServices() ? '' : warn('noServices')}<div class="setup-list">${Ext.setupList('library')}</div>`,
     () => `<p class="desc">${esc(pt('metaText'))}</p><p class="note">${esc(pt('metaPrivacy'))}</p>${Ext.hasProvider('details') || Ext.hasProvider('trending') ? '' : warn('noMeta')}<div class="setup-list">${Ext.setupList('metadata')}</div>`,
-    () => `<p class="desc">${esc(pt('tourText'))}</p>
-      <div class="tour">${TOUR.map(([icon, k]) => `<div>${svg(icon)}<h3>${esc(pt(k))}</h3><p>${pt(`${k}Text`)}</p></div>`).join('')}</div>`,
+    () => `<p class="desc">${esc(pt('tourText'))}</p>${learnBtns()}
+      <div class="tour">${TOUR.map(([icon, k]) => `<div>${svg(icon)}<h3>${esc(pt(k))}</h3><p>${withKeys(pt(`${k}Text`))}</p></div>`).join('')}</div>`,
     () => `<p class="desc">${esc(pt('readyText'))}</p>
       <div class="field setup-start"><button class="btn primary" data-act="libraries">${svg('refresh')}${esc(t('scanLibs'))}</button>
-        <button class="btn" data-act="setup-add">${svg('new')}${esc(pt('addFirst'))}</button></div>`,
+        <button class="btn" data-act="setup-add">${svg('new')}${esc(pt('addFirst'))}</button></div>
+      <h3>${esc(pt('walk'))}</h3>${learnBtns()}`,
   ][step]();
   const goTo = i => `data-act="setup-step" data-step="${i}"`;
   return `<div class="island" role="dialog" aria-modal="true" aria-labelledby="ov-title" tabindex="-1">

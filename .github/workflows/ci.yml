@@ -42,7 +42,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      # Every library plugin against the runner's real files, registry and Xbox query.
+      # Every library plugin against the runner's real files, registry and package query.
       - run: npm run smoke
       # Type-checks the Windows and macOS code. The app job lints and builds the Linux one.
       - uses: dtolnay/rust-toolchain@stable

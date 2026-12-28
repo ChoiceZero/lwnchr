@@ -9,7 +9,7 @@ const API = 'https://www.cheapshark.com/api/1.0';
 const epic = async (ctx, params) => (await ctx.fetchJSON(`${API}/deals?storeID=25&pageSize=60&${params}`)).map(d => {
   const cents = Math.round(d.salePrice * 100), base = Math.round(d.normalPrice * 100);
   return {
-    id: `cs-${d.gameID}`, service: 'epic', name: d.title, steamAppId: d.steamAppID, image: d.steamAppID ? '' : d.thumb, url: `https://www.cheapshark.com/redirect?dealID=${d.dealID}`,
+    id: `cs-${d.gameID}`, service: 'epic', name: d.title, steamAppId: d.steamAppID, image: d.steamAppID ? '' : d.thumb, url: `https://www.cheapshark.com/redirect?dealID=${d.dealID}`, tempUrl: true,
     price: { cents, base, discount: base > cents ? Math.round((1 - cents / base) * 100) : 0, currency: 'USD' },
   };
 });
