@@ -268,10 +268,27 @@ function parseInstallLink(url) {
   return ['plugin', 'theme', 'big', 'lang'].includes(kind) && /^[A-Za-z0-9-]{1,41}$/.test(id) ? { kind, id, gallery: q.get('gallery') || '' } : null;
 }
 
+// The computer a Windows path is on: '' for this one, a name for a network path (\\nas\games), null if it can't be told.
+function pathHost(path) {
+  const s = String(path).replace(/\//g, '\\').replace(/^\\\\\?\\(?=[a-z]:\\)/i, '').replace(/^\\\\\?\\UNC\\/i, '\\\\');
+  if (!/^\\[\\?]/.test(s)) return '';
+  return /^\\\\([^\\@?.][^\\@?]*)(?:\\|$)/.exec(s)?.[1].toLowerCase() ?? null;
+}
+// Whether a Windows path may be on a computer outside the local network. Opening one sends the user's sign-in there, so
+// plugins may not. known: paths whose computers are fine, such as the folders the user typed in the plugin's settings.
+function farPath(path, known = []) {
+  const h = pathHost(path);
+  if (!h) return h === null;
+  const near = /^(?!\d+$|0x)[\w$-]+$|\.(?:local|lan|home|home\.arpa|internal|localdomain|localhost)$|^(?:10|127|169\.254|192\.168|172\.(?:1[6-9]|2\d|3[01]))(?:\.\d{1,3}){1,3}$/;
+  return !near.test(h) && !known.some(k => pathHost(k) === h);
+}
+
 // A gallery link to the base URL its files are fetched from: a GitHub repo (optionally /tree/<branch>) maps to its raw
 // files; any other https:// folder or gallery.json link is used as is. Anything else is null.
 function galleryBase(url) {
   const s = String(url ?? '').trim();
+  // "." and ".." parts would load from another place than the link shows.
+  if (/\/(?:\.|%2e){1,2}(?:\/|$)/i.test(s)) return null;
   const gh = s.match(/^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:\/tree\/([\w./-]+?))?\/?$/);
   if (gh) return `https://raw.githubusercontent.com/${gh[1]}/${gh[2]}/${gh[3] || 'HEAD'}/`;
   if (/^https:\/\/[a-z0-9.-]+(:\d+)?(\/[\w.~%+-]+)*\/?$/i.test(s) && !/[?#]/.test(s)) return s.replace(/\/?(gallery\.json)?$/, '/');
@@ -495,11 +512,10 @@ function padPress(held, pad, now) {
 }
 
 const LAYOUT = { sidebar: ['left', 'right', 'hidden'], panel: ['right', 'left', 'bottom'], toolbar: ['top', 'bottom', 'left', 'right'], density: ['comfortable', 'compact'] };
-// Raw theme CSS may not load anything from the network: escapes (u\\72l) are dropped so url() can't hide,
-// then @import rules, url() (except data: URIs) and quoted URLs (image-set("https://…")) go. v: text, or a list of lines.
-const themeCss = v => [v].flat().filter(x => typeof x === 'string').join('\n').slice(0, 100000).replace(/\\/g, '').replace(/@import[^;]*;?/gi, '')
-  .replace(/url\s*\([^)]*\)/gi, u => /^url\s*\(\s*['"]?data:/i.test(u) ? u : 'none')
-  .replace(/(["'])\s*(?:[a-z][a-z0-9+.-]*:)?\/\/[^"']*\1/g, '""');
+// Raw theme CSS may not load anything from the network: escapes (u\\72l) are dropped so url() can't hide, then @import
+// rules, url() (except data: URIs) and the functions that load a quoted URL (image-set) go. v: text, or a list of lines.
+const themeCss = v => [v].flat().filter(x => typeof x === 'string').join('\n').slice(0, 100000).replace(/\\/g, '').replace(/@import[^;]*;?/gi, ' ')
+  .replace(/url\s*\((?!\s*['"]?data:)[^)]*\)?/gi, 'none').replace(/(?:image-set|image|src)\s*\(/gi, 'none(');
 // Theme values: no escapes (they can spell url), and no function that loads a resource.
 const cssSafe = v => typeof v === 'string' && v.length < 300 && !/[;{}<>\\]|(?:url|image-set|image|src|element|cross-fade)\s*\(|expression|@import/i.test(v);
 
@@ -1256,5 +1272,5 @@ function placeCard(r, w, h, W, H, gap = 14) {
   return { left: x, top: y };
 }
 
-const LW = { KEYS, keyOf, keyFor, parseKey, bindKeys, cleanKey, keyAction, keyTaken, keyTypes, placeCard, cleanTabs, navTabs, cleanPages, cleanOffers, offerState, fmtSpan, tagChoices, placeMenu, typeahead, isFavorite, toggleFavorite, syncFavorites, nearest, padPress, wallpaper, WALLPAPER, applyEdits, updateKeepsKeys, revertEdits, anySignal, pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, BACKUP_KINDS, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, launchUri, heroicUri, launcherLink, draftFromStore, toggleWish, wishItems, cleanEmulator, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, parseInstallLink, isNewer, pickUpdate, cleanStats, cleanDb, themeStyle, bigStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, parseDesktopEntry, desktopExec, appCategory, macCategory, APP_CATS, iniValue, parseIconTheme, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, fmtDuration, appendPrice, dailyTotals };
+const LW = { farPath, KEYS, keyOf, keyFor, parseKey, bindKeys, cleanKey, keyAction, keyTaken, keyTypes, placeCard, cleanTabs, navTabs, cleanPages, cleanOffers, offerState, fmtSpan, tagChoices, placeMenu, typeahead, isFavorite, toggleFavorite, syncFavorites, nearest, padPress, wallpaper, WALLPAPER, applyEdits, updateKeepsKeys, revertEdits, anySignal, pluginConflicts, upgradeManifest, makeBackup, readBackup, applyBackup, backupIds, BACKUP_KINDS, sqliteRows, STORE_REGIONS, pluginIssues, TYPE_HOOKS, num0, appId, cleanMeta, cleanPrice, cleanStoreItem, launchUri, heroicUri, launcherLink, draftFromStore, toggleWish, wishItems, cleanEmulator, parseBinaryVdf, steamLang, steamLangs: STEAM_LANGS, steamAchievements, parseTropusr, parseTrophyXml, mergeAchievements, localeEnv, safeHtml, galleryBase, parseInstallLink, isNewer, pickUpdate, cleanStats, cleanDb, themeStyle, bigStyle, parseEnv, fitEncoded, markdown, norm, isUri, detectPlatform, platformOf, storeUrl, matches, sortGames, parseTags, groupGames, parseDesktopEntry, desktopExec, appCategory, macCategory, APP_CATS, iniValue, parseIconTheme, steamIdFromPath, parseVdf, isSteamTool, parseRegQuery, splitArgs, pickSteamMatch, decodeEntities, fmtDuration, appendPrice, dailyTotals };
 if (typeof module === 'object') module.exports = LW;

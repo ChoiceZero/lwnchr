@@ -171,6 +171,18 @@ test('galleryBase turns GitHub links into raw base URLs', () => {
   assert.equal(L.galleryBase('http://github.com/a/b'), null);
   assert.equal(L.galleryBase('https://example.com/gallery.json'), 'https://example.com/');
   assert.equal(L.galleryBase('https://example.com/a?b=1'), null);
+  // The link must show where its files come from.
+  for (const u of ['https://github.com/a/b/tree/../../../evil/repo/HEAD', 'https://github.com/a/..', 'https://example.com/a/%2E%2e/evil/', 'https://example.com/a/.%2e'])
+    assert.equal(L.galleryBase(u), null, u);
+});
+
+test('farPath tells a path outside the local network from the paths plugins may read', () => {
+  for (const p of ['C:\\Games', '\\\\?\\C:\\Games', 'C:/Games', '\\Games', 'games', '\\\\nas\\games', '//NAS/games', '\\\\?\\UNC\\nas\\games', '\\\\wsl$\\Ubuntu', '\\\\wsl.localhost\\Ubuntu', '\\\\nas.local\\g', '\\\\192.168.1.5\\g', '\\\\10.0.0.2\\g'])
+    assert.equal(L.farPath(p), false, p);
+  for (const p of ['\\\\example.com\\x', '//example.com/x', '/\\example.com/x', '\\\\?\\UNC\\example.com\\x', '//?/unc/example.com/x', '\\\\.\\UNC\\example.com\\x', '\\??\\UNC\\example.com\\x', '\\\\?\\GLOBALROOT\\x', '\\\\nas@80\\x', '\\\\8.8.8.8\\x', '\\\\134744072\\x', '\\\\0x08080808\\x', '\\\\172.32.0.1\\x', '\\\\\\example.com\\x', '\\\\10.evil.com\\x'])
+    assert.equal(L.farPath(p), true, p);
+  // A server the user typed in the plugin's settings.
+  assert.equal(L.farPath('\\\\Files.example.com\\roms\\a.nes', [true, '//files.example.com/roms']), false);
 });
 
 test('isNewer compares versions', () => {
@@ -197,7 +209,11 @@ test('themeStyle validates values and builds the layout grid', () => {
   assert.equal(L.themeStyle({ css: '.a{background:url("https://t.co/p.gif")} .b{background:url(data:image/png;base64,AA)}' }).css,
     '.a{background:none} .b{background:url(data:image/png;base64,AA)}');
   assert.equal(L.themeStyle({ css: '@import "https://x/a.css"; .a{background:u\\72l(https://x/p.gif)} .b{background:image-set("//x/p.png" 1x)} .c{content:"Note: hi"}' }).css,
-    ' .a{background:u72l(https://x/p.gif)} .b{background:image-set("" 1x)} .c{content:"Note: hi"}');
+    '  .a{background:u72l(https://x/p.gif)} .b{background:none("//x/p.png" 1x)} .c{content:"Note: hi"}');
+  // Text the address could hide behind: an unclosed url() or string, a quote inside it, "url(data:" before it.
+  for (const css of ['a{background:url(https://x/1', 'a{background:image-set("https://x/a\'b" 1x)}', 'a{background:image-set("https://x/1', 'a{background:src("https:x/1")}',
+    'a{content:"url(data:";background:url(https://x/1)}', '@im@import;port "https:x/a.css";'])
+    assert.doesNotMatch(L.themeStyle({ css }).css, /(url|image-set|image|src)\s*\((?!data:)|@import/, css);
 });
 
 // Builds binary KeyValues the way Steam writes its appcache/stats files.

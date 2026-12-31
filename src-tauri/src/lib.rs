@@ -17,7 +17,15 @@ fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(dir)
 }
 
-/// The library JSON, or None for a first run. A corrupt file is kept as library.json.bak (or library.<time>.json.bak).
+/// Writes to a temp file, then renames it, so a crash or a power cut never leaves half a file.
+fn write_file(tmp: &Path, file: &Path, text: &str) -> Result<(), String> {
+    use std::io::Write;
+    fs::File::create(tmp)
+        .and_then(|mut f| f.write_all(text.as_bytes()).and_then(|()| f.sync_all()))
+        .and_then(|()| fs::rename(tmp, file))
+        .map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 fn store_load(app: AppHandle) -> Result<Option<String>, String> {
     let file = data_dir(&app)?.join("library.json");
@@ -29,8 +37,13 @@ fn store_load(app: AppHandle) -> Result<Option<String>, String> {
             }
         }
     }
-    match fs::read_to_string(&file) {
-        Ok(text) if serde_json::from_str::<serde_json::Value>(&text).is_ok() => Ok(Some(text)),
+    read_library(&file)
+}
+
+/// The library JSON, or None for a first run. A corrupt file is kept as library.json.bak (or library.<time>.json.bak).
+fn read_library(file: &Path) -> Result<Option<String>, String> {
+    match fs::read(file).map(String::from_utf8) {
+        Ok(Ok(text)) if serde_json::from_str::<serde_json::Value>(&text).is_ok() => Ok(Some(text)),
         Ok(_) => {
             // Never replace an earlier backup: the first corrupt copy may be the only recoverable one.
             let mut bak = file.with_extension("json.bak");
@@ -38,7 +51,8 @@ fn store_load(app: AppHandle) -> Result<Option<String>, String> {
                 let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
                 bak = file.with_extension(format!("{secs}.json.bak"));
             }
-            let _ = fs::rename(&file, bak);
+            // An error here must stop the start: the next save would replace the only copy.
+            fs::rename(file, bak).map_err(|e| e.to_string())?;
             Ok(None)
         }
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
@@ -46,7 +60,6 @@ fn store_load(app: AppHandle) -> Result<Option<String>, String> {
     }
 }
 
-/// Write to a temp file, then rename, so a crash never leaves half a library.
 #[tauri::command]
 fn store_save(app: AppHandle, data: String) -> Result<(), String> {
     serde_json::from_str::<serde_json::Value>(&data).map_err(|e| e.to_string())?;
@@ -54,9 +67,7 @@ fn store_save(app: AppHandle, data: String) -> Result<(), String> {
     static SAVING: std::sync::Mutex<()> = std::sync::Mutex::new(());
     let _one = SAVING.lock().unwrap_or_else(|e| e.into_inner());
     let dir = data_dir(&app)?;
-    let tmp = dir.join("library.json.tmp");
-    fs::write(&tmp, data).map_err(|e| e.to_string())?;
-    fs::rename(tmp, dir.join("library.json")).map_err(|e| e.to_string())
+    write_file(&dir.join("library.json.tmp"), &dir.join("library.json"), &data)
 }
 
 /// Writes an export to a .json file the user picked in the save dialog (or the pre-import copy of the library).
@@ -67,9 +78,7 @@ fn export_write(path: String, text: String) -> Result<(), String> {
         return Err("Exports are saved as .json files".into());
     }
     serde_json::from_str::<serde_json::Value>(&text).map_err(|e| e.to_string())?;
-    let tmp = file.with_extension("json.tmp");
-    fs::write(&tmp, text).map_err(|e| e.to_string())?;
-    fs::rename(tmp, file).map_err(|e| e.to_string())
+    write_file(&file.with_extension("json.tmp"), &file, &text)
 }
 
 /// Path of a file in the user's plugins, themes, bigthemes or langs folder. Names are plain segments: no `..`, no absolute paths.
@@ -116,9 +125,7 @@ fn user_write(app: AppHandle, kind: String, path: String, text: String) -> Resul
     if let Some(dir) = file.parent() {
         fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     }
-    let tmp = file.with_extension("tmp");
-    fs::write(&tmp, text).map_err(|e| e.to_string())?;
-    fs::rename(tmp, file).map_err(|e| e.to_string())
+    write_file(&file.with_extension("tmp"), &file, &text)
 }
 
 /// Deletes one plugin folder or theme file.
@@ -543,4 +550,25 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running lwnchr");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_corrupt_library_is_set_aside_and_a_good_one_is_read_back() {
+        let dir = std::env::temp_dir().join(format!("lwnchr-test-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("library.json");
+        assert_eq!(read_library(&file), Ok(None));
+        write_file(&dir.join("library.json.tmp"), &file, "{}").unwrap();
+        assert_eq!(read_library(&file), Ok(Some("{}".into())));
+        // Not even text: what a bad disk or a power cut leaves.
+        fs::write(&file, [0xff, 0xfe, 0]).unwrap();
+        assert_eq!(read_library(&file), Ok(None));
+        assert_eq!(fs::read(dir.join("library.json.bak")).unwrap(), [0xff, 0xfe, 0]);
+        assert!(!file.exists());
+        fs::remove_dir_all(dir).unwrap();
+    }
 }
