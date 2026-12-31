@@ -27,9 +27,12 @@
       "csp": "default-src 'self'; img-src 'self' https: asset: http://asset.localhost data:; style-src 'self' 'unsafe-inline'; script-src 'self' blob: tauri://localhost http://tauri.localhost; connect-src 'self' ipc: http://ipc.localhost",
       "assetProtocol": {
         "enable": true,
-        "scope": [
-          "**"
-        ]
+        "scope": {
+          "allow": [
+            "**"
+          ],
+          "requireLiteralLeadingDot": false
+        }
       }
     }
   },

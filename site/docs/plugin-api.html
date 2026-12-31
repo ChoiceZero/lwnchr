@@ -83,7 +83,7 @@ lwnchr.register({
   <li><code>id</code> stays the same between scans: the user's tags are kept by it.</li>
   <li><code>category</code> is one of <code>AudioVideo</code>, <code>Development</code>, <code>Education</code>, <code>Game</code>, <code>Graphics</code>, <code>Network</code>, <code>Office</code>, <code>Science</code>, <code>Settings</code>, <code>System</code>, <code>Utility</code> or <code>Other</code>, which lwnchr translates, or any other text, shown as is.</li>
   <li><code>path</code> and <code>args</code> are the program and its arguments. A file the system can't run is opened with its default app.</li>
-  <li><code>icon</code> is a local file path or an inline image (<code>data:image/png;base64,…</code>, also SVG and ICO). lwnchr can't show files under hidden folders such as <code>~/.local</code> by path, so give those inline.</li>
+  <li><code>icon</code> is a local file path or an inline image (<code>data:image/png;base64,…</code>, also SVG and ICO). lwnchr 1.1.1 and older can't show files under hidden folders such as <code>~/.local</code> by path, so give those inline if your plugin supports them.</li>
 </ul>
 <p>Every apps plugin's list is shown. <code>LW.parseDesktopEntry</code>, <code>LW.desktopExec</code>, <code>LW.appCategory</code>, <code>LW.parseIconTheme</code> and <code>LW.iniValue</code> help read the Linux menu and icon themes.</p>
 

@@ -37,8 +37,8 @@
 <h2>What a plugin can reach</h2>
 <p>Every plugin states the access it needs in its manifest, and its card shows it:</p>
 <ul>
-  <li><code>fs</code>: read files and folders, except lwnchr's own data folder (your library and every plugin's saved keys) and the folder older Electron builds used.</li>
-  <li><code>registry</code>: read the Windows registry.</li>
+  <li><code>fs</code>: read files and folders, except lwnchr's own data folder (your library and every plugin's saved keys) and the folder older Electron builds used. On Windows, a network path (<code>\\server\folder</code>) must be on your local network, or on a server you typed in the plugin's settings.</li>
+  <li><code>registry</code>: read the Windows registry of this computer.</li>
   <li><code>network</code>: fetch data from the host names it lists, and no others.</li>
   <li><code>library</code>: read your games, playtime, sessions and owned games. Such a plugin must state a data usage policy, and doesn't install or run until you accept it.</li>
 </ul>

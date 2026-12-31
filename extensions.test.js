@@ -101,6 +101,27 @@ test("plugins with file access can't read the Electron builds' folder either", a
   assert.equal(await a.run("inDataDir('/cfg/lwnchr/library.json')"), true);
   assert.equal(await a.run("inDataDir('/data/lwnchr/library.json')"), true);
   assert.equal(await a.run("inDataDir('/cfg/other/file.json')"), false);
+  assert.equal(await a.run("inDataDir('/cfg/lwnchr-other/file.json')"), false);
+  // The same folder by another path, and in another case (Windows and macOS).
+  assert.equal(await a.run("inDataDir('/mnt/disk/Data/LWNCHR/library.json')"), true);
+  assert.equal(await a.run("inDataDir('/data/lwnchr')"), true);
+});
+
+test("a plugin on Windows can't make it sign in to a computer outside the network", async () => {
+  const a = app({ old: { ...OLD, platforms: ['windows'], permissions: ['fs', 'registry'] }, state: { enabled: true, config: { folder: '\\\\files.example.com\\roms' } } });
+  const opened = [];
+  Object.assign(a.c.S.info, { platform: 'windows', data_dir: 'C:\\Data\\lwnchr', appdata: 'C:\\Data' });
+  a.c.api.fs = { realpath: async p => { opened.push(p); return p; }, exists: async () => true };
+  a.c.api.winQuery = async (kind, args) => { opened.push(args[0]); return 'ok'; };
+  const call = (fn, ...args) => a.run(`hostCall(Ext.plugins[0], ${JSON.stringify(fn)}, ${JSON.stringify(args)})`);
+  for (const [fn, arg] of [['fs.exists', '\\\\evil.example\\x'], ['fs.realpath', '//evil.example/x'], ['icons', ['\\\\evil.example\\x.lnk']], ['reg', '\\\\evil.example\\HKLM\\x'], ['reg', undefined]])
+    await assert.rejects(call(fn, arg), undefined, fn);
+  assert.deepEqual(opened.filter(p => /evil/.test(p)), []); // refused before anything opened it
+  assert.equal(await call('fs.exists', 'D:\\Games'), true);
+  assert.equal(await call('fs.exists', '\\\\nas\\games'), true);
+  assert.equal(await call('fs.exists', '\\\\files.example.com\\roms\\a.nes'), true); // typed in its settings
+  assert.equal(await call('reg', 'HKCU\\Software\\Valve', '/v', 'x'), 'ok');
+  assert.deepEqual(['/home/u/a.png', 'C:\\a.png', '//evil.example/a.png', '/\\evil.example/a.png'].map(p => a.run(`localImage(${JSON.stringify(p)})`)), ['/home/u/a.png', 'C:\\a.png', '', '']);
 });
 
 test('an update that stops calling a key secret asks for it again', async () => {

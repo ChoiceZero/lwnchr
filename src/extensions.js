@@ -327,12 +327,14 @@ let dataDirsReal;
 // Whether a path (after links and .. are resolved) is lwnchr's data folder or inside it. The Electron builds' folder
 // (<config>/lwnchr) counts too: the old library copy that migration leaves there holds the same keys.
 async function inDataDir(path) {
-  const win = S.info.platform === 'windows', norm = p => { const s = String(p).replace(/\\/g, '/').replace(/\/+$/, ''); return win ? s.toLowerCase() : s; };
-  const sep = win ? '\\' : '/', dirs = [S.info.data_dir, S.info.appdata && `${S.info.appdata}${sep}lwnchr`].filter(Boolean);
-  dataDirsReal ??= (await Promise.all(dirs.map(d => api.fs.realpath(d)))).map(norm);
+  // Compared by its last two names, in any case: the same folder has other paths too (\\localhost\C$, a bind mount).
+  const norm = p => `/${String(p).replace(/\\/g, '/').replace(/^\/+|\/+$/g, '').toLowerCase()}/`;
+  const sep = S.info.platform === 'windows' ? '\\' : '/', dirs = [S.info.data_dir, S.info.appdata && `${S.info.appdata}${sep}lwnchr`].filter(Boolean);
+  dataDirsReal ??= (await Promise.all(dirs.map(d => api.fs.realpath(d)))).map(d => /(?:\/[^/]+){1,2}\/$/.exec(norm(d))[0]);
   const real = norm(await api.fs.realpath(path));
-  return dataDirsReal.some(dir => real === dir || real.startsWith(dir + '/'));
+  return dataDirsReal.some(dir => real.includes(dir));
 }
+const offNetwork = (p, path) => S.info.platform === 'windows' && LW.farPath(path, [S.info.home, S.info.appdata, S.info.programdata, ...Object.values(pluginState(p.id).config || {})]);
 
 // One request from a plugin. Only what its manifest asked for is allowed.
 // signal ends with the plugin's run, so its requests stop when the frame goes.
@@ -345,6 +347,8 @@ async function hostCall(p, fn, args, signal) {
     case 'fs.read': case 'fs.readBytes': case 'fs.list': case 'fs.exists': case 'fs.realpath':
       if (!has('fs')) refuse('This plugin has no "fs" permission');
       if (typeof arg !== 'string') refuse('Path must be a string');
+      // Before anything opens the path, realpath included.
+      if (offNetwork(p, arg)) refuse('Files on computers outside your network are off limits to plugins');
       // lwnchr's own folder holds the library and every plugin's saved keys: no plugin reads it.
       if (await inDataDir(arg)) refuse("lwnchr's data folder is off limits to plugins");
       return api.fs[fn.slice(3)](arg);
@@ -355,9 +359,12 @@ async function hostCall(p, fn, args, signal) {
     case 'icons':
       if (!has('fs')) refuse('This plugin has no "fs" permission');
       if (!Array.isArray(arg) || arg.length > 2000 || arg.some(x => typeof x !== 'string' || !/\.(lnk|exe)$/i.test(x))) refuse('Icons are read for up to 2000 .lnk or .exe paths');
+      if (arg.some(x => offNetwork(p, x))) refuse('Files on computers outside your network are off limits to plugins');
       return api.winQuery('icons', arg);
     case 'reg':
       if (!has('registry')) refuse('This plugin has no "registry" permission');
+      // reg.exe also reads other computers: \\name\HKLM\…
+      if (!/^HK/i.test(arg)) refuse('A registry key starts with HK');
       return api.winQuery('reg', (args || []).map(String).slice(0, 3));
     case 'win':
       if (!has('registry') || !['packages', 'xbox'].includes(arg)) refuse('Unknown Windows query'); // 'xbox': see win_query in lib.rs
@@ -837,7 +844,8 @@ function setLang(id) {
 
 /* ---------- achievements ---------- */
 const TROPHY_GRADES = ['platinum', 'gold', 'silver', 'bronze'];
-const localImage = v => /^(\/|[A-Za-z]:\\)/.test(str(v, 2000)) ? str(v, 2000) : '';
+// Not //name or /\name, which Windows opens on another computer.
+const localImage = v => /^(\/(?![\\/?])|[A-Za-z]:\\)/.test(str(v, 2000)) ? str(v, 2000) : '';
 const cleanAchievement = a => ({
   id: str(String(a?.id ?? ''), 200), name: str(a?.name, 300), description: str(a?.description, 1000) || undefined,
   icon: httpsOnly(a?.icon) || localImage(a?.icon) || undefined, unlocked: !!a?.unlocked, hidden: !!a?.hidden || undefined,

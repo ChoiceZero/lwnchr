@@ -22,11 +22,21 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - The sidebar and Settings draw faster with many plugins.
 - lwnchr reads files without holding up the window, so it stays responsive while plugins look for games. Binary files, such as Steam's achievement data, load much faster.
 - Sorting a big library by name is faster.
+- **Not installed**, **Explore** and **Wishlist** draw and search much faster with a big library.
+- Plugins on Windows can only open network folders on your local network, or on a server you typed in their settings. They can't read another computer's registry.
 
 ### Fixed
 - Big screen no longer stops halfway to a game when the library is redrawn while it scrolls.
 - The store filter in **Not installed**, **Explore** and **Wishlist** left out Amazon and every store a plugin adds.
 - A plugin that reads a slow network folder or a named pipe no longer freezes the window.
+- A library file so damaged that it isn't text no longer leaves the window empty: lwnchr keeps it as `library.json.bak`, as it does with other corrupt files. If the library can't be read or set aside, the window says why.
+- A power cut while lwnchr saves can no longer leave an empty library, plugin or export.
+- Pictures in hidden folders, such as RPCS3's trophy icons in `~/.config`, show on Linux and macOS.
+
+### Security
+- A theme's `css` could still load a picture from the network with unusual CSS. `image-set()`, `image()` and `src()` no longer work there; `url()` with a `data:` URL does.
+- Plugins can't reach lwnchr's data folder through another path to it.
+- A gallery link with `..` in it is refused, since its files would come from another place than the link shows.
 
 ## 1.1.1
 

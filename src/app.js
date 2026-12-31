@@ -833,11 +833,10 @@ async function loadStore(which) {
   if (S.main !== 'library') renderStore();
 }
 
-// A store item is "in the library" when a shortcut points at the same game.
-function inLibrary(g) {
-  const n = LW.norm(g.name);
-  return S.games.some(x => (g.steamAppId && (x.steamAppId || LW.steamIdFromPath(x.path)) === g.steamAppId)
-    || (g.launch && x.path === g.launch) || LW.norm(x.name) === n);
+// A store item is "in the library" when a shortcut points at the same game. Returns the check, to run on a whole list.
+function inLibrary() {
+  const ids = new Set(S.games.map(x => x.steamAppId || LW.steamIdFromPath(x.path))), paths = new Set(S.games.map(x => x.path)), names = new Set(S.games.map(x => LW.norm(x.name)));
+  return g => (!!g.steamAppId && ids.has(g.steamAppId)) || (!!g.launch && paths.has(g.launch)) || names.has(LW.norm(g.name));
 }
 
 // Mark Explore results the user owns, using the owned list (Steam by app id, Epic and GOG by name).
@@ -845,10 +844,10 @@ function withOwnership(list) {
   const owned = listOf(S.store.owned);
   const byKey = new Map(owned.map(g => [g.key, g]));
   const byId = new Map(owned.filter(g => g.service === 'steam').map(g => [g.steamAppId, g]));
-  const byName = new Map(owned.map(g => [`${g.service}:${LW.norm(g.name)}`, g]));
+  const byName = new Map(owned.map(g => [`${g.service}:${LW.norm(g.name)}`, g])), has = inLibrary();
   return list.map(g => {
     const o = byKey.get(g.key) || (g.service === 'steam' && byId.get(g.steamAppId)) || byName.get(`${g.service}:${LW.norm(g.name)}`);
-    const lib = inLibrary(g);
+    const lib = has(g);
     return o || lib ? { ...g, owned: true, installed: !!o?.installed || lib } : g;
   });
 }
@@ -863,7 +862,8 @@ function storeSource() {
   const st = S.store, q = st.q.trim();
   if (S.main === 'owned') {
     if (!Array.isArray(st.owned)) return { state: st.owned?.error ? 'error' : 'loading' };
-    return { items: st.owned.filter(g => !g.dlc === !st.dlc && !g.installed && !inLibrary(g)), empty: st.dlc ? 'dlcEmpty' : 'ownedEmpty' };
+    const has = inLibrary();
+    return { items: st.owned.filter(g => !g.dlc === !st.dlc && !g.installed && !has(g)), empty: st.dlc ? 'dlcEmpty' : 'ownedEmpty' };
   }
   if (S.main === 'wishlist') {
     const items = withOwnership(LW.wishItems(myWishes(), listOf(st.wishlist)));
@@ -1192,7 +1192,7 @@ function storeInfoHtml(g) {
   const loading = `<small>${esc(t('loading'))}</small>`;
   // A game that only a service's own wishlist has is removed there.
   const wish = wished(g) || (!g.owned && !g.dlc && !listed(g)) ? `<button class="btn sm" data-act="store-wish" data-key="${esc(g.key)}">${svg('heart')}${esc(t(wished(g) ? 'wishRemove' : 'wishAdd'))}</button>` : '';
-  const add = g.dlc || inLibrary(g) ? '' : `${g.launch && !g.installed ? `<button class="btn sm primary" data-act="store-install" data-key="${esc(g.key)}" title="${esc(g.launch)}">${svg('external')}${esc(t('installWith', launcherOf(g.launch)))}</button>` : ''}<button class="btn sm" data-act="store-add" data-key="${esc(g.key)}">${svg('new')}${esc(t('addLib'))}</button>`;
+  const add = g.dlc || inLibrary()(g) ? '' : `${g.launch && !g.installed ? `<button class="btn sm primary" data-act="store-install" data-key="${esc(g.key)}" title="${esc(g.launch)}">${svg('external')}${esc(t('installWith', launcherOf(g.launch)))}</button>` : ''}<button class="btn sm" data-act="store-add" data-key="${esc(g.key)}">${svg('new')}${esc(t('addLib'))}</button>`;
   const rows = [['developer', m.developer], ['publisher', m.publisher], ['release', m.release], ['genres', m.genres], ['reviews', m.reviews]].filter(r => r[1]);
   return `<div class="hero">${storeArt(g, `<img src="${esc(g.hero || g.image)}" data-fallback="${esc(g.image)}" alt="">`)}<span class="chip">${platIcon(g.service)}${esc(platLabel(g.service))}</span></div>
     <div class="card">
@@ -1923,4 +1923,7 @@ document.addEventListener('mousemove', e => {
   recordPrices();
   setInterval(() => { checkUpdate(); Stats.refresh(); recordPrices(); }, 24 * 3600e3); // for a lwnchr that stays open
   Ext.takeLink(); // lwnchr was started by an lwnchr:// link
-})();
+})().catch(e => { // Nothing is drawn yet when the library can't be read; an empty window wouldn't say why.
+  if (!S.ready) document.body.textContent = `lwnchr: ${e?.message || e}`;
+  throw e;
+});
