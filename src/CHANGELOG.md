@@ -36,6 +36,7 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - Searching **Explore** shows everything the stores find, so `gta` lists Grand Theft Auto.
 - Enter on a link or on **View as table** in the details panel no longer starts the game too.
 - A **Fetch** that fails keeps the game's artwork. Saving after it dropped the wide picture.
+- **Epic Games Store** lists only free games, not discounted ones, and its links work. **Game giveaways** shows yen and won prices right, and **Lutris** lists a second install of a game.
 - Merging a backup adds the games without a path. They were left out when the library already had one without a path.
 - A second new language pack no longer gets an id that broke every price and number once it was chosen. Ids like that are refused.
 - When a plugin, theme or language pack can't be removed, lwnchr says why.
