@@ -33,6 +33,9 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - A power cut while lwnchr saves can no longer leave an empty library, plugin or export.
 - Pictures in hidden folders, such as RPCS3's trophy icons in `~/.config`, show on Linux and macOS.
 - Games with names in Japanese, Chinese, Cyrillic and other alphabets no longer count as the same game. **Not installed** hid them all once one was in the library, and they could get another game's details or achievements.
+- Searching **Explore** shows everything the stores find, so `gta` lists Grand Theft Auto.
+- Enter on a link or on **View as table** in the details panel no longer starts the game too.
+- A **Fetch** that fails keeps the game's artwork. Saving after it dropped the wide picture.
 
 ### Security
 - A theme's `css` could still load a picture from the network with unusual CSS. `image-set()`, `image()` and `src()` no longer work there; `url()` with a `data:` URL does.

@@ -869,7 +869,7 @@ function storeSource() {
     const items = withOwnership(LW.wishItems(myWishes(), listOf(st.wishlist)));
     return !items.length && st.wishlist === 'loading' ? { state: 'loading' } : { items, empty: 'wishEmpty' };
   }
-  if (q.length > 1 && st.search?.q === q) return { items: withOwnership(st.search.items), pending: st.search.pending };
+  if (q.length > 1 && st.search?.q === q) return { items: withOwnership(st.search.items), pending: st.search.pending, found: true };
   const list = st[st.sort];
   if (!Array.isArray(list)) return { state: list?.error ? 'error' : 'loading' };
   return { items: withOwnership(list) };
@@ -983,7 +983,7 @@ function renderStoreGrid() {
   if (src.state) { grid.className = 'store-empty'; grid.textContent = t(src.state === 'error' ? 'storeError' : 'loading'); return; }
   const q = S.store.q.trim();
   const svc = S.store.svc;
-  const items = src.items.filter(g => (svc === 'hidden' ? storeHidden(g) : storeShown(g) && (svc === 'all' || g.service === svc)) && (S.settings.showAdult || !g.adult) && LW.matches(g, q));
+  const items = src.items.filter(g => (svc === 'hidden' ? storeHidden(g) : storeShown(g) && (svc === 'all' || g.service === svc)) && (S.settings.showAdult || !g.adult) && (src.found || LW.matches(g, q)));
   grid.className = items.length ? 'store-grid' : 'store-empty';
   if (!items.length) { grid.textContent = t(src.pending ? 'storeSearching' : !q && src.empty ? src.empty : 'storeNone'); return; }
   grid.innerHTML = items.map(storeCard).join('');
@@ -1741,9 +1741,11 @@ document.addEventListener('click', async e => {
     case 'fetch': {
       const d = readForm(), draft = S.draft;
       b.disabled = true;
-      // Fetch replaces the artwork the user is asking about.
+      // Fetch replaces the artwork the user is asking about, and a failed one leaves it.
+      const { image, hero } = d;
       d.image = '';
       const ok = await fetchMeta(d, $('#fetch-note'));
+      if (!d.image) Object.assign(d, { image, hero });
       if (S.draft !== draft || S.mode !== 'edit') return; // the editor closed or opened another game meanwhile
       const f = $('#form'); // gone while an install link covers the editor, which is redrawn from the draft
       if (ok && f) {
@@ -1871,7 +1873,7 @@ document.addEventListener('keydown', e => {
     e.preventDefault();
     const n = ids[Math.max(0, Math.min(ids.length - 1, i < 0 ? 0 : i + step))];
     if (n) { select(n); $('#list .sel')?.scrollIntoView({ block: 'nearest' }); }
-  } else if (e.key === 'Enter' && !e.target.closest?.('button') && S.sel && S.mode === 'view') startLaunch(S.sel);
+  } else if (e.key === 'Enter' && !e.target.closest?.('button, a, summary') && S.sel && S.mode === 'view') startLaunch(S.sel);
   else if (act === 'fav' && S.mode === 'view') { e.preventDefault(); toggleFav(cur()); }
   else if (act === 'new') { e.preventDefault(); startEdit(); }
 });
