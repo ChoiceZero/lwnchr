@@ -10,6 +10,10 @@
 // The key hook gets ctx.key (the id of the key pressed) and ctx.game, or null.
 // The playtime hook gets ctx.game. The '__describe' run only loads the code and reports its hooks.
 
+// The CSP of plugin-host.html doesn't cover WebRTC, which would let a plugin send what it reads to any server.
+// Every global it has, as WebKit and WebView2 name them differently.
+for (const k of Object.getOwnPropertyNames(window)) if (/^(webkit|moz)?RTC/.test(k)) delete window[k];
+
 let plugin = null, lastError = '', seq = 0;
 const pending = new Map();
 const send = m => parent.postMessage(m, '*');

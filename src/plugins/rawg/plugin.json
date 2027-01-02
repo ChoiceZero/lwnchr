@@ -1,7 +1,7 @@
 {
   "id": "rawg",
   "name": "RAWG",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "ChoiceZero",
   "description": "Descriptions, artwork, developers and genres from the RAWG video game database. Needs a free RAWG API key.",
   "license": "GPL-3.0-or-later",

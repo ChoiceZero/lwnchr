@@ -1,7 +1,8 @@
 // Pure helpers shared by the main process (require), the renderer (<script>) and tests.
 const DAY = 864e5;
 
-const norm = s => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+// Names in other alphabets keep their letters. Latin letters beyond a-z go, as they always did: saved wishlist keys depend on it.
+const norm = s => String(s ?? '').toLowerCase().replace(/[^\p{L}\p{M}\p{Nd}]|(?![a-z])\p{Script=Latin}|\p{Script=Inherited}/gu, '');
 
 const isUri = p => /^[a-z][\w+.-]*:\/\//i.test(String(p ?? ''));
 
@@ -1189,7 +1190,8 @@ function applyBackup(cur, b, mode, secretKeys) {
   }
   const ids = new Set(cur.games.map(g => g.id)), paths = new Set(cur.games.map(g => g.path));
   // Checked against what was already added too, so a backup with two entries for one id or path adds one.
-  const add = b.games.filter(g => !ids.has(g.id) && !paths.has(g.path) && (ids.add(g.id), paths.add(g.path)));
+  // Games saved without a path are not the same game.
+  const add = b.games.filter(g => !ids.has(g.id) && !(g.path && paths.has(g.path)) && (ids.add(g.id), paths.add(g.path)));
   const settings = clone(cur.settings);
   for (const [id, st] of Object.entries(b.settings.plugins || {})) (settings.plugins ??= {})[id] ??= clone(st);
   if (Array.isArray(b.settings.galleries)) settings.galleries = [...new Set([...(settings.galleries || []), ...b.settings.galleries])];

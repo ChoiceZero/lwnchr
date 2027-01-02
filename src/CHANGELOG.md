@@ -32,10 +32,19 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - A library file so damaged that it isn't text no longer leaves the window empty: lwnchr keeps it as `library.json.bak`, as it does with other corrupt files. If the library can't be read or set aside, the window says why.
 - A power cut while lwnchr saves can no longer leave an empty library, plugin or export.
 - Pictures in hidden folders, such as RPCS3's trophy icons in `~/.config`, show on Linux and macOS.
+- Games with names in Japanese, Chinese, Cyrillic and other alphabets no longer count as the same game. **Not installed** hid them all once one was in the library, and they could get another game's details or achievements.
+- Searching **Explore** shows everything the stores find, so `gta` lists Grand Theft Auto.
+- Enter on a link or on **View as table** in the details panel no longer starts the game too.
+- A **Fetch** that fails keeps the game's artwork. Saving after it dropped the wide picture.
+- **Epic Games Store** lists only free games, not discounted ones, and its links work. **Game giveaways** shows yen and won prices right, and **Lutris** lists a second install of a game.
+- Merging a backup adds the games without a path. They were left out when the library already had one without a path.
+- A second new language pack no longer gets an id that broke every price and number once it was chosen. Ids like that are refused.
+- When a plugin, theme or language pack can't be removed, lwnchr says why.
 
 ### Security
 - A theme's `css` could still load a picture from the network with unusual CSS. `image-set()`, `image()` and `src()` no longer work there; `url()` with a `data:` URL does.
 - Plugins can't reach lwnchr's data folder through another path to it.
+- Plugins can't send data over WebRTC, which got around the list of hosts on their card.
 - A gallery link with `..` in it is refused, since its files would come from another place than the link shows.
 
 ## 1.1.1

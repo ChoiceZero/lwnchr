@@ -1,8 +1,7 @@
 // RAWG metadata plugin for lwnchr: descriptions, artwork and details from the RAWG video game database. Needs a free API key.
-/* global lwnchr */
+/* global lwnchr, LW */
 
 const API = 'https://api.rawg.io/api';
-const fold = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const names = list => list?.map(x => x.name).join(', ') || undefined;
 
 lwnchr.register({
@@ -10,7 +9,7 @@ lwnchr.register({
     const key = encodeURIComponent(String(ctx.config.apiKey || '').trim());
     if (!key) return null;
     const s = await ctx.fetchJSON(`${API}/games?key=${key}&page_size=5&search_precise=true&search=${encodeURIComponent(ctx.game.name)}`);
-    const hit = (s?.results || []).find(h => fold(h.name) === fold(ctx.game.name)) || s?.results?.[0];
+    const hit = (s?.results || []).find(h => LW.norm(h.name) === LW.norm(ctx.game.name)) || s?.results?.[0];
     if (!hit) return null;
     const g = await ctx.fetchJSON(`${API}/games/${hit.id}?key=${key}`);
     return {
