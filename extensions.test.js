@@ -513,6 +513,31 @@ test('a big screen theme installs from a gallery, takes nothing from the app the
   assert.deepEqual([a.c.S.settings.bigTheme, a.files.has('wall.json'), accent()], [undefined, false, '#ff0000']);
 });
 
+test('a plugin that can\'t be deleted says so, and can be removed again', async () => {
+  const a = app(), said = [], remove = a.c.api.user.remove;
+  a.c.flash = (text, bad) => said.push([text, !!bad]);
+  a.run('loadPlugins = async () => {}');
+  a.c.api.user.remove = async () => { throw new Error('the file is in use'); };
+  await a.run("removeItem('plugin', 'demo')");
+  assert.deepEqual(said, [['Remove failed: the file is in use', true]]);
+  a.c.api.user.remove = remove;
+  await a.run("removeItem('plugin', 'demo')");
+  assert.deepEqual([a.files.size, said.at(-1)], [0, ['Removed Demo', false]]);
+});
+
+test('a language pack needs an id that numbers and dates can be formatted with', () => {
+  const a = app(), check = id => a.run(`langError({ id: '${id}', name: 'L', strings: {} })`);
+  for (const id of ['fr', 'pt-BR', 'es-419', 'en-copy', 'en-copy2']) assert.equal(check(id), '');
+  for (const id of ['', 'xx-new', 'fr-a1']) assert.match(check(id), /language code/);
+  // The ids a new pack gets, one after another.
+  a.run('Ext.langs = []');
+  for (let i = 0; i < 4; i++) {
+    const id = a.run("freeLangId('xx', 'draft')");
+    assert.equal(check(id), '', id);
+    a.run(`Ext.langs.push({ id: '${id}' })`);
+  }
+});
+
 test('the plugin frame has no WebRTC, which its CSP doesn\'t block', () => {
   const c = { addEventListener() {}, RTCPeerConnection: class {}, webkitRTCPeerConnection: class {}, RTCDataChannel: class {} };
   c.window = c; c.parent = { postMessage() {} };

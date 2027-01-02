@@ -208,7 +208,9 @@ function themeError(th) {
 
 function langError(l) {
   if (!l || typeof l !== 'object') return 'the language pack is not an object';
-  if (!LANG_ID.test(l.id || '')) return 'id must be a language code, like fr or pt-BR';
+  // Numbers and dates are formatted with the id, and Intl throws on one it doesn't accept.
+  const ok = id => { try { return LANG_ID.test(id) && !!Intl.getCanonicalLocales(id); } catch { return false; } };
+  if (!ok(l.id || '')) return 'id must be a language code, like fr or pt-BR';
   if (!str(l.name)) return 'name is missing';
   if (!l.strings || typeof l.strings !== 'object') return 'strings is missing';
   return '';
@@ -1171,17 +1173,17 @@ async function openEditor(kind, id, copy) {
   } else {
     // A new language starts as a full copy of English, so every string is there to translate.
     const src = (Ext.langs.find(x => x.id === (id || 'en'))).lang;
-    const lang = copy ? { ...src, id: id ? freeLangId(src.id.split('-')[0], 'copy') : freeLangId('xx', 'new'), name: id ? `${src.name} (copy)` : 'New language', version: '1.0.0', author: '', repository: '', description: '' } : src;
+    const lang = copy ? { ...src, id: id ? freeLangId(src.id.split('-')[0], 'copy') : freeLangId('xx', 'draft'), name: id ? `${src.name} (copy)` : 'New language', version: '1.0.0', author: '', repository: '', description: '' } : src;
     files = [[`${lang.id}.json`, JSON.stringify(lang, null, 2)]];
   }
   Ext.ui.edit = { kind, id: copy ? null : id, files: files.map(([name, text]) => ({ name, text })), error: '' };
   renderPanel();
 }
 
-// A language id no pack has yet that LANG_ID accepts: en-copy, en-copy2… (or xx, xx-new, xx-new2… for a new one).
+// A language id no pack has yet that langError accepts: en-copy, en-copy2… (or xx, xx-draft, xx-draft2… for a new one).
 function freeLangId(base, tag) {
   for (let n = 0; ; n++) {
-    const id = n === 0 && tag === 'new' ? base : `${base}-${tag}${n > 1 ? n : ''}`;
+    const id = n === 0 && tag === 'draft' ? base : `${base}-${tag}${n > 1 ? n : ''}`;
     if (!Ext.langs.some(x => x.id === id)) return id;
   }
 }
@@ -1232,6 +1234,8 @@ async function removeItem(kind, id) {
   try {
     await api.user.remove(kind === 'plugin' ? 'plugins' : FILES[kind].dir, kind === 'plugin' ? id : `${id}.json`);
     if (kind === 'plugin') { forgetData(id); await loadPlugins(); }
+  } catch (e) {
+    return flash(esc(xt('issFailed', xt('remove'), e?.message || e)), true);
   } finally { if (kind === 'plugin') replacing.delete(id); }
   if (kind === 'plugin') invalidateScans();
   else if (kind === 'theme') { await loadThemes(); if (!Ext.themes.some(x => x.id === S.settings.theme)) S.settings.theme = 'dark'; applyTheme(); }

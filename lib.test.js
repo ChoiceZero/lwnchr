@@ -554,6 +554,9 @@ test('backups leave secrets out, read back safely and merge or replace', () => {
   const twice = L.applyBackup({ games: [], settings: {} }, { ...r.backup, games: [{ id: 'x', name: 'One', path: '/g' }, { id: 'x', name: 'Two', path: '/o' }, { id: 'y', name: 'Three', path: '/g' }] }, 'merge', keys);
   assert.deepEqual(twice.games.map(g => g.name), ['One']);
   assert.deepEqual([merged.added, merged.games.length, merged.settings.lang, merged.settings.galleries], [0, 2, 'en', ['g2', 'g1']]);
+  // A game saved without a path is not the same as another one without a path.
+  const blank = L.applyBackup({ games: [{ id: '1', name: 'A', path: '' }], settings: {} }, { ...r.backup, games: [{ id: '2', name: 'B', path: '' }, { id: '3', name: 'C', path: '' }] }, 'merge', keys);
+  assert.deepEqual(blank.games.map(g => g.name), ['A', 'B', 'C']);
   const replaced = L.applyBackup(cur, r.backup, 'replace', keys);
   assert.deepEqual([replaced.games.length, replaced.settings.lang, replaced.settings.plugins.igdb.config], [1, 'fr', { clientId: 'id', secret: 'mine' }]);
 });

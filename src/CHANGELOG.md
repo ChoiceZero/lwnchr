@@ -36,6 +36,9 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - Searching **Explore** shows everything the stores find, so `gta` lists Grand Theft Auto.
 - Enter on a link or on **View as table** in the details panel no longer starts the game too.
 - A **Fetch** that fails keeps the game's artwork. Saving after it dropped the wide picture.
+- Merging a backup adds the games without a path. They were left out when the library already had one without a path.
+- A second new language pack no longer gets an id that broke every price and number once it was chosen. Ids like that are refused.
+- When a plugin, theme or language pack can't be removed, lwnchr says why.
 
 ### Security
 - A theme's `css` could still load a picture from the network with unusual CSS. `image-set()`, `image()` and `src()` no longer work there; `url()` with a `data:` URL does.

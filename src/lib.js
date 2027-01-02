@@ -1190,7 +1190,8 @@ function applyBackup(cur, b, mode, secretKeys) {
   }
   const ids = new Set(cur.games.map(g => g.id)), paths = new Set(cur.games.map(g => g.path));
   // Checked against what was already added too, so a backup with two entries for one id or path adds one.
-  const add = b.games.filter(g => !ids.has(g.id) && !paths.has(g.path) && (ids.add(g.id), paths.add(g.path)));
+  // Games saved without a path are not the same game.
+  const add = b.games.filter(g => !ids.has(g.id) && !(g.path && paths.has(g.path)) && (ids.add(g.id), paths.add(g.path)));
   const settings = clone(cur.settings);
   for (const [id, st] of Object.entries(b.settings.plugins || {})) (settings.plugins ??= {})[id] ??= clone(st);
   if (Array.isArray(b.settings.galleries)) settings.galleries = [...new Set([...(settings.galleries || []), ...b.settings.galleries])];
