@@ -104,6 +104,27 @@ test('pickSteamMatch needs an exact normalized name', () => {
   assert.equal(L.pickSteamMatch(items, 'Minecraft'), null);
 });
 
+test('norm tells names in other alphabets apart, and keeps the keys of Latin ones', () => {
+  assert.deepEqual(['Counter-Strike 2', 'Pokémon™', 'ŒUVRE', null].map(L.norm), ['counterstrike2', 'pokmon', 'uvre', '']);
+  const other = ['原神', '崩坏:星穹铁道', 'ドラゴンクエスト 2', 'ファイナルファンタジー 2', 'Ведьмак 3', 'Сталкер 3', 'हिंदी', 'हंद'];
+  assert.equal(new Set(other.map(L.norm)).size, other.length);
+  assert.equal(L.norm('崩坏:星穹铁道'), L.norm('崩坏 星穹铁道'));
+  assert.equal(L.pickSteamMatch([{ id: 1, name: '黑神话:悟空' }], '原神'), null);
+});
+
+test('metadata plugins take the game with the same name in any alphabet', async () => {
+  for (const [id, config, answer] of [
+    ['igdb', { clientId: 'i', clientSecret: 's' }, url => url.includes('twitch') ? { access_token: 't' } : [{ name: 'ゼルダ 2 攻略' }, { name: 'ゼルダ 2' }]],
+    ['rawg', { apiKey: 'k' }, url => url.includes('search=') ? { results: [{ id: 1, name: 'ゼルダ 2 攻略' }, { id: 2, name: 'ゼルダ 2' }] } : { name: url.includes('/games/2?') ? 'ゼルダ 2' : 'other' }],
+    ['steamgriddb', { apiKey: 'k' }, url => ({ data: url.includes('/search/') ? [{ id: 1, name: 'ゼルダ 2 攻略' }, { id: 2, name: 'ゼルダ 2' }] : [{ url }] })],
+  ]) {
+    let p;
+    new Function('lwnchr', 'LW', require('node:fs').readFileSync(`src/plugins/${id}/main.js`, 'utf8'))({ register: x => { p = x; } }, L);
+    const r = await p.details({ game: { name: 'ゼルダ 2' }, config, cache: { get: async () => null, set: async () => {} }, fetchJSON: async url => answer(url) });
+    assert.ok(r.name === 'ゼルダ 2' || r.image.includes('/grids/game/2?'), id);
+  }
+});
+
 test('decodeEntities', () => {
   assert.equal(L.decodeEntities('Tom &amp; Jerry&#39;s &quot;game&quot; <b>x</b> &#x263A;'), 'Tom & Jerry\'s "game" x ☺');
 });

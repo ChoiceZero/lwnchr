@@ -1,8 +1,7 @@
 // SteamGridDB metadata plugin for lwnchr: community artwork (wide covers and hero banners) for any game. Needs a free API key.
-/* global lwnchr */
+/* global lwnchr, LW */
 
 const API = 'https://www.steamgriddb.com/api/v2';
-const fold = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 lwnchr.register({
   async details(ctx) {
@@ -13,7 +12,7 @@ lwnchr.register({
     let game = ctx.game.steamAppId ? await get(`/games/steam/${ctx.game.steamAppId}`).catch(() => null) : null;
     if (!game) {
       const hits = await get(`/search/autocomplete/${encodeURIComponent(ctx.game.name)}`) || [];
-      game = hits.find(h => fold(h.name) === fold(ctx.game.name)) || hits[0];
+      game = hits.find(h => LW.norm(h.name) === LW.norm(ctx.game.name)) || hits[0];
     }
     if (!game?.id) return null;
     const [grids, heroes] = await Promise.all([

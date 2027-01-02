@@ -1,8 +1,7 @@
 // IGDB metadata plugin for lwnchr: descriptions, artwork, developers and genres from IGDB. Needs a Twitch developer app's id and secret.
-/* global lwnchr */
+/* global lwnchr, LW */
 
 const IMG = 'https://images.igdb.com/igdb/image/upload';
-const fold = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const FIELDS = 'name,summary,url,first_release_date,aggregated_rating,genres.name,artworks.image_id,screenshots.image_id,'
   + 'involved_companies.company.name,involved_companies.developer,involved_companies.publisher';
 
@@ -23,7 +22,7 @@ lwnchr.register({
       method: 'POST', body: `search "${name}"; fields ${FIELDS}; limit 5;`,
       headers: { 'Client-ID': id, Authorization: `Bearer ${token}`, 'Content-Type': 'text/plain' },
     });
-    const g = (hits || []).find(h => fold(h.name) === fold(ctx.game.name)) || hits?.[0];
+    const g = (hits || []).find(h => LW.norm(h.name) === LW.norm(ctx.game.name)) || hits?.[0];
     if (!g) return null;
     const pic = (list, size) => list?.[0]?.image_id ? `${IMG}/${size}/${list[0].image_id}.jpg` : undefined;
     const companies = role => (g.involved_companies || []).filter(c => c[role]).map(c => c.company?.name).filter(Boolean).join(', ') || undefined;

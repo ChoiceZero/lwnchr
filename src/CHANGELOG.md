@@ -32,6 +32,7 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 - A library file so damaged that it isn't text no longer leaves the window empty: lwnchr keeps it as `library.json.bak`, as it does with other corrupt files. If the library can't be read or set aside, the window says why.
 - A power cut while lwnchr saves can no longer leave an empty library, plugin or export.
 - Pictures in hidden folders, such as RPCS3's trophy icons in `~/.config`, show on Linux and macOS.
+- Games with names in Japanese, Chinese, Cyrillic and other alphabets no longer count as the same game. **Not installed** hid them all once one was in the library, and they could get another game's details or achievements.
 
 ### Security
 - A theme's `css` could still load a picture from the network with unusual CSS. `image-set()`, `image()` and `src()` no longer work there; `url()` with a `data:` URL does.

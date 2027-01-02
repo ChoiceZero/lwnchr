@@ -1,7 +1,7 @@
 {
   "id": "steamgriddb",
   "name": "SteamGridDB",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "ChoiceZero",
   "description": "Community artwork from SteamGridDB: wide covers and hero banners for any game, Steam or not. Other providers fill in the description. Needs a free SteamGridDB API key.",
   "license": "GPL-3.0-or-later",

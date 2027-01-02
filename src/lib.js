@@ -1,7 +1,8 @@
 // Pure helpers shared by the main process (require), the renderer (<script>) and tests.
 const DAY = 864e5;
 
-const norm = s => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+// Names in other alphabets keep their letters. Latin letters beyond a-z go, as they always did: saved wishlist keys depend on it.
+const norm = s => String(s ?? '').toLowerCase().replace(/[^\p{L}\p{M}\p{Nd}]|(?![a-z])\p{Script=Latin}|\p{Script=Inherited}/gu, '');
 
 const isUri = p => /^[a-z][\w+.-]*:\/\//i.test(String(p ?? ''));
 
