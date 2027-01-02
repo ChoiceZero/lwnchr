@@ -36,6 +36,7 @@ All notable changes to lwnchr. Versions follow [Semantic Versioning](https://sem
 ### Security
 - A theme's `css` could still load a picture from the network with unusual CSS. `image-set()`, `image()` and `src()` no longer work there; `url()` with a `data:` URL does.
 - Plugins can't reach lwnchr's data folder through another path to it.
+- Plugins can't send data over WebRTC, which got around the list of hosts on their card.
 - A gallery link with `..` in it is refused, since its files would come from another place than the link shows.
 
 ## 1.1.1

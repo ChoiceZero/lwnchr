@@ -512,3 +512,11 @@ test('a big screen theme installs from a gallery, takes nothing from the app the
   await a.run("removeItem('big', 'wall')");
   assert.deepEqual([a.c.S.settings.bigTheme, a.files.has('wall.json'), accent()], [undefined, false, '#ff0000']);
 });
+
+test('the plugin frame has no WebRTC, which its CSP doesn\'t block', () => {
+  const c = { addEventListener() {}, RTCPeerConnection: class {}, webkitRTCPeerConnection: class {}, RTCDataChannel: class {} };
+  c.window = c; c.parent = { postMessage() {} };
+  vm.runInNewContext(fs.readFileSync('src/plugin-host.js', 'utf8'), c);
+  assert.deepEqual(Object.keys(c).filter(k => /RTC/.test(k)), []);
+  assert.ok(c.lwnchr);
+});
